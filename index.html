@@ -398,15 +398,6 @@
       .rtk-stars .rtk-ico { width: 14px; height: 14px; }
       .rtk-stars .off { opacity: .22; filter: grayscale(1); }
       .rtk-ctx-x { flex: none; width: 44px; height: 44px; min-height: 44px; border: 1.5px solid #33506c; border-radius: 11px; background: #1d3044; color: #dcebf7; font-size: 19px; font-weight: 900; padding: 0; }
-      .rtk-ctx-tabs { flex: none; display: grid; gap: 4px; padding: 0 7px 5px; }
-      .rtk-ctx-tabs button {
-        min-height: 44px; min-width: 0; border: 1.5px solid #33506c; border-radius: 11px; background: #162635;
-        color: #a9c2d8; padding: 3px 2px; display: flex; align-items: center; justify-content: center; gap: 5px;
-        font-size: 13px; font-weight: 900; line-height: 1.1;
-      }
-      .rtk-ctx-tabs button .rtk-ico { width: 20px; height: 20px; }
-      .rtk-ctx-tabs button[aria-pressed="true"] { background: linear-gradient(180deg,#f2c94c,#d99a1e); border-color: #f2c94c; color: #2a1c02; }
-      .rtk-ctx-tabs button:disabled { opacity: .38; }
       .rtk-ctx-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 9px; scrollbar-width: thin; }
       .rtk-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
       .rtk-stat-box { min-width: 0; min-height: 62px; border: 1.5px solid #2c4258; border-radius: 12px; background: rgba(255,255,255,.055); padding: 6px 3px 5px; text-align: center; }
@@ -829,10 +820,6 @@
       .rtk-stars .rtk-ico { width: 11px; height: 11px; }
       .rtk-ctx-x { width: 44px; height: 36px; min-height: 36px; border: 1px solid #2c4258;
         border-radius: 9px; background: rgba(255,255,255,.06); font-size: 15px; }
-      /* Tab segmented thấp */
-      .rtk-ctx-tabs { gap: 3px; padding: 2px 7px 4px; }
-      .rtk-ctx-tabs button { min-height: 38px; border-radius: 9px; font-size: 13px; gap: 5px; padding: 2px; }
-      .rtk-ctx-tabs button .rtk-ico { width: 17px; height: 17px; }
       .rtk-ctx-body { padding: 0 8px 2px; }
       /* Footer lệnh cố định */
       .rtk-ctx-foot { flex: none; padding: 4px 8px 5px; border-top: 1px solid #22364a; background: rgba(0,0,0,.20); }
@@ -850,12 +837,6 @@
       .rtk-pill .rtk-ico { width: 15px; height: 15px; }
       .rtk-pill b { font-size: 13px; }
       .rtk-pool-line { margin: 6px 2px 0; font-size: 11.5px; line-height: 1.35; }
-      .rtk-pool-strip { display: flex; align-items: center; gap: 4px; margin-top: 7px;
-        border: 1px solid #2c4258; border-radius: 10px; background: rgba(255,255,255,.04); padding: 4px 8px; }
-      .rtk-pool-strip .pl { flex: none; width: 50px; color: #93a9bd; font-size: 10.5px; font-weight: 900; line-height: 1.15; }
-      .rtk-pool-unit { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0;
-        color: #dcebf7; font-size: 10px; font-weight: 900; line-height: 1.12; text-align: center; white-space: nowrap; }
-      .rtk-pool-unit canvas { width: 36px; height: 27px; display: block; }
       /* Hàng tướng dày 46px (danh sách tướng / điều quân) */
       .rtk-gen-list { gap: 4px; }
       .rtk-gen-row { min-height: 46px; grid-template-columns: 42px minmax(0,1fr) auto; gap: 7px;
@@ -940,19 +921,175 @@
       .rtk-fac-line .rtk-dot { width: 10px; height: 10px; }
       .rtk-ctx-note { margin: 7px 2px 0; font-size: 11.5px; }
       .rtk-gen-detail .cap { flex: none; color: #c4d5e4; font-variant-numeric: tabular-nums; }
+      /* ===== MENU 2 TẦNG KIỂU RTK =====
+         Tầng 1 chỉ là dải lệnh chính mỏng để bản đồ cao nhất; tầng 2 mới
+         mở chi tiết quân đội / xây dựng / chiêu mộ và luôn có nút quay
+         lại. Không có tầng thứ ba: mọi việc tối đa 2 chạm điều hướng từ
+         bản đồ. Canvas nghe ResizeObserver trong lúc chuyển chiều cao,
+         còn mapTap đồng bộ lại kích thước trước khi tính điểm chạm. */
+      #rtk-map-ui { height: clamp(170px, 24dvh, 208px); transition: height .2s cubic-bezier(.2,.8,.2,1); }
+      #rtk-map-ui.layer-2 { height: clamp(240px, 36dvh, 324px); }
+      .rtk-ctx-head .rtk-ctx-x { height: 34px; min-height: 34px; }
+      .rtk-layer1-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 0 8px 7px; }
+      .rtk-layer1-body .rtk-pill { min-height: 24px; }
+      .rtk-command-gens { flex: none; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none;
+        overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+      .rtk-command-gens::-webkit-scrollbar { display: none; }
+      .rtk-command-gen { flex: 1 0 108px; min-width: 0; height: 36px; min-height: 36px;
+        display: flex; align-items: center; gap: 5px; padding: 1px 7px 1px 3px;
+        border: 1.5px solid #33506c; border-radius: 10px; background: rgba(255,255,255,.055);
+        color: #e8f0f6; text-align: left; }
+      .rtk-command-gen[aria-pressed="true"] { border-color: #f2b821; background: rgba(242,184,33,.15);
+        box-shadow: inset 0 0 0 1px rgba(242,184,33,.5); }
+      .rtk-command-gen .fig { position: relative; width: 29px; height: 32px; flex: none; }
+      .rtk-command-gen canvas { width: 29px; height: 32px; display: block; }
+      .rtk-command-gen .rtk-level-badge { position: absolute; top: -1px; right: -3px;
+        width: 17px; height: 17px; font-size: 9.5px; border-width: 1.5px; }
+      .rtk-command-gen .gm { min-width: 0; }
+      .rtk-command-gen .gm b { display: block; font-size: 12px; line-height: 1.12;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-command-gen .gm small { display: block; color: #93a9bd; font-size: 10px; font-weight: 800;
+        line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .rtk-command-hint { flex: none; min-height: 36px; display: flex; align-items: center; gap: 7px;
+        border: 1px solid #2c4258; border-radius: 10px; background: rgba(255,255,255,.045);
+        padding: 4px 9px; color: #a9c2d8; font-size: 11.5px; font-weight: 800; line-height: 1.25; }
+      .rtk-command-hint .rtk-ico { width: 19px; height: 19px; }
+      .rtk-command-hint span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-command-hint b { color: #dcebf7; }
+      .rtk-commands { flex: 1; min-height: 52px; display: grid; gap: 6px; }
+      .rtk-command { position: relative; min-width: 0; min-height: 52px; border: 1.5px solid #33506c;
+        border-radius: 12px; background: linear-gradient(180deg, #20364c, #172839); color: #e8f0f6;
+        padding: 5px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 2px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+      .rtk-command .cmd-main { display: flex; align-items: center; justify-content: center; gap: 5px;
+        max-width: 100%; font-size: 14px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+      .rtk-command .cmd-main .rtk-ico { width: 20px; height: 20px; }
+      .rtk-command small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        color: #93a9bd; font-size: 10.5px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+      .rtk-command.primary { background: linear-gradient(180deg, #238a56, #17683f); border-color: #35b873; color: #eafff1; }
+      .rtk-command.primary small { color: #a9e6c0; }
+      .rtk-command.primary.armed { background: linear-gradient(180deg, #f2c94c, #d99a1e); border-color: #f2c94c; color: #2a1c02; }
+      .rtk-command.primary.armed small { color: #5a4205; }
+      .rtk-command.recruit { background: linear-gradient(180deg, #4a360c, #332507); border-color: #d99a1e; color: #ffe9a8; }
+      .rtk-command.recruit small { color: #d8bd76; }
+      .rtk-command:disabled { opacity: .45; }
+      .rtk-command-badge { position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px;
+        padding: 0 4px; border-radius: 999px; background: #e5482e; border: 1.5px solid #fff1ec;
+        color: #fff; font-size: 10.5px; font-weight: 900; line-height: 15px; text-align: center; }
+      .rtk-commands.four { gap: 5px; }
+      .rtk-commands.four .rtk-command { padding: 3px 2px; gap: 1px; }
+      .rtk-commands.four .rtk-command .cmd-main { flex-direction: column; gap: 0; font-size: 12.5px; }
+      .rtk-commands.four .rtk-command .cmd-main .rtk-ico { width: 17px; height: 17px; }
+      .rtk-commands.four .rtk-command small { font-size: 9.5px; }
+      /* Tầng 2: quay lại rõ ràng, tên việc đang làm, thành nhỏ bên dưới */
+      .rtk-layer2-head { flex: none; min-height: 42px; display: flex; align-items: center; gap: 7px; padding: 2px 5px 2px 6px; }
+      .rtk-layer2-back { flex: none; width: 46px; height: 38px; min-height: 38px; border: 1.5px solid #33506c;
+        border-radius: 10px; background: #1d3044; color: #ffe9a8; font-size: 21px; font-weight: 900; line-height: 1; padding: 0; }
+      .rtk-layer2-title { flex: 1; min-width: 0; line-height: 1.08; }
+      .rtk-layer2-title b { display: flex; align-items: center; gap: 6px; font-size: 16px; white-space: nowrap; }
+      .rtk-layer2-title b .rtk-ico { width: 19px; height: 19px; }
+      .rtk-layer2-title small { display: block; color: #93a9bd; font-size: 10.5px; font-weight: 800;
+        margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-layer2-gold { flex: none; display: inline-flex; align-items: center; gap: 3px;
+        border: 1px solid rgba(242,184,33,.5); border-radius: 999px; background: rgba(242,184,33,.13);
+        color: #ffe9a8; padding: 3px 8px 3px 5px; font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; }
+      .rtk-layer2-gold .rtk-ico { width: 15px; height: 15px; }
+      .rtk-layer2-head .rtk-ctx-x { width: 38px; height: 38px; min-height: 38px; }
+      .rtk-ctx.layer-2 .rtk-ctx-body { padding: 2px 8px 6px; }
+      .rtk-ctx.layer-2 .rtk-army { flex: 1; min-width: 0; height: 100%; min-height: 0; gap: 6px; }
+      .rtk-ctx.layer-2 .rtk-ctx-shop { flex: 1; min-height: 62px; }
+      .rtk-ctx.layer-2 .rtk-ctx-shop .rtk-buy { height: auto; min-height: 62px; }
+      .rtk-ctx.layer-2 .rtk-ctx-shop .rtk-buy canvas { width: 44px; height: 31px; }
+      .rtk-build { display: flex; flex-direction: column; gap: 6px; }
+      .rtk-ctx.layer-2 .rtk-up-card { min-height: 48px; }
+      .rtk-layer2-note { border: 1px solid #2c4258; border-radius: 10px; background: rgba(255,255,255,.045);
+        padding: 8px 10px; color: #a9c2d8; font-size: 12px; font-weight: 750; line-height: 1.45; }
+      .rtk-layer2-note b { color: #dcebf7; }
+      /* Thẻ chiêu mộ nằm ngay trong tầng 2, nút quyết định dính footer */
+      .rtk-recruit-layer { display: flex; flex-direction: column; gap: 7px; }
+      .rtk-recruit-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
+      .rtk-recruit-portrait { flex: none; width: 96px; height: 92px; display: grid; place-items: center;
+        border: 1.5px solid #c9962a; border-radius: 13px; background: radial-gradient(circle at 50% 35%, rgba(242,184,33,.2), rgba(255,255,255,.045) 68%); }
+      .rtk-recruit-portrait canvas { width: 92px; height: 88px; display: block; }
+      .rtk-recruit-info { flex: 1; min-width: 0; }
+      .rtk-recruit-info h3 { margin: 0; color: #ffe9a8; font-size: 19px; line-height: 1.1; }
+      .rtk-recruit-info .title { color: #8fe8ae; font-size: 11.5px; font-weight: 850; line-height: 1.3; margin-top: 2px; }
+      .rtk-recruit-info p { margin: 5px 0 0; color: #a9c2d8; font-size: 11.5px; font-weight: 700; line-height: 1.4; }
+      .rtk-recruit-facts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+      .rtk-recruit-facts span { border: 1px solid #33506c; border-radius: 999px; background: rgba(255,255,255,.06);
+        padding: 2px 7px; color: #dcebf7; font-size: 10.5px; font-weight: 850; font-variant-numeric: tabular-nums; }
+      .rtk-recruit-layer .rtk-recruit-skills { margin: 0; gap: 5px; }
+      .rtk-recruit-layer .rtk-recruit-skills span { min-height: 34px; padding: 3px 7px; font-size: 11.5px; }
+      .rtk-recruit-actions { display: grid; grid-template-columns: 1.55fr 1fr; gap: 6px; }
+      .rtk-recruit-actions button { min-height: 46px; border-radius: 10px; font-size: 13.5px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 7px; font-variant-numeric: tabular-nums; }
+      .rtk-recruit-actions .yes { border: 0; background: linear-gradient(180deg,#f2c94c,#d99a1e); color: #2a1c02; }
+      .rtk-recruit-actions .yes:disabled { background: #405365; color: #9db0c1; }
+      .rtk-recruit-actions .no { border: 1.5px solid #33506c; background: #1d3044; color: #dcebf7; }
+      .rtk-recruit-actions .rtk-ico { width: 18px; height: 18px; }
+      /* Thành địch vẫn 1 chạm xuất quân; màn thấp bỏ dòng phụ để hàng
+         tướng đầu tiên và footer Điều tất cả luôn nằm trong khung. */
+      .rtk-ctx.dispatch .rtk-ctx-head { min-height: 34px; }
+      .rtk-ctx.dispatch .rtk-dispatch { gap: 3px; }
+      .rtk-ctx.dispatch .rtk-pill { min-height: 24px; }
+      .rtk-ctx.dispatch .rtk-pool-line { margin: 0 2px; font-size: 10.5px; line-height: 1.25;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-ctx.dispatch .rtk-dispatch-group { padding: 2px 2px 0; font-size: 10.5px; }
+      .rtk-ctx.dispatch .rtk-gen-row { min-height: 44px; }
+      .rtk-ctx.dispatch .rtk-ctx-foot { padding: 3px 8px 4px; }
+      .rtk-ctx.dispatch .rtk-all-btn, .rtk-ctx.dispatch .rtk-dispatch-show { min-height: 42px; }
+      .rtk-home { padding: 6px 8px; gap: 4px; }
+      .rtk-home .rtk-pill { min-height: 24px; }
+      .rtk-home .rtk-goal, .rtk-fac-line { padding-top: 3px; padding-bottom: 3px; }
+      .rtk-home .rtk-gen-row { min-height: 44px; }
+      .rtk-march { gap: 5px; }
+      .rtk-march-dest { padding: 6px 10px; }
+      @media (max-height: 720px) {
+        .rtk-ctx.dispatch .rtk-pool-line { display: none; }
+        .rtk-ctx.dispatch .rtk-ctx-head { min-height: 34px; }
+        .rtk-ctx.dispatch .rtk-ctx-x { height: 32px; min-height: 32px; }
+        .rtk-ctx.dispatch .rtk-ctx-body { padding-bottom: 0; }
+        .rtk-ctx.dispatch .rtk-dispatch { gap: 1px; }
+        .rtk-ctx.dispatch .rtk-pill { min-height: 22px; padding-top: 2px; padding-bottom: 2px; line-height: 1.1; }
+        .rtk-ctx.dispatch .rtk-gen-list { gap: 1px; }
+        .rtk-ctx.dispatch .rtk-dispatch-group { padding-top: 0; min-height: 15px; line-height: 1; }
+        .rtk-ctx.dispatch .rtk-dispatch-group .rtk-ico { width: 14px; height: 14px; }
+        .rtk-ctx.dispatch .rtk-all-btn, .rtk-ctx.dispatch .rtk-dispatch-show { min-height: 40px; }
+        /* Tầng 2 màn thấp: bỏ dòng phụ của chợ, nén hàng tướng để ô lính
+           và giá luôn nằm trọn trên footer, không bị cắt nửa thẻ. */
+        .rtk-layer2-head { min-height: 40px; }
+        .rtk-layer2-back, .rtk-layer2-head .rtk-ctx-x { height: 36px; min-height: 36px; }
+        .rtk-ctx.layer-2 .rtk-ctx-body { padding-top: 1px; padding-bottom: 4px; }
+        .rtk-ctx.layer-2 .rtk-army { gap: 4px; }
+        .rtk-ctx.layer-2 .rtk-gen-card { height: 38px; min-height: 38px; }
+        .rtk-ctx.layer-2 .rtk-gen-detail { min-height: 17px; }
+        .rtk-ctx.layer-2 .rtk-ctx-shop-head { display: none; }
+        .rtk-ctx.layer-2 .rtk-ctx-shop { min-height: 60px; }
+        .rtk-ctx.layer-2 .rtk-ctx-shop .rtk-buy { min-height: 60px; }
+        .rtk-ctx.layer-2 .rtk-ctx-shop .rtk-buy canvas { width: 38px; height: 26px; }
+        .rtk-ctx.layer-2 .rtk-gen-actions button { min-height: 42px; padding: 1px; }
+        .rtk-ctx.layer-2 .rtk-gen-actions button .al { font-size: 12px; gap: 3px; }
+        .rtk-ctx.layer-2 .rtk-gen-actions button small { font-size: 9.5px; }
+        .rtk-ctx.layer-2 .rtk-up-card { min-height: 45px; }
+        .rtk-recruit-portrait { width: 82px; height: 78px; }
+        .rtk-recruit-portrait canvas { width: 78px; height: 74px; }
+        .rtk-recruit-layer .rtk-recruit-skills span { min-height: 31px; }
+      }
       /* Màn rộng: thoáng hơn một nấc, vẫn thanh lệnh chứ không thẻ to */
       @media (min-width: 431px) {
-        #rtk-map-ui { height: clamp(252px, 33dvh, 316px); }
+        #rtk-map-ui { height: clamp(188px, 25dvh, 228px); }
+        #rtk-map-ui.layer-2 { height: clamp(276px, 38dvh, 356px); }
         .rtk-ctx-head { min-height: 40px; }
         .rtk-ctx-title b { font-size: 16px; }
-        .rtk-ctx-tabs button { min-height: 40px; font-size: 13.5px; }
+        .rtk-command .cmd-main { font-size: 15px; }
+        .rtk-command-gen { height: 42px; min-height: 42px; }
         .rtk-gen-row, .rtk-gen-card, .rtk-up-card { min-height: 50px; }
         .rtk-ctx-shop .rtk-buy { min-height: 72px; }
         .rtk-gen-actions button, .rtk-ctx-move, .rtk-all-btn, .rtk-march-btns button { min-height: 48px; }
         .rtk-pill, .rtk-home .rtk-pill { min-height: 28px; font-size: 12px; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .rtk-toast, .rtk-info { transition: none; }
+        .rtk-toast, .rtk-info, #rtk-map-ui { transition: none; }
       }
     </style>
   </head>
@@ -14394,7 +14531,8 @@
           book: '<path d="M5 3h13a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1z" fill="' + col + '"/><path d="M8 7h8M8 10.5h8M8 14h5" stroke="rgba(20,30,40,.55)" stroke-width="1.7" stroke-linecap="round"/>',
           bolt: '<path d="M13.2 2 5 13.4h5L8.8 22 19 9.8h-5.2z" fill="#f2b821" stroke="#a9760a" stroke-width="1.1" stroke-linejoin="round"/>',
           target: '<circle cx="12" cy="12" r="9" fill="none" stroke="' + col + '" stroke-width="2.4"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="' + col + '" stroke-width="2.2"/><circle cx="12" cy="12" r="1.8" fill="#e5482e"/>',
-          camp: '<path d="M12 4L22 20H2z" fill="' + col + '"/><path d="M12 10l4.5 10h-9z" fill="rgba(20,30,40,.62)"/><path d="M12 4V2m0 0h4l-1.2 1.6L16 5.2h-4" stroke="#f2b821" stroke-width="1.7" fill="#f2b821" stroke-linejoin="round"/>'
+          camp: '<path d="M12 4L22 20H2z" fill="' + col + '"/><path d="M12 10l4.5 10h-9z" fill="rgba(20,30,40,.62)"/><path d="M12 4V2m0 0h4l-1.2 1.6L16 5.2h-4" stroke="#f2b821" stroke-width="1.7" fill="#f2b821" stroke-linejoin="round"/>',
+          hammer: '<g transform="rotate(45 12 12)"><rect x="5.5" y="2.8" width="13" height="6.2" rx="1.6" fill="' + col + '"/><rect x="10.4" y="8" width="3.2" height="13.2" rx="1.6" fill="#c98a4a"/></g>'
         };
         return '<svg class="rtk-ico" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>';
       }
@@ -15275,45 +15413,32 @@
         tryShowOffer();
         return true;
       }
-      function tryShowOffer() {
-        if (G && G.offer && !B && !overlayOpen && !G.over) showRecruitOffer();
-      }
-      function showRecruitOffer() {
-        var o = G.offer, u = unitById(o.gen);
-        var where = o.reason === 'city' ? 'Nghe tin cờ Thục cắm trên thành mới, tướng này tìm tới xin theo phò.'
+      function recruitReasonText(o) {
+        return o.reason === 'city' ? 'Nghe tin cờ Thục cắm trên thành mới, tướng này tìm tới xin theo phò.'
           : o.reason === 'node' ? 'Quân Thục vừa lấy thêm đất, tướng này dẫn thân binh tới xin gia nhập.'
           : o.reason === 'battle' ? 'Thấy quân Thục đại thắng, tướng này tâm phục tới xin gia nhập.'
           : 'Một tướng đang phiêu bạt gần thành Thục, nghe danh nên tới xin theo phò.';
-        var icons = [['swords', '#8fe8ae'], ['flag', '#57d982'], ['shield', '#7ec3ff'], ['crown', null]];
-        var ov = showOverlay('<h3>TƯỚNG XIN GIA NHẬP</h3>' +
-          '<div class="rtk-recruit-fig"><canvas id="rtk-recruit-cv"></canvas></div>' +
-          '<h3 style="font-size:21px">' + u.name + '</h3>' +
-          '<p class="rtk-recruit-title">' + (u.title || '') + ' · ' + (u.weaponLabel || '') + '</p>' +
-          '<p style="font-size:12.5px">' + where + '</p>' +
-          '<div class="rtk-recruit-skills">' + u.skills.map(function (nm, i) {
-            var locked = i > 0;
-            return '<span class="' + (locked ? 'locked' : i === 3 ? 'ult' : '') + '">' +
-              ico(locked ? 'lock' : icons[i][0], locked ? '#8fa0ae' : icons[i][1]) + nm +
-              (locked ? '<b>Cấp ' + SKILL_LEVELS[i] + '</b>' : '') + '</span>';
-          }).join('') + '</div>' +
-          '<div class="rtk-stats"><span>Cấp 1 · 1 skill</span><span>' + compTotal(startingComp(u)) + ' thân binh</span>' +
-          '<span>Đội ' + (playerSquads().length + 1) + '/' + PLAYER_SQUAD_CAP + '</span>' +
-          '<span>Đang có ' + Math.floor(G.gold) + ' vàng</span></div>' +
-          '<button class="rtk-big-btn" data-rtk="recruit-yes"' + (G.gold < o.cost ? ' disabled' : '') +
-          '>Chiêu mộ · ' + o.cost + ' vàng' + (G.gold < o.cost ? ' (chưa đủ)' : '') + '</button>' +
-          '<button class="rtk-ghost-btn" data-rtk="recruit-no">Để sau</button>');
-        drawPortrait(ov.querySelector('#rtk-recruit-cv'), u, 'shu', 150, 118, 2.5);
-        horn();
+      }
+      function tryShowOffer() {
+        /* Không chặn bản đồ bằng popup nữa: báo một lần, lời mời nằm chờ
+           ở nút Chiêu mộ có huy hiệu trong tầng 1 của mọi điểm của ta. */
+        if (!G || !G.offer || G.offer.notified || B || overlayOpen || G.over) return;
+        G.offer.notified = true;
+        toast(ico('star') + unitById(G.offer.gen).name + ' xin gia nhập · mở điểm của ta', 3200);
+        horn(); refreshInfo();
+      }
+      function offerHomeCity(o) {
+        var anchor = (o && o.nodeId && NODE[o.nodeId]) || NODE.thanhdo;
+        var homes = citiesOf('shu').slice().sort(function (a, b) { return nodeDist(a, anchor) - nodeDist(b, anchor); });
+        return homes[0] || NODE.thanhdo;
       }
       function acceptOffer() {
         var o = G.offer;
         if (!o || G.gold < o.cost) return null;
+        var city = offerHomeCity(o);
         G.offer = null;
         G.gold -= o.cost;
         G.pools.shu = G.pools.shu.filter(function (id) { return id !== o.gen; });
-        var anchor = (o.nodeId && NODE[o.nodeId]) || NODE.thanhdo;
-        var homes = citiesOf('shu').slice().sort(function (a, b) { return nodeDist(a, anchor) - nodeDist(b, anchor); });
-        var city = homes[0] || NODE.thanhdo;
         var s = spawnSquad(o.gen, 'shu', city, startingComp(unitById(o.gen), city));
         refreshTop(); refreshInfo(); saveGame();
         toast(ico('check') + ico('flag', '#57d982') + ico('troops', '#57d982') + s.troops, 2400);
@@ -16128,6 +16253,7 @@
       var CV = { w: 360, h: 400, dpr: 1 };
       var mapBgCache = { key: '', canvas: null, seaKey: '', sea: null };
       var battleBgCache = { key: '', canvas: null };
+      var panelTransitionUntil = 0;
       function sizeCanvas() {
         var r = cv.parentElement.getBoundingClientRect();
         /* Bản đồ vẽ 20 fps từ nền đệm sẵn nên được DPR cao cho nhãn và
@@ -16137,7 +16263,7 @@
         var W = Math.round(CV.w * CV.dpr), H = Math.round(CV.h * CV.dpr);
         if (cv.width !== W || cv.height !== H) {
           cv.width = W; cv.height = H;
-          mapBgCache.seaKey = ''; battleBgCache.key = ''; drawnMode = '';
+          mapBgCache.seaKey = ''; battleBgCache.key = ''; drawnMode = ''; mapDirty = true;
         }
       }
       if (window.ResizeObserver) new ResizeObserver(sizeCanvas).observe(cv.parentElement);
@@ -16211,6 +16337,13 @@
         var k = T.sy / T.sx;
         var key = NODES.map(function (n) { return n.owner; }).join(',') + '|' + k.toFixed(2);
         if (mapBgCache.canvas && mapBgCache.key === key) return mapBgCache.canvas;
+        /* Trong 200ms panel đổi tầng, kéo nền đệm cũ theo khung hiện tại
+           thay vì vẽ lại địa hình ở mọi chiều cao trung gian; hết chuyển
+           động mới dựng một nền đúng tỉ lệ cuối. Điểm và tọa độ chạm vẫn
+           tính từ kích thước canvas thật ở từng khung. */
+        if (mapBgCache.canvas && performance.now() < panelTransitionUntil) {
+          return { cv: mapBgCache.canvas.cv, x0: -5, y0: -5 * k, w: 114, h: 121 * k };
+        }
         var res = perfCfg().mapBg, x0 = -5, y0 = -5, W = 114, H = 121 * k;
         var bg = document.createElement('canvas');
         bg.width = Math.ceil(W * res); bg.height = Math.ceil(H * res);
@@ -17402,7 +17535,13 @@
           }).join('') + '</span></div>';
       }
       var infoNode = null, infoSquad = null, infoShopNode = null, infoShopSquad = null;
-      var panelTab = 'city', panelNodeId = null, dispatchNodeId = null;
+      var panelView = 'commands', panelNodeId = null, dispatchNodeId = null;
+      function normalizePanelView(v) {
+        if (v === 'city' || v === 'layer1') return 'commands';
+        if (v === 'upgrades') return 'build';
+        if (v === 'generals' || v === 'shop') return 'army';
+        return ['commands', 'army', 'build', 'recruit'].indexOf(v) >= 0 ? v : 'commands';
+      }
       function selectOwnSquad(s, keepNode, arm) {
         var i = playerSquads().indexOf(s);
         if (i < 0) return;
@@ -17428,7 +17567,7 @@
         return true;
       }
       function closeAfterOrder() {
-        moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null;
+        moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null; panelView = 'commands';
         drum(); setTimeout(drum, 150);
         $('rtk-hint').hidden = true; G.hintT = 0;
         mapDirty = true; refreshInfo();
@@ -17448,30 +17587,30 @@
       }
       function issueMove(s, n) {
         if (!s || !n || stationedAt(s) === n || !moveSquad(s, n.id)) return false;
-        moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null;
+        moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null; panelView = 'commands';
         drum(); setTimeout(drum, 150);
         $('rtk-hint').hidden = true; G.hintT = 0;
         refreshInfo();
         return true;
       }
       function collapsePanel() {
-        infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null; moveArmed = false; refreshInfo();
+        infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null; panelView = 'commands'; moveArmed = false; refreshInfo();
       }
       function pickGeneral(q) {
-        /* Chip tướng / chạm đội đang đi: chọn đúng tướng, vòng vàng nhấp
-           nháy ở điểm đóng quân hoặc lộ trình hiện rõ, camera đứng nguyên.
-           Tướng trong thành mở thẳng tab Quân đội, tướng đang đi mở panel
-           hành quân có tên đích và nút đổi đích. */
+        /* Hàng tướng ở idle / chạm đội đang đi: chọn đúng tướng, vòng vàng
+           nhấp nháy ở điểm đóng quân hoặc lộ trình hiện rõ, camera đứng
+           nguyên. Tướng đang đóng ở điểm của ta mở tầng 1 và sẵn sàng
+           điều quân ngay; tướng đang đi mở panel hành quân có tên đích. */
         if (!q || !q.alive) return;
         G.sel = playerSquads().indexOf(q); moveArmed = false; mapDirty = true;
         if (q.mode === 'move') {
-          infoSquad = q; infoNode = null; panelNodeId = null;
+          infoSquad = q; infoNode = null; panelNodeId = null; panelView = 'commands';
         } else {
           infoSquad = null;
           var n = stationedAt(q) || atNode(q);
           if (n) {
-            infoNode = n; panelNodeId = n.id;
-            panelTab = n.owner === 'shu' ? 'army' : 'city';
+            infoNode = n; panelNodeId = n.id; panelView = 'commands';
+            moveArmed = n.owner === 'shu' && stationedAt(q) === n;
           }
         }
         drum(); refreshInfo();
@@ -17534,13 +17673,12 @@
       function statBox(icon, color, value, label) {
         return '<div class="rtk-stat-box">' + ico(icon, color) + '<b>' + value + '</b><span>' + label + '</span></div>';
       }
-      /* ===== Menu dưới mới =====
-         Idle: số liệu 1 hàng + chip chọn nhanh tướng. Thành ta có tướng:
-         3 tab Thành · Quân đội · Nâng cấp (quân đội gộp thẻ tướng, 3 nút
-         và chợ lính 3 cột). Thành ta trống: 2 tab + nút gọi tướng gần nhất.
-         Thành địch/tự do, mỏ/ruộng không phải của ta: KHÔNG tab, hiện thẳng
-         tướng sát bên, chạm là xuất quân. Nút chính luôn nằm trong khung,
-         không bao giờ tụt dưới mép cuộn. */
+      /* ===== Menu 2 tầng kiểu RTK =====
+         Tầng 1 ở điểm của ta chỉ có số liệu, tướng đang đóng và các lệnh
+         chính Điều quân / Quân đội / Xây dựng / Chiêu mộ khi có lời mời.
+         Tầng 2 mở đúng một việc chi tiết với nút quay lại; không có tầng
+         thứ ba. Điểm địch hoặc tự do hiện thẳng tướng sát bên để 1 chạm
+         xuất quân, nút chính luôn nằm trong khung. */
       function pillHtml(icon, color, value, label) {
         return '<span class="rtk-pill">' + ico(icon, color) + '<b>' + value + '</b>' + label + '</span>';
       }
@@ -17604,20 +17742,10 @@
           (need ? Math.floor(s.xp) + '/' + need : 'MAX') + '</b></span>' +
           skillChipsHtml(s) + (extra || '') + '</div>';
       }
-      /* Dải binh chủng của thành: hình lính nhỏ + tên tắt, 1 hàng */
-      function poolStripHtml(n) {
-        var pool = cityTroops(n);
-        if (!pool.length) return '';
-        return '<div class="rtk-pool-strip"><span class="pl">Binh chủng</span>' +
-          pool.map(function (t) {
-            return '<span class="rtk-pool-unit"><canvas data-pool-troop="' + t + '"></canvas>' +
-              '<span>' + (TROOP_SHORT[t] || unitById(t).name) + '</span></span>';
-          }).join('') + '</div>';
-      }
-      function armyTabHtml(n, ownHere, s) {
+      function armyLayerContent(n, ownHere, s) {
         var q = ownHere.indexOf(s) >= 0 ? s : ownHere[0];
         var cap = n.type === 'city' ? squadTroopCap(q, n) : 0;
-        var body = '<div class="rtk-army"><div class="rtk-gen-cards">' +
+        var body = '<div class="rtk-army">' + (n.type === 'city' ? '' : nodeStatsPills(n)) + '<div class="rtk-gen-cards">' +
           ownHere.map(function (g) { return generalCardHtml(g, g === q); }).join('') + '</div>' +
           generalDetailHtml(q, cap ? '<span class="cap">' + q.troops + '/' + cap + ' lính' +
             (barracksDiscount(n) ? ' · trại -' + Math.round(barracksDiscount(n) * 100) + '%' : '') + '</span>' : '');
@@ -17634,7 +17762,8 @@
             (amount < 5 || G.gold < quickCost(q) ? ' disabled' : '') + '>' +
             '<span class="al">' + ico('bolt') + 'Bổ sung</span><small>+' + Math.max(amount, 0) +
             ' lính · ' + ico('gold') + quickCost(q) + '</small></button>';
-          body += '<div class="rtk-ctx-shop" aria-label="Mua lính cho ' + squadName(q) + '">' +
+          body += '<div class="rtk-ctx-shop-head"><b>Mua lính</b><span>cho ' + squadName(q) + ' · +5 mỗi lần</span></div>' +
+            '<div class="rtk-ctx-shop" aria-label="Mua lính cho ' + squadName(q) + '">' +
             cityTroops(n).map(function (tid) { var u = unitById(tid);
               var price = troopPrice(u.id, n), own = q.comp[u.id] || 0;
               return '<button class="rtk-buy" data-panel-buy="' + u.id + '"' +
@@ -17645,11 +17774,11 @@
                 '<span class="pr">+5 · ' + ico('gold') + price + '</span></button>';
             }).join('') + '</div>';
         } else {
-          body += '<p class="rtk-ctx-note">Mua lính tại thành nhà — mỏ và ruộng chỉ cho thu nhập.</p>';
+          body += '<div class="rtk-layer2-note"><b>Mua lính tại thành nhà.</b> Mỏ và ruộng cho thu nhập; tướng đóng tại đây vẫn luyện tập và chữa thương được.</div>';
         }
         return { body: body + '</div>', foot: foot + '</div>' };
       }
-      function upgradesTabHtml(n) {
+      function buildListHtml(n) {
         return '<div class="rtk-up-list">' + upgradeKeys(n).map(function (key) {
           var d = UPGRADE_DEFS[key], lv = upLevel(n, key), cost = upgradeCost(n, key);
           var next = null;
@@ -17713,63 +17842,135 @@
           foot: total > 1 ? '<button class="rtk-all-btn" data-dispatch-all="1">' + ico('swords', '#ffffff') +
             'Điều tất cả · ' + total + ' tướng</button>' : '' };
       }
-      function contextPanelHtml(n, s) {
-        var own = n.owner === 'shu';
-        var ownHere = squadsAt(n.id, null).filter(function (q) { return q.fac === 'shu'; });
+      function nodeHeaderHtml(n) {
         var mainLv = n.type === 'city' ? upLevel(n, 'city') : upLevel(n, 'yield');
         var ownerLabel = n.owner === 'none' && n.type === 'city' ? 'Thành tự do' : FAC[n.owner].name;
         /* Header thanh lệnh kiểu RTK: đúng 1 dòng — biểu tượng, tên, vương
            miện kinh đô, phe, sao + cấp, nút đóng. Không dòng thứ hai. */
-        var head = '<div class="rtk-ctx-head">' +
+        return '<div class="rtk-ctx-head">' +
           '<span class="node-ic" style="border-color:' + FAC[n.owner].color + '">' + nodeIco(n) + '</span>' +
           '<div class="rtk-ctx-title"><b>' + n.name + '</b>' + (n.capital ? ico('crown') : '') +
           '<span class="rtk-ctx-meta"><span class="rtk-dot" style="background:' + FAC[n.owner].color + '"></span>' +
           ownerLabel + (n.owner !== 'none' ? starsHtml(mainLv) + 'Cấp ' + mainLv : '') + '</span></div>' +
           '<button class="rtk-ctx-x" data-ctx-x="1" aria-label="Đóng menu">✕</button></div>';
-        if (!own) {
+      }
+      function commandGenHtml(g, selected) {
+        var hp = clamp(Math.round(g.genHp / genMax(g) * 100), 0, 100);
+        return '<button class="rtk-command-gen" data-stationed="' + g.i + '" aria-pressed="' + selected +
+          '" aria-label="Chọn ' + squadName(g) + ', cấp ' + g.level + ', ' + g.troops + ' lính, máu ' + hp + '%">' +
+          '<span class="fig"><canvas></canvas>' + levelBadge(g) + '</span>' +
+          '<span class="gm"><b>' + squadName(g) + '</b><small>' + g.troops + ' lính · ' + hp + '%</small></span></button>';
+      }
+      function commandHtml(cls, attrs, icon, color, label, small, badge, disabled) {
+        return '<button class="rtk-command' + (cls ? ' ' + cls : '') + '" ' + attrs +
+          (disabled ? ' disabled' : '') + '>' +
+          (badge ? '<span class="rtk-command-badge" aria-label="' + badge + ' lời mời">' + badge + '</span>' : '') +
+          '<span class="cmd-main">' + ico(icon, color) + label + '</span><small>' + small + '</small></button>';
+      }
+      function layer1PanelHtml(n, ownHere, s) {
+        var q = ownHere.indexOf(s) >= 0 ? s : ownHere[0] || null;
+        var near = q ? null : nearestOwnGeneral(n);
+        var commands = [];
+        if (q) {
+          commands.push(commandHtml('primary' + (moveArmed ? ' armed' : ''),
+            'data-gen-action="move" data-gen-i="' + q.i + '"', 'swords', moveArmed ? '#2a1c02' : '#ffffff',
+            moveArmed ? 'Chạm đích' : 'Điều quân',
+            moveArmed ? squadName(q) + ' · trên bản đồ' : squadName(q) + ' · ' + q.troops + ' lính'));
+        } else {
+          commands.push(commandHtml('primary',
+            near ? 'data-call-nearest="' + near.i + '"' : '', 'swords', '#ffffff',
+            n.type === 'city' ? 'Điều tướng tới đây' : 'Điều quân',
+            near ? 'Gần nhất · ' + squadName(near) : 'Chưa có tướng khả dụng', null, !near));
+        }
+        if (ownHere.length) {
+          commands.push(commandHtml('', 'data-panel-view="army"', 'troops', '#8fe8ae', 'Quân đội',
+            ownHere.length + ' tướng · ' + ownHere.reduce(function (a, g) { return a + g.troops; }, 0) + ' lính'));
+        }
+        commands.push(commandHtml('', 'data-panel-view="build"', 'hammer', '#f2cd6a', 'Xây dựng',
+          n.type === 'city' ? '5 công trình' : 'Sản lượng ' + upLevel(n, 'yield') + '/5'));
+        if (G.offer) {
+          var recruit = unitById(G.offer.gen);
+          commands.push(commandHtml('recruit', 'data-panel-view="recruit"', 'star', null, 'Chiêu mộ',
+            recruit.name + ' · ' + G.offer.cost + ' vàng', 1));
+        }
+        var context = ownHere.length
+          ? '<div class="rtk-command-gens" aria-label="Tướng đang đóng tại ' + n.name + '">' +
+            ownHere.map(function (g) { return commandGenHtml(g, g === q); }).join('') + '</div>'
+          : '<div class="rtk-command-hint">' + ico('shield', FAC[n.owner].light) +
+            '<span><b>Chưa có tướng đóng ở đây</b>' +
+            (n.type === 'city'
+              ? ' · tuyển ' + cityTroops(n).map(function (t) { return TROOP_SHORT[t] || unitById(t).name; }).join(' · ')
+              : ' · gọi tướng tới để giữ điểm') + '</span></div>';
+        var columns = !q && n.type === 'city'
+          ? '1.38fr' + commands.slice(1).map(function () { return ' 1fr'; }).join('')
+          : 'repeat(' + commands.length + ',1fr)';
+        return '<div class="rtk-ctx layer-1">' + nodeHeaderHtml(n) +
+          '<div class="rtk-layer1-body">' + nodeStatsPills(n) + context +
+          '<div class="rtk-commands' + (commands.length === 4 ? ' four' : '') +
+          '" style="grid-template-columns:' + columns + '">' + commands.join('') +
+          '</div></div></div>';
+      }
+      function layer2HeaderHtml(n, title, icon, color) {
+        var mainLv = n.type === 'city' ? upLevel(n, 'city') : upLevel(n, 'yield');
+        return '<div class="rtk-layer2-head">' +
+          '<button class="rtk-layer2-back" data-panel-back="1" aria-label="Quay lại lệnh chính của ' + n.name + '">←</button>' +
+          '<div class="rtk-layer2-title"><b>' + ico(icon, color) + title + '</b>' +
+          '<small>' + n.name + ' · Cấp ' + mainLv + '</small></div>' +
+          '<span class="rtk-layer2-gold" aria-label="Đang có ' + Math.floor(G.gold) + ' vàng">' +
+          ico('gold') + Math.floor(G.gold) + '</span>' +
+          '<button class="rtk-ctx-x" data-ctx-x="1" aria-label="Đóng menu">✕</button></div>';
+      }
+      function layer2PanelHtml(n, title, icon, color, body, foot, fixed) {
+        return '<div class="rtk-ctx layer-2">' + layer2HeaderHtml(n, title, icon, color) +
+          '<div class="rtk-ctx-body' + (fixed ? ' fixed' : '') + '">' + body + '</div>' +
+          (foot ? '<div class="rtk-ctx-foot">' + foot + '</div>' : '') + '</div>';
+      }
+      function buildLayerHtml(n) {
+        var body = '<div class="rtk-build">' + (n.type === 'city' ? '' : nodeStatsPills(n)) +
+          buildListHtml(n) +
+          (n.type === 'city' ? '' : '<div class="rtk-layer2-note"><b>Thu nhập tự động.</b> Nâng cấp tăng ' +
+            (n.type === 'gold' ? 'vàng' : 'lương') + ' mỗi 5 giây, tối đa cấp 5.</div>') + '</div>';
+        return layer2PanelHtml(n, 'Xây dựng', 'hammer', '#f2cd6a', body, '');
+      }
+      function recruitLayerHtml(n) {
+        var o = G.offer, u = unitById(o.gen), home = offerHomeCity(o);
+        var icons = [['swords', '#8fe8ae'], ['flag', '#57d982'], ['shield', '#7ec3ff'], ['crown', null]];
+        var body = '<div class="rtk-recruit-layer"><div class="rtk-recruit-top">' +
+          '<div class="rtk-recruit-portrait"><canvas data-recruit-cv="' + u.id + '"></canvas></div>' +
+          '<div class="rtk-recruit-info"><h3>' + u.name + '</h3>' +
+          '<div class="title">' + (u.title || '') + ' · ' + (u.weaponLabel || '') + '</div>' +
+          '<p>' + recruitReasonText(o) + '</p>' +
+          '<div class="rtk-recruit-facts"><span>Cấp 1 · 1 skill</span><span>' +
+          compTotal(startingComp(u, home)) + ' thân binh</span><span>Đội ' +
+          (playerSquads().length + 1) + '/' + PLAYER_SQUAD_CAP + '</span>' +
+          (home ? '<span>Về ' + home.name + '</span>' : '') + '</div></div></div>' +
+          '<div class="rtk-recruit-skills">' + u.skills.map(function (nm, i) {
+            var locked = i > 0;
+            return '<span class="' + (locked ? 'locked' : i === 3 ? 'ult' : '') + '">' +
+              ico(locked ? 'lock' : icons[i][0], locked ? '#8fa0ae' : icons[i][1]) + nm +
+              (locked ? '<b>Cấp ' + SKILL_LEVELS[i] + '</b>' : '') + '</span>';
+          }).join('') + '</div></div>';
+        var foot = '<div class="rtk-recruit-actions">' +
+          '<button class="yes" data-recruit-yes="1"' + (G.gold < o.cost ? ' disabled' : '') + '>' +
+          ico('star') + (G.gold < o.cost ? 'Chưa đủ · ' : 'Chiêu mộ · ') + o.cost + ' vàng</button>' +
+          '<button class="no" data-recruit-no="1">Để sau</button></div>';
+        return layer2PanelHtml(n, 'Chiêu mộ', 'star', null, body, foot);
+      }
+      function contextPanelHtml(n, s) {
+        var ownHere = squadsAt(n.id, null).filter(function (q) { return q.fac === 'shu'; });
+        if (n.owner !== 'shu') {
           var atk = attackPanelBody(n);
-          return '<div class="rtk-ctx">' + head +
+          return '<div class="rtk-ctx dispatch">' + nodeHeaderHtml(n) +
             '<div class="rtk-ctx-body fixed">' + atk.body + '</div>' +
             (atk.foot ? '<div class="rtk-ctx-foot">' + atk.foot + '</div>' : '') + '</div>';
         }
-        var tabs = [{ id: 'city', label: n.type === 'city' ? 'Thành' : n.type === 'gold' ? 'Mỏ vàng' : 'Ruộng',
-                      icon: n.type === 'city' ? 'castle' : n.type, color: n.type === 'city' ? FAC[n.owner].light : null }];
-        if (ownHere.length) tabs.push({ id: 'army', label: 'Quân đội', icon: 'troops', color: '#8fe8ae' });
-        tabs.push({ id: 'upgrades', label: 'Nâng cấp', icon: 'up', color: '#f2cd6a' });
-        var body = '', foot = '';
-        if (panelTab === 'army' && ownHere.length) {
-          var army = armyTabHtml(n, ownHere, s);
-          body = army.body; foot = army.foot;
-        } else if (panelTab === 'upgrades') {
-          body = upgradesTabHtml(n);
-        } else if (ownHere.length) {
-          var q = ownHere.indexOf(s) >= 0 ? s : ownHere[0];
-          body = nodeStatsPills(n) +
-            '<p class="rtk-pool-line">' + ownHere.length + ' tướng đang đóng · ' +
-            ownHere.reduce(function (a, g) { return a + g.troops; }, 0) +
-            ' lính — tab <b>Quân đội</b> để đổi tướng, luyện tập và mua lính.</p>' +
-            (n.type === 'city' ? poolStripHtml(n) : '');
-          foot = '<button class="rtk-ctx-move' + (moveArmed ? ' armed' : '') +
-            '" data-gen-action="move" data-gen-i="' + q.i + '">' +
-            ico('arrow', '#ffffff') +
-            (moveArmed ? 'Chạm đích trên bản đồ cho ' + squadName(q) : 'Điều ' + squadName(q) + ' đi') + '</button>';
-        } else {
-          var near = nearestOwnGeneral(n);
-          body = nodeStatsPills(n) +
-            '<p class="rtk-pool-line">Chưa có tướng đóng ở đây' +
-            (n.type === 'city' ? ' — thành chỉ có quân đồn trú giữ tường.' : '.') + '</p>' +
-            (n.type === 'city' ? poolStripHtml(n) : '');
-          if (near) foot = '<button class="rtk-ctx-move" data-call-nearest="' + near.i + '">' +
-            ico('arrow', '#ffffff') + 'Gọi ' + squadName(near) + ' tới đây · gần nhất</button>';
+        if (panelView === 'army' && ownHere.length) {
+          var army = armyLayerContent(n, ownHere, s);
+          return layer2PanelHtml(n, 'Quân đội', 'troops', '#8fe8ae', army.body, army.foot, true);
         }
-        return '<div class="rtk-ctx">' + head +
-          '<div class="rtk-ctx-tabs" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' +
-          tabs.map(function (t) {
-            return '<button data-ctx-tab="' + t.id + '" aria-pressed="' + (panelTab === t.id) + '">' +
-              ico(t.icon, t.color) + t.label + '</button>';
-          }).join('') + '</div>' +
-          '<div class="rtk-ctx-body">' + body + '</div>' +
-          (foot ? '<div class="rtk-ctx-foot">' + foot + '</div>' : '') + '</div>';
+        if (panelView === 'build') return buildLayerHtml(n);
+        if (panelView === 'recruit' && G.offer) return recruitLayerHtml(n);
+        return layer1PanelHtml(n, ownHere, s);
       }
       function marchingPanelHtml(s) {
         var dest = s.path.length ? NODE[s.path[s.path.length - 1]] : null;
@@ -17841,30 +18042,43 @@
         var s = playerSquads()[G.sel], html = '';
         btn.hidden = true; infoShopNode = null; infoShopSquad = null;
         if (infoSquad && (!infoSquad.alive || infoSquad.mode !== 'move')) infoSquad = null;
-        if (panelTab === 'generals' || panelTab === 'shop') panelTab = 'army'; /* tab cũ gộp vào Quân đội */
+        panelView = normalizePanelView(panelView);
+        var layer2 = false;
         if (infoNode) {
           var n = infoNode;
           if (panelNodeId !== n.id) {
-            panelNodeId = n.id; panelTab = 'city'; dispatchNodeId = null;
+            /* Đổi điểm luôn bắt đầu lại ở tầng 1, không mang theo chi tiết
+               của thành trước. */
+            panelNodeId = n.id; panelView = 'commands'; dispatchNodeId = null;
             var ownHere = squadsAt(n.id, null).filter(function (q) { return q.fac === 'shu'; });
             if (n.owner === 'shu' && ownHere.length && (!s || stationedAt(s) !== n)) {
               G.sel = playerSquads().indexOf(ownHere[0]); moveArmed = false; s = ownHere[0];
             }
           }
-          if (n.owner !== 'shu') panelTab = 'city';
-          else if (panelTab === 'army' &&
-                   !squadsAt(n.id, null).some(function (q) { return q.fac === 'shu'; })) panelTab = 'city';
+          if (n.owner !== 'shu') panelView = 'commands';
+          else if (panelView === 'army' &&
+                   !squadsAt(n.id, null).some(function (q) { return q.fac === 'shu'; })) panelView = 'commands';
+          else if (panelView === 'recruit' && !G.offer) panelView = 'commands';
+          layer2 = panelView !== 'commands';
           html = contextPanelHtml(n, s);
           info.classList.add('open');
           tx.setAttribute('aria-label', 'Menu ' + n.name + ' — ' + FAC[n.owner].name);
         } else if (infoSquad) {
+          panelView = 'commands';
           html = marchingPanelHtml(infoSquad);
           info.classList.add('open');
           tx.setAttribute('aria-label', squadName(infoSquad) + ' đang hành quân');
         } else {
+          panelView = 'commands';
           info.classList.remove('open');
           html = idlePanelHtml(s);
           tx.setAttribute('aria-label', 'Tổng quan và chọn nhanh tướng');
+        }
+        var mapUi = $('rtk-map-ui');
+        if (mapUi.classList.contains('layer-2') !== layer2) {
+          panelTransitionUntil = performance.now() + 240;
+          mapUi.classList.toggle('layer-2', layer2);
+          setTimeout(function () { sizeCanvas(); mapDirty = true; }, 225);
         }
         if (tx._h === html) return;
         mapDirty = true; /* chọn điểm/tướng đổi vòng sáng trên bản đồ */
@@ -17879,11 +18093,16 @@
         if (newGens) newGens.scrollTop = keepLeft;
         if (newChips) newChips.scrollLeft = keepChips;
         if (newCards) newCards.scrollLeft = keepCards;
-        tx.querySelectorAll('[data-ctx-tab]').forEach(function (b) {
+        tx.querySelectorAll('[data-panel-view]').forEach(function (b) {
           b.addEventListener('click', function () {
-            ensureAudio(); panelTab = b.getAttribute('data-ctx-tab'); dispatchNodeId = null; tx._h = ''; refreshInfo();
+            ensureAudio(); panelView = normalizePanelView(b.getAttribute('data-panel-view'));
+            moveArmed = false; dispatchNodeId = null; tx._h = ''; refreshInfo();
             var body = tx.querySelector('.rtk-ctx-body'); if (body) body.scrollTop = 0;
           });
+        });
+        var backBtn = tx.querySelector('[data-panel-back]');
+        if (backBtn) backBtn.addEventListener('click', function () {
+          ensureAudio(); panelView = 'commands'; tx._h = ''; refreshInfo();
         });
         var xBtn = tx.querySelector('[data-ctx-x]');
         if (xBtn) xBtn.addEventListener('click', function () { ensureAudio(); collapsePanel(); });
@@ -17901,7 +18120,7 @@
             if (act === 'move') {
               /* Bản đồ nằm trọn trong khung trên panel nên cứ để menu mở
                  và chạm thẳng đích, kể cả các điểm ở hàng dưới cùng. */
-              G.sel = playerSquads().indexOf(q); moveArmed = true;
+              G.sel = playerSquads().indexOf(q); moveArmed = true; panelView = 'commands';
               drum(); tx._h = ''; refreshInfo();
               toast(ico('tap', '#f2cd6a') + ico('arrow', '#f2cd6a') + ico('castle', '#8fe8ae'), 2200);
             }
@@ -17930,9 +18149,6 @@
           if (!q) return;
           drawPortrait(b.querySelector('canvas'), unitById(q.gen), 'shu', 44, 42);
           b.addEventListener('click', function () { ensureAudio(); pickGeneral(q); });
-        });
-        tx.querySelectorAll('[data-pool-troop]').forEach(function (cv) {
-          drawPortrait(cv, unitById(cv.getAttribute('data-pool-troop')), 'shu', 40, 30, 1.85);
         });
         var callBtn = tx.querySelector('[data-call-nearest]');
         if (callBtn) callBtn.addEventListener('click', function () {
@@ -17965,6 +18181,16 @@
         var allDispatch = tx.querySelector('[data-dispatch-all]');
         if (allDispatch) allDispatch.addEventListener('click', function () {
           ensureAudio(); dispatchAll(infoNode);
+        });
+        var recruitCv = tx.querySelector('[data-recruit-cv]');
+        if (recruitCv) drawPortrait(recruitCv, unitById(recruitCv.getAttribute('data-recruit-cv')), 'shu', 112, 104, 2.35);
+        var recruitYes = tx.querySelector('[data-recruit-yes]');
+        if (recruitYes) recruitYes.addEventListener('click', function () {
+          ensureAudio(); panelView = 'commands'; acceptOffer();
+        });
+        var recruitNo = tx.querySelector('[data-recruit-no]');
+        if (recruitNo) recruitNo.addEventListener('click', function () {
+          ensureAudio(); declineOffer(); panelView = 'commands'; tx._h = ''; refreshInfo();
         });
         var showDispatch = tx.querySelector('[data-dispatch-highlight]');
         if (showDispatch) showDispatch.addEventListener('click', function () {
@@ -18124,7 +18350,7 @@
           '<button data-rtk="viewer">Xem nhân vật</button></div>' +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
           '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b> từ một mình <b>Thành Đô</b> với 3 đội Quan Vũ, Triệu Vân, Gia Cát Lượng cấp 5. Ngụy giữ Lạc Dương, Ngô giữ Kiến Nghiệp; 12 thành còn lại là <b>thành tự do màu xám</b> có đồn trú riêng — thành sát kinh đô yếu, thành trung tâm như Tương Dương, Giang Hạ, Kinh Châu mạnh hẳn. Giữa các thành là 6 mỏ vàng và 6 ruộng lương, cả ba phe đánh chiếm dần. Lấy <b>Lạc Dương + Kiến Nghiệp</b> là thắng, mất Thành Đô là thua.</p>' +
-          '<p>Chạm chip tướng ở menu dưới để chọn nhanh, chạm thành địch hay thành tự do là thấy thẳng tướng sát bên để xuất quân. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
+          '<p>Chạm điểm của ta để ra lệnh Điều quân, Quân đội hoặc Xây dựng; chi tiết nằm ở tầng hai và luôn có nút quay lại. Chạm thành địch hay thành tự do là thấy thẳng tướng sát bên để xuất quân. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '</div></details>' +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
       });
@@ -18171,6 +18397,7 @@
       });
       cv.addEventListener('pointercancel', function () { ptr = null; });
       function mapTap(sx, sy) {
+        sizeCanvas(); /* đúng khung thật kể cả khi panel đang đổi tầng */
         var T = mapT();
         var mx = (sx - T.ox) / T.sx, my = (sy - T.oy) / T.sy;
         function pxDist(x, y) {
@@ -18309,7 +18536,8 @@
         volunteerTroops: volunteerTroops, reinforceAiSquad: reinforceAiSquad,
         squadTroopCap: squadTroopCap, genThink: genThink,
         setInfoNode: function (n) { infoNode = n; refreshInfo(); },
-        setPanelTab: function (t) { panelTab = t; $('rtk-info-tx')._h = ''; refreshInfo(); },
+        setPanelView: function (t) { panelView = normalizePanelView(t); $('rtk-info-tx')._h = ''; refreshInfo(); },
+        setPanelTab: function (t) { panelView = normalizePanelView(t); $('rtk-info-tx')._h = ''; refreshInfo(); },
         collapsePanel: collapsePanel, buyUpgrade: buyUpgrade, aiUpgrade: aiUpgrade, pickGeneral: pickGeneral,
         nearestOwnGeneral: nearestOwnGeneral, get infoSquad() { return infoSquad; },
         nodeIncome: nodeIncome, defenseHp: defenseHp, garrisonMen: garrisonMen, NEUTRAL_MEN: NEUTRAL_MEN, updateAI: updateAI,
@@ -18318,7 +18546,7 @@
         quickReinforce: quickReinforce, trainCost: trainCost, UPGRADE_DEFS: UPGRADE_DEFS,
         drawBattle: function () { cx2.setTransform(CV.dpr, 0, 0, CV.dpr, 0, 0); drawBattle(cx2); },
         drawMap: function () { cx2.setTransform(CV.dpr, 0, 0, CV.dpr, 0, 0); drawMap(cx2); },
-        get infoNode() { return infoNode; }, get moveArmed() { return moveArmed; }, get panelTab() { return panelTab; },
+        get infoNode() { return infoNode; }, get moveArmed() { return moveArmed; }, get panelView() { return panelView; }, get panelTab() { return panelView; },
         perf: function () {
           return { level: PERF.level, fps: PERF.fps, frames: PERF.frames, dpr: CV.dpr,
                    dprCap: perfCfg().dpr, particles: PERF.lastParticles,
