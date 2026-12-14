@@ -391,14 +391,6 @@
         font-size: 12.5px; font-weight: 800; color: #c4d5e4; line-height: 1.35; }
       .rtk-goal .rtk-ico { width: 22px; height: 22px; }
       .rtk-goal b { color: #ffe9a8; }
-      #rtk-fps {
-        position: absolute; left: 6px; bottom: 6px; z-index: 9;
-        min-height: 34px; padding: 3px 9px; border-radius: 9px;
-        border: 1px solid rgba(255,255,255,.35); background: rgba(8,16,26,.82);
-        color: #bfe8cd; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 10.5px; font-weight: 700; letter-spacing: .02em; line-height: 1.15;
-        font-variant-numeric: tabular-nums; white-space: nowrap;
-      }
       .rtk-info.open .tx { display: block; height: 100%; }
       .rtk-ctx { display: flex; flex-direction: column; height: 100%; min-width: 0; }
       .rtk-ctx-head { flex: none; min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 3px 5px 3px 11px; }
@@ -851,7 +843,6 @@
           <button id="rtk-zoom-in" aria-label="Phóng to bản đồ">+</button>
           <button id="rtk-zoom-out" aria-label="Thu nhỏ bản đồ">−</button>
         </div>
-        <button id="rtk-fps" aria-label="FPS và chất lượng đồ họa. Chạm để đổi Cao hoặc Thấp">-- FPS</button>
         <div class="rtk-overlay" id="rtk-overlay"></div>
       </div>
 
@@ -14661,7 +14652,6 @@
         if (typeof mapBgCache !== 'undefined' && mapBgCache) { mapBgCache.key = ''; mapBgCache.seaKey = ''; }
         if (typeof battleBgCache !== 'undefined' && battleBgCache) battleBgCache.key = '';
         sizeCanvas(); drawnMode = '';
-        updateFpsBadge(true);
       }
 
       /* Sprite đệm: mỗi nhân vật × phe × động tác × khung tư thế chỉ vẽ
@@ -18101,18 +18091,8 @@
       var lastT = performance.now(), uiT = 0, gameAcc = 0, mapDrawT = 0, drawnMode = '';
       var mapDirty = true;
       var GAME_STEP = 1 / 30; /* mô phỏng cố định 30 Hz, vẽ khi có bước mới */
-      function updateFpsBadge(force) {
-        var el = $('rtk-fps');
-        if (!el) return;
-        var txt = Math.round(PERF.fps) + ' FPS · ' + PERF.workMs.toFixed(1) + 'ms · ' + perfCfg().name;
-        if (force || el._t !== txt) { el._t = txt; el.textContent = txt; }
-      }
-      $('rtk-fps').addEventListener('click', function () {
-        ensureAudio();
-        PERF.manual = true; /* người chơi tự chốt thì máy không tự đổi nữa */
-        applyPerf(PERF.level === 0 ? 1 : 0);
-        toast(ico('tap', '#f2cd6a') + '<b>' + perfCfg().name + '</b>', 1400);
-      });
+      /* Đo hiệu năng chạy ngầm: tự hạ/nâng chất lượng, không hiện
+         chỉ số FPS/ms/mức chất lượng lên bản đồ hay trận đấu. */
       function samplePerf(dt, workMs, drew) {
         if (drew && workMs > 0) PERF.workMs = PERF.workMs ? PERF.workMs * 0.8 + workMs * 0.2 : workMs;
         if (!(dt > 0) || dt > 0.25) return;
@@ -18121,14 +18101,13 @@
         var fps = PERF.sampleFrames / PERF.sampleT;
         PERF.fps = PERF.fps * 0.35 + fps * 0.65;
         PERF.sampleT = 0; PERF.sampleFrames = 0;
-        updateFpsBadge();
         if (PERF.manual) return;
         var frameMs = 1000 / Math.max(1, PERF.fps);
         if (frameMs > 24 || PERF.workMs > 14) { PERF.lowT += 0.5; PERF.goodT = 0; }
         else if (frameMs < 18.5 && PERF.workMs < 7) { PERF.goodT += 0.5; PERF.lowT = 0; }
         else PERF.lowT = 0;
         /* hạ nhanh sau 1 giây quá tải; nâng lại chỉ sau 5 giây ổn định,
-           và máy cảm ứng không tự leo lên CAO (chạm ô FPS nếu muốn) */
+           và máy cảm ứng không tự leo lên mức cao nhất */
         if (PERF.lowT >= 1 && PERF.level < PERF_LEVELS.length - 1) applyPerf(PERF.level + 1);
         else if (PERF.goodT >= 5 && PERF.level > (IS_TOUCH ? 1 : 0)) applyPerf(PERF.level - 1);
       }
@@ -18176,7 +18155,7 @@
 
       newGame();
       refreshTop(); refreshInfo();
-      sizeCanvas(); updateFpsBadge(true);
+      sizeCanvas();
       frameHandler = gameLoop;
       requestAnimationFrame(masterLoop); /* vòng RAF duy nhất của cả trang */
 
