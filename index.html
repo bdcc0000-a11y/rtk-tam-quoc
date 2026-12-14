@@ -1197,7 +1197,7 @@
         <div class="rtk-res">
           <span class="rtk-chip" id="rtk-gold-chip" title="Vàng"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#f2b821" stroke="#a9760a" stroke-width="2"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#a9760a"/></svg><span id="rtk-gold">450</span></span>
           <span class="rtk-chip" id="rtk-food-chip" title="Lương"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V9" stroke="#d9a521" stroke-width="2.2" stroke-linecap="round"/><path d="M12 10C8 10 6 7 6 3c4 0 6 3 6 7zM12 10c4 0 6-3 6-7-4 0-6 3-6 7zM12 15c-4 0-6-3-6-7 4 0 6 3 6 7zM12 15c4 0 6-3 6-7-4 0-6 3-6 7z" fill="#f2cd6a"/></svg><span id="rtk-food">380</span></span>
-          <span class="rtk-chip" title="Số thành Thục đang giữ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l3-2V4h3v2h4V4h3v3l3 2v12h-6v-5a2 2 0 0 0-4 0v5z" fill="#57d982"/></svg><span id="rtk-cities">1/15</span></span>
+          <span class="rtk-chip" title="Số thành Thục đang giữ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l3-2V4h3v2h4V4h3v3l3 2v12h-6v-5a2 2 0 0 0-4 0v5z" fill="#57d982"/></svg><span id="rtk-cities">1/18</span></span>
         </div>
         <button class="rtk-icon-btn" id="rtk-pause" aria-pressed="false" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/></svg></button>
         <button class="rtk-icon-btn" id="rtk-speed" aria-pressed="false" aria-label="Tốc độ game">×1</button>
@@ -14631,67 +14631,96 @@
         return n.type === 'city' ? ico('castle', FAC[n.owner].light) : ico(n.type);
       }
 
-      /* Bản đồ Tam Quốc DỌC 104 × 111 cho điện thoại (Ngụy phía bắc trên cùng, Thục tây nam, Ngô đông nam; 27 điểm giãn đều theo chiều cao, tâm điểm gần nhất cách nhau hơn 52px ở màn 375px nên chạm không dính điểm bên cạnh): 15 thành nhưng mở đầu mỗi phe chỉ
-         giữ 1 kinh đô (Thục Thành Đô phía tây, Ngụy Lạc Dương phía bắc,
-         Ngô Kiến Nghiệp đông nam), 12 thành còn lại là thành tự do màu xám
-         có đồn trú riêng, đánh chiếm dần; + 6 mỏ vàng + 6 ruộng lương
-         = 27 điểm gọn trong khung. Hoàng Hà phía bắc, Trường Giang phía nam. */
+      /* Bản đồ Tam Quốc DỌC 104 × 111, camera kéo cao hơn để nhìn bao
+         quát trọn 40 điểm trong cùng khung điện thoại cố định: 18 thành
+         (thêm 3 thành lớn Tấn Dương phía bắc, Thọ Xuân trung-đông, Hội Kê
+         đông nam), 11 mỏ vàng và 11 ruộng lương. Mở đầu mỗi phe vẫn chỉ
+         giữ 1 kinh đô; 15 thành còn lại, kể cả thành lớn, đều tự do và có
+         đồn trú riêng. Tọa độ rải lại theo địa lý nhưng giữ tâm hai điểm
+         gần nhất khoảng 38px ở khung 375×667, nhãn thành không chồng nhau
+         và chạm luôn lấy điểm gần nhất. Hoàng Hà phía bắc, Trường Giang
+         phía nam. */
       var MAP_W = 104, MAP_H = 111;
       var NODES = [
-        /* Phía bắc — chỉ Lạc Dương của Ngụy, còn lại thành tự do */
-        { id: 'truongan', name: 'Trường An', type: 'city', x: 26.4, y: 16.6, owner: 'none' },
-        { id: 'lacduong', name: 'Lạc Dương', type: 'city', x: 56.2, y: 21.2, owner: 'wei', capital: 'wei' },
-        { id: 'nghiepthanh', name: 'Nghiệp Thành', type: 'city', x: 81.4, y: 10.9, owner: 'none' },
-        { id: 'huxuong', name: 'Hứa Xương', type: 'city', x: 72.2, y: 32.7, owner: 'none' },
-        { id: 'hopphi', name: 'Hợp Phì', type: 'city', x: 91.1, y: 47.0, owner: 'none' },
+        /* Phía bắc + trung nguyên — chỉ Lạc Dương của Ngụy */
+        { id: 'tanduong', name: 'Tấn Dương', type: 'city', x: 41, y: 8, owner: 'none', big: true },
+        { id: 'truongan', name: 'Trường An', type: 'city', x: 24, y: 17, owner: 'none' },
+        { id: 'lacduong', name: 'Lạc Dương', type: 'city', x: 55, y: 21, owner: 'wei', capital: 'wei' },
+        { id: 'nghiepthanh', name: 'Nghiệp Thành', type: 'city', x: 79, y: 10, owner: 'none' },
+        { id: 'huxuong', name: 'Hứa Xương', type: 'city', x: 70, y: 30, owner: 'none' },
+        { id: 'thoxuan', name: 'Thọ Xuân', type: 'city', x: 87, y: 36, owner: 'none', big: true },
+        { id: 'hopphi', name: 'Hợp Phì', type: 'city', x: 93, y: 49, owner: 'none' },
         /* Phía tây + Kinh Châu — chỉ Thành Đô của Thục */
-        { id: 'hantrung', name: 'Hán Trung', type: 'city', x: 15.5, y: 35.6, owner: 'none' },
-        { id: 'thanhdo', name: 'Thành Đô', type: 'city', x: 15.5, y: 70.0, owner: 'shu', capital: 'shu' },
-        { id: 'baquan', name: 'Ba Quận', type: 'city', x: 29.8, y: 86.6, owner: 'none' },
-        { id: 'tuongduong', name: 'Tương Dương', type: 'city', x: 48.1, y: 47.6, owner: 'none' },
-        { id: 'kinhchau', name: 'Kinh Châu', type: 'city', x: 42.4, y: 68.3, owner: 'none' },
-        /* Đông nam dọc Trường Giang — chỉ Kiến Nghiệp của Ngô */
-        { id: 'giangha', name: 'Giang Hạ', type: 'city', x: 66.5, y: 69.4, owner: 'none' },
-        { id: 'truongsa', name: 'Trường Sa', type: 'city', x: 55.6, y: 99.8, owner: 'none' },
-        { id: 'saitang', name: 'Sài Tang', type: 'city', x: 82.5, y: 83.2, owner: 'none' },
-        { id: 'duchuong', name: 'Dự Chương', type: 'city', x: 81.4, y: 99.8, owner: 'none' },
-        { id: 'kiennghiep', name: 'Kiến Nghiệp', type: 'city', x: 90.0, y: 66.5, owner: 'wu', capital: 'wu' },
-        /* 6 mỏ vàng */
-        { id: 'gTan', name: 'Mỏ vàng Tần Lĩnh', type: 'gold', x: 9.7, y: 8.6, owner: 'none' },
-        { id: 'gHaDong', name: 'Mỏ vàng Hà Đông', type: 'gold', x: 45.3, y: 6.9, owner: 'none' },
-        { id: 'gKinh', name: 'Mỏ vàng Kinh Sơn', type: 'gold', x: 29.2, y: 53.9, owner: 'none' },
-        { id: 'gHoai', name: 'Mỏ vàng Hoài Nam', type: 'gold', x: 94.5, y: 28.7, owner: 'none' },
-        { id: 'gBa', name: 'Mỏ vàng Ba Thục', type: 'gold', x: 9.2, y: 89.5, owner: 'none' },
-        { id: 'gGiang', name: 'Mỏ vàng Giang Đông', type: 'gold', x: 97.4, y: 96.9, owner: 'none' },
-        /* 6 ruộng lương */
-        { id: 'fTu', name: 'Ruộng Tứ Xuyên', type: 'food', x: 8.0, y: 53.3, owner: 'none' },
-        { id: 'fQuanTrung', name: 'Ruộng Quan Trung', type: 'food', x: 37.2, y: 32.1, owner: 'none' },
-        { id: 'fTrung', name: 'Ruộng Trung Nguyên', type: 'food', x: 68.8, y: 50.5, owner: 'none' },
-        { id: 'fVinhAn', name: 'Ruộng Vĩnh An', type: 'food', x: 45.8, y: 86.6, owner: 'none' },
-        { id: 'fKinh', name: 'Ruộng Vân Mộng', type: 'food', x: 64.2, y: 86.0, owner: 'none' },
-        { id: 'fNam', name: 'Ruộng Giang Nam', type: 'food', x: 97.4, y: 80.9, owner: 'none' }
+        { id: 'hantrung', name: 'Hán Trung', type: 'city', x: 14, y: 35, owner: 'none' },
+        { id: 'tuongduong', name: 'Tương Dương', type: 'city', x: 44, y: 47, owner: 'none' },
+        { id: 'thanhdo', name: 'Thành Đô', type: 'city', x: 13, y: 69, owner: 'shu', capital: 'shu' },
+        { id: 'kinhchau', name: 'Kinh Châu', type: 'city', x: 39, y: 67, owner: 'none' },
+        { id: 'baquan', name: 'Ba Quận', type: 'city', x: 27, y: 85, owner: 'none' },
+        /* Trường Giang + đông nam — chỉ Kiến Nghiệp của Ngô */
+        { id: 'giangha', name: 'Giang Hạ', type: 'city', x: 63, y: 68, owner: 'none' },
+        { id: 'kiennghiep', name: 'Kiến Nghiệp', type: 'city', x: 91, y: 66, owner: 'wu', capital: 'wu' },
+        { id: 'saitang', name: 'Sài Tang', type: 'city', x: 75, y: 81, owner: 'none' },
+        { id: 'hoike', name: 'Hội Kê', type: 'city', x: 95, y: 88, owner: 'none', big: true },
+        { id: 'truongsa', name: 'Trường Sa', type: 'city', x: 50, y: 99, owner: 'none' },
+        { id: 'duchuong', name: 'Dự Chương', type: 'city', x: 73, y: 99, owner: 'none' },
+        /* 11 mỏ vàng: tây, bắc, trung tâm, đông và nam đều có tuyến mở đất */
+        { id: 'gLongTay', name: 'Mỏ vàng Lũng Tây', type: 'gold', x: 7, y: 8, owner: 'none' },
+        { id: 'gTan', name: 'Mỏ vàng Tần Lĩnh', type: 'gold', x: 8, y: 22, owner: 'none' },
+        { id: 'gHaDong', name: 'Mỏ vàng Hà Đông', type: 'gold', x: 30, y: 7, owner: 'none' },
+        { id: 'gThaiHanh', name: 'Mỏ vàng Thái Hành', type: 'gold', x: 92, y: 8, owner: 'none' },
+        { id: 'gSonDong', name: 'Mỏ vàng Sơn Đông', type: 'gold', x: 96, y: 21, owner: 'none' },
+        { id: 'gKinh', name: 'Mỏ vàng Kinh Sơn', type: 'gold', x: 28, y: 53, owner: 'none' },
+        { id: 'gDongBach', name: 'Mỏ vàng Đồng Bách', type: 'gold', x: 58, y: 54, owner: 'none' },
+        { id: 'gHoai', name: 'Mỏ vàng Hoài Nam', type: 'gold', x: 81, y: 57, owner: 'none' },
+        { id: 'gBa', name: 'Mỏ vàng Ba Thục', type: 'gold', x: 16, y: 102, owner: 'none' },
+        { id: 'gNamLinh', name: 'Mỏ vàng Nam Lĩnh', type: 'gold', x: 62, y: 104, owner: 'none' },
+        { id: 'gGiang', name: 'Mỏ vàng Giang Đông', type: 'gold', x: 97, y: 102, owner: 'none' },
+        /* 11 ruộng lương rải cùng nhịp với mỏ để không phe nào cụt lương */
+        { id: 'fHaBac', name: 'Ruộng Hà Bắc', type: 'food', x: 62, y: 8, owner: 'none' },
+        { id: 'fQuanTrung', name: 'Ruộng Quan Trung', type: 'food', x: 34, y: 29, owner: 'none' },
+        { id: 'fNamDuong', name: 'Ruộng Nam Dương', type: 'food', x: 56, y: 37, owner: 'none' },
+        { id: 'fHoaiThuy', name: 'Ruộng Hoài Thủy', type: 'food', x: 98, y: 35, owner: 'none' },
+        { id: 'fTu', name: 'Ruộng Tứ Xuyên', type: 'food', x: 7, y: 52, owner: 'none' },
+        { id: 'fTrung', name: 'Ruộng Trung Nguyên', type: 'food', x: 70, y: 47, owner: 'none' },
+        { id: 'fBaHan', name: 'Ruộng Ba Hán', type: 'food', x: 8, y: 86, owner: 'none' },
+        { id: 'fVinhAn', name: 'Ruộng Vĩnh An', type: 'food', x: 41, y: 83, owner: 'none' },
+        { id: 'fKinh', name: 'Ruộng Vân Mộng', type: 'food', x: 58, y: 83, owner: 'none' },
+        { id: 'fNam', name: 'Ruộng Giang Nam', type: 'food', x: 88, y: 78, owner: 'none' },
+        { id: 'fTuongNam', name: 'Ruộng Tương Nam', type: 'food', x: 35, y: 100, owner: 'none' }
       ];
+      var CITY_TOTAL = NODES.filter(function (n) { return n.type === 'city'; }).length;
       var EDGES = [
-        /* Thục: Thành Đô — Hán Trung — Ba Quận, xuôi Trường Giang ra Kinh Châu */
-        ['thanhdo', 'fTu'], ['fTu', 'hantrung'], ['thanhdo', 'hantrung'],
-        ['thanhdo', 'baquan'], ['thanhdo', 'gBa'], ['gBa', 'baquan'],
-        ['baquan', 'fVinhAn'], ['fVinhAn', 'kinhchau'],
-        ['hantrung', 'gTan'], ['hantrung', 'gKinh'], ['gKinh', 'kinhchau'],
-        ['gKinh', 'tuongduong'], ['tuongduong', 'kinhchau'],
-        /* Ngụy: Quan Trung — Lạc Dương — Nghiệp Thành — Hứa Xương — Hợp Phì */
-        ['gTan', 'truongan'], ['truongan', 'gHaDong'], ['gHaDong', 'lacduong'],
-        ['truongan', 'lacduong'], ['truongan', 'fQuanTrung'],
+        /* Bắc: Lũng Tây — Trường An — Tấn Dương — Lạc Dương — Nghiệp Thành */
+        ['gLongTay', 'truongan'], ['gLongTay', 'gTan'], ['gTan', 'truongan'],
+        ['gTan', 'hantrung'], ['truongan', 'gHaDong'], ['truongan', 'fQuanTrung'],
+        ['gHaDong', 'tanduong'], ['tanduong', 'fHaBac'], ['tanduong', 'lacduong'],
+        ['fHaBac', 'nghiepthanh'], ['fHaBac', 'lacduong'],
+        ['nghiepthanh', 'gThaiHanh'], ['nghiepthanh', 'huxuong'],
+        ['gThaiHanh', 'gSonDong'], ['gSonDong', 'fHoaiThuy'],
+        /* Trung nguyên: Quan Trung, Nam Dương, Thọ Xuân và Hoài Thủy */
         ['fQuanTrung', 'lacduong'], ['fQuanTrung', 'tuongduong'],
-        ['lacduong', 'nghiepthanh'], ['lacduong', 'huxuong'],
-        ['nghiepthanh', 'huxuong'], ['nghiepthanh', 'gHoai'], ['gHoai', 'hopphi'],
-        ['huxuong', 'hopphi'], ['huxuong', 'fTrung'], ['fTrung', 'hopphi'],
-        ['tuongduong', 'huxuong'],
-        /* Ngô: Giang Hạ — Sài Tang — Kiến Nghiệp, Trường Sa — Dự Chương */
-        ['kinhchau', 'giangha'], ['kinhchau', 'fKinh'], ['fKinh', 'giangha'],
-        ['fKinh', 'truongsa'], ['fTrung', 'giangha'], ['fTrung', 'saitang'],
-        ['giangha', 'saitang'], ['truongsa', 'duchuong'], ['saitang', 'duchuong'],
-        ['saitang', 'fNam'], ['fNam', 'kiennghiep'], ['hopphi', 'kiennghiep'],
-        ['duchuong', 'gGiang'], ['gGiang', 'fNam']
+        ['lacduong', 'huxuong'], ['lacduong', 'fNamDuong'],
+        ['huxuong', 'fNamDuong'], ['huxuong', 'thoxuan'], ['huxuong', 'fTrung'],
+        ['thoxuan', 'fHoaiThuy'], ['thoxuan', 'hopphi'], ['fHoaiThuy', 'hopphi'],
+        /* Tây + Kinh Châu: Hán Trung, Thành Đô, Kinh Sơn, Tương Dương */
+        ['hantrung', 'fTu'], ['hantrung', 'thanhdo'], ['hantrung', 'gKinh'],
+        ['fTu', 'thanhdo'], ['gKinh', 'tuongduong'], ['gKinh', 'kinhchau'],
+        ['tuongduong', 'fNamDuong'], ['tuongduong', 'kinhchau'],
+        ['tuongduong', 'gDongBach'], ['gDongBach', 'fTrung'],
+        ['gDongBach', 'giangha'], ['fTrung', 'gHoai'], ['fTrung', 'giangha'],
+        ['gHoai', 'hopphi'], ['gHoai', 'kiennghiep'], ['hopphi', 'kiennghiep'],
+        /* Trường Giang: Kinh Châu — Giang Hạ — Sài Tang — Kiến Nghiệp — Hội Kê */
+        ['kinhchau', 'giangha'], ['kinhchau', 'fVinhAn'],
+        ['giangha', 'fKinh'], ['giangha', 'saitang'],
+        ['kiennghiep', 'fNam'], ['fNam', 'saitang'], ['fNam', 'hoike'],
+        ['saitang', 'fKinh'], ['saitang', 'duchuong'], ['fKinh', 'truongsa'],
+        /* Nam: Ba Hán, Vĩnh An, Tương Nam, Nam Lĩnh và Giang Đông */
+        ['thanhdo', 'baquan'], ['thanhdo', 'fBaHan'],
+        ['fBaHan', 'baquan'], ['fBaHan', 'gBa'], ['baquan', 'fVinhAn'],
+        ['gBa', 'fTuongNam'], ['fVinhAn', 'fTuongNam'],
+        ['fTuongNam', 'truongsa'], ['truongsa', 'duchuong'],
+        ['truongsa', 'gNamLinh'], ['gNamLinh', 'duchuong'],
+        ['duchuong', 'hoike'], ['hoike', 'gGiang'], ['duchuong', 'gGiang']
       ];
       var START_OWNER = {};
       NODES.forEach(function (n) { START_OWNER[n.id] = n.owner; });
@@ -14733,7 +14762,7 @@
         { gen: 'camninh', fac: 'wu', node: 'kiennghiep', troops: 120, types: ['songDao', 'thuyBinh', 'kiemBinh', 'songDao', 'cungThu'] },
         { gen: 'lucton', fac: 'wu', node: 'kiennghiep', troops: 114, types: ['hoaPhap', 'hoaTien', 'cungThu', 'thuanBinh', 'hoaTien'] }
       ];
-      var GEN_MAX = { shu: 1750, wei: 1720, wu: 1720 };
+      var GEN_MAX = { shu: 1750, wei: 1720, wu: 1720, none: 1650 };
 
       /* Cấp tướng dùng chung cho cả 3 phe. Tướng mới vào cấp 1 chỉ có
          skill 1; skill 2/3/ULT mở ở cấp 5/10/20. Đường XP: cấp 1→5 cần
@@ -14807,8 +14836,8 @@
         hoaTien: 30, trongBinh: 30, yBinh: 34, thichKhach: 38, hoaPhap: 42, kyBinh: 44,
         congThanh: 46, cungKy: 50, mayBanDa: 72 };
       var SQUAD_CAP = 240, AI_TROOP_CAP = 215, PLAYER_SQUAD_CAP = 10, AI_SQUAD_CAP = 7, HEAL_COST = 60;
-      /* Mỗi thành chỉ tuyển vài binh chủng theo vùng: kinh đô 5 loại,
-         thành thường 4 — đủ 20 loại rải khắp bản đồ, loại đặc trưng
+      /* Mỗi thành chỉ tuyển vài binh chủng theo vùng: kinh đô và thành
+         lớn 5 loại, thành thường 4 — đủ 20 loại rải khắp bản đồ, loại đặc trưng
          (cung kỵ, máy bắn đá, thích khách, hỏa pháp...) chỉ có ở 1-2 thành
          nên chiếm thành là mở thêm binh chủng. Chợ, đồn trú, quân tình
          nguyện, bổ sung nhanh và AI mua quân đều theo bảng này; lính đã
@@ -14820,18 +14849,21 @@
         baquan:     ['daoBinh', 'songDao', 'thuyBinh', 'hoaPhap'],
         tuongduong: ['thuongBinh', 'cungThu', 'thuanBinh', 'mayBanDa'],
         kinhchau:   ['thuyBinh', 'cungThu', 'kiemBinh', 'hoaTien'],
+        tanduong:   ['thuongBinh', 'kyBinh', 'cungThu', 'phuBinh', 'trongBinh'],
         /* Ngụy */
         lacduong:   ['kiemBinh', 'kyBinh', 'cungThu', 'thuanBinh', 'trongBinh'],
         huxuong:    ['thuongBinh', 'kyBinh', 'noBinh', 'chuyBinh'],
         nghiepthanh:['kyBinh', 'cungKy', 'thuongBinh', 'phuBinh'],
         truongan:   ['truongThuong', 'kyBinh', 'congThanh', 'mayBanDa'],
         hopphi:     ['thuanBinh', 'daoBinh', 'noBinh', 'hoaTien'],
+        thoxuan:    ['thuanBinh', 'noBinh', 'hoaTien', 'congThanh', 'chuyBinh'],
         /* Ngô */
         kiennghiep: ['kiemBinh', 'thuyBinh', 'cungThu', 'thuanBinh', 'yBinh'],
         saitang:    ['thuyBinh', 'hoaTien', 'cungThu', 'songDao'],
         giangha:    ['thuyBinh', 'thuongBinh', 'noBinh', 'trongBinh'],
         truongsa:   ['daoBinh', 'phuBinh', 'hoaPhap', 'thichKhach'],
-        duchuong:   ['songDao', 'thichKhach', 'cungThu', 'chuyBinh']
+        duchuong:   ['songDao', 'thichKhach', 'cungThu', 'chuyBinh'],
+        hoike:      ['kiemBinh', 'thuyBinh', 'cungThu', 'songDao', 'yBinh']
       };
       /* Trọng số trong thành: bộ binh/cung là quân chủ lực, loại đặc trưng ít hơn */
       var TROOP_WEIGHT = { thuanBinh: 24, thuongBinh: 22, kiemBinh: 20, cungThu: 18,
@@ -14910,8 +14942,8 @@
         if (n.type === 'gold') return { gold: 14 + (up.yield - 1) * 8, food: 0 };
         if (n.type === 'food') return { gold: 0, food: 14 + (up.yield - 1) * 8 };
         return {
-          gold: (n.capital ? 12 : 5) + (up.city - 1) * 3 + (up.market - 1) * 5,
-          food: (n.capital ? 11 : 5) + (up.city - 1) * 2 + (up.fields - 1) * 5
+          gold: (n.capital ? 12 : n.big ? 9 : 5) + (up.city - 1) * 3 + (up.market - 1) * 5,
+          food: (n.capital ? 11 : n.big ? 8 : 5) + (up.city - 1) * 2 + (up.fields - 1) * 5
         };
       }
       function garrisonMen(n, up) {
@@ -14926,7 +14958,7 @@
         /* thành tự do lớn ở trung tâm tường cũng dày hơn thành nhỏ ven kinh đô */
         var free = n.owner === 'none' && NEUTRAL_MEN[n.id]
           ? Math.max(0, NEUTRAL_MEN[n.id] - 80) * 2.2 : 0;
-        return 420 + (n.capital ? 180 : 0) + free + (up.city - 1) * 120 + (up.wall - 1) * 380;
+        return 420 + (n.capital ? 180 : n.big ? 260 : 0) + free + (up.city - 1) * 120 + (up.wall - 1) * 380;
       }
       function barracksCap(n, up) {
         return SQUAD_CAP + (n && n.type === 'city' ? (upLevel(n, 'barracks', up) - 1) * 25 : 0);
@@ -14960,18 +14992,23 @@
          thật rồi hồi dần; kinh đô mạnh hẳn, thành yếu 1 tướng khá lấy được. */
       var GARRISON_MEN = { nghiepthanh: 105, truongan: 90, huxuong: 100, hopphi: 85,
                            hantrung: 95, baquan: 85, tuongduong: 80, kinhchau: 95,
-                           giangha: 90, truongsa: 85, saitang: 100, duchuong: 90 };
-      /* Đồn trú thành tự do lúc mở ván (không tướng, đúng binh chủng của
-         thành): thành sát kinh đô yếu để bành trướng bước đầu, thành
-         trung tâm/biên giới Tương Dương · Giang Hạ · Kinh Châu mạnh hẳn,
-         phải đủ quân hoặc điều 2 đội mới lấy nổi. Thành tự do không chiêu
-         mộ, không nâng cấp, không tự mở đất; đánh hụt thì đồn trú hồi chậm. */
+                           giangha: 90, truongsa: 85, saitang: 100, duchuong: 90,
+                           tanduong: 140, thoxuan: 146, hoike: 136 };
+      /* Đồn trú thành tự do lúc mở ván, đúng binh chủng của thành: thành
+         sát kinh đô yếu để bành trướng bước đầu, thành trung tâm/biên giới
+         và 3 thành lớn mạnh hẳn, phải đủ quân hoặc điều nhiều đội mới lấy
+         nổi. Thành tự do không chiêu mộ, không nâng cấp, không tự mở đất;
+         đánh hụt thì đồn trú hồi chậm. */
       /* Đo bằng mô phỏng trận thật: thành yếu 1 tướng đầu ván lấy gọn,
          Tương Dương 245 quân + tường dày thì 1 tướng đơn độc mất nửa đội
          hoặc thua, điều 2 đội mới chắc ăn. */
       var NEUTRAL_MEN = { baquan: 72, hantrung: 78, truongan: 82, huxuong: 86,
                           nghiepthanh: 92, hopphi: 100, truongsa: 128, duchuong: 136,
-                          saitang: 142, kinhchau: 205, giangha: 225, tuongduong: 245 };
+                          saitang: 142, kinhchau: 205, giangha: 225, tuongduong: 245,
+                          tanduong: 232, thoxuan: 248, hoike: 222 };
+      /* Thành lớn thỉnh thoảng có một tướng tự do trấn giữ cùng thân binh,
+         ngoài đồn trú và tường dày; tướng này không mở đất hay chiêu mộ. */
+      var FREE_DEFENDERS = { tanduong: 'tangba', thoxuan: 'vansinh', hoike: 'thaisutu' };
       function garrisonTemplate(n) {
         return poolComp(n, garrisonMen(n)); /* đồn trú đúng binh chủng của thành */
       }
@@ -14992,6 +15029,18 @@
         syncTroops(s);
         G.squads.push(s);
         return s;
+      }
+      function spawnFreeDefenders() {
+        Object.keys(FREE_DEFENDERS).forEach(function (nodeId) {
+          if (Math.random() >= 0.55) return;
+          var n = NODE[nodeId], genId = FREE_DEFENDERS[nodeId], u = unitById(genId);
+          if (!n || !u || G.squads.some(function (q) { return q.alive && q.gen === genId; })) return;
+          if (G.pools[u.faction]) {
+            G.pools[u.faction] = G.pools[u.faction].filter(function (id) { return id !== genId; });
+          }
+          var s = spawnSquad(genId, 'none', n, poolComp(n, 48));
+          s.level = 5; s.genHp = genMax(s); s.grace = 0; s.freeDefender = true;
+        });
       }
 
       var G = null;         /* ván chơi */
@@ -15105,7 +15154,7 @@
           pools: {}, poolCd: {}, offer: null, wanderT: 70,
           aiGold: { wei: 420, wu: 420 }, aiFood: { wei: 360, wu: 360 },
           aiRecruitT: { wei: 68, wu: 88 }, aiBuyT: { wei: 11, wu: 15 }, aiUpgradeT: { wei: 52, wu: 72 },
-          troopJoinT: { shu: 72, wei: 48, wu: 60 },
+          troopJoinT: { shu: 72, wei: 48, wu: 60 }, eliminated: { wei: false, wu: false },
           squads: SQUAD_DEFS.map(function (d, i) {
             var n = NODE[d.node];
             var s = { i: i, gen: d.gen, fac: d.fac, node: d.node, x: n.x, y: n.y,
@@ -15122,6 +15171,7 @@
             return !G.squads.some(function (s) { return s.gen === id; });
           });
         });
+        spawnFreeDefenders();
         B = null; moveArmed = false; dispatchFlow = null; dispatchNodeId = null; highlightAdj = null; infoSquad = null;
       }
       function squadName(s) { return unitById(s.gen).name; }
@@ -15134,19 +15184,20 @@
         try {
           var savedAt = Date.now();
           MEM_SAVE = JSON.stringify({
-            v: 7, savedAt: savedAt, gold: G.gold, food: G.food, time: G.time,
+            v: 8, savedAt: savedAt, gold: G.gold, food: G.food, time: G.time,
             incomeT: G.incomeT, aiT: G.aiT, speed: B ? B.mapSpeed : G.speed, sel: G.sel,
             battles: G.battles, captures: G.captures, offer: G.offer,
             owners: NODES.map(function (n) { return n.owner; }),
             gars: NODES.map(function (n) { return n.gar; }), ups: NODES.map(function (n) { return ensureUpgrades(n); }),
             pools: G.pools, poolCd: G.poolCd, aiGold: G.aiGold, aiFood: G.aiFood,
             aiRecruitT: G.aiRecruitT, aiBuyT: G.aiBuyT, aiUpgradeT: G.aiUpgradeT, troopJoinT: G.troopJoinT, wanderT: G.wanderT,
+            eliminated: G.eliminated,
             squads: G.squads.map(function (s) {
               return { gen: s.gen, fac: s.fac, node: s.node, x: s.x, y: s.y,
                        path: (s.path || []).slice(), mode: s.mode, capT: s.capT || 0,
                        capNode: s.capNode || null, pendingNode: s.pendingNode || null,
                        grace: s.grace || 0, marchDelay: s.marchDelay || 0, facing: s.facing, animT: s.animT || 0, thinkT: s.thinkT || 0,
-                       comp: s.comp, level: s.level, xp: s.xp,
+                       comp: s.comp, level: s.level, xp: s.xp, freeDefender: !!s.freeDefender,
                        genHp: Math.round(s.genHp), alive: s.alive };
             })
           });
@@ -15160,7 +15211,9 @@
         if (!MEM_SAVE) return false;
         try {
           var d = JSON.parse(MEM_SAVE);
-          if (!d || (d.v !== 7 && d.v !== 6) || !Array.isArray(d.owners) ||
+          /* Bản đồ đã đổi từ 27 lên 40 điểm: bản lưu cũ bị từ chối an toàn,
+             người chơi bắt đầu ván mới thay vì nạp tọa độ/chủ đất lệch. */
+          if (!d || d.v !== 8 || !Array.isArray(d.owners) ||
               d.owners.length !== NODES.length || !Array.isArray(d.squads)) return false;
           newGame();
           G.gold = Number(d.gold) || 0; G.food = Number(d.food) || 0; G.time = Number(d.time) || 0;
@@ -15173,6 +15226,7 @@
           if (d.aiBuyT && typeof d.aiBuyT === 'object') G.aiBuyT = d.aiBuyT;
           G.aiUpgradeT = d.aiUpgradeT || G.aiUpgradeT;
           G.troopJoinT = d.troopJoinT || G.troopJoinT; G.wanderT = d.wanderT || 70;
+          G.eliminated = d.eliminated || { wei: false, wu: false };
           NODES.forEach(function (n, i) {
             if (FAC[d.owners[i]]) n.owner = d.owners[i];
             if (d.ups && d.ups[i]) { n.up = d.ups[i]; ensureUpgrades(n); }
@@ -15180,7 +15234,7 @@
           });
           G.squads = [];
           d.squads.forEach(function (q) {
-            if (!q || !FAC[q.fac] || q.fac === 'none' || !NODE[q.node] || !unitById(q.gen)) return;
+            if (!q || !FAC[q.fac] || !NODE[q.node] || !unitById(q.gen)) return;
             var s = spawnSquad(q.gen, q.fac, NODE[q.node], q.comp || {});
             s.level = clamp(Math.round(q.level || 5), 1, MAX_LEVEL);
             s.xp = s.level >= MAX_LEVEL ? 0 : Math.max(0, q.xp || 0);
@@ -15194,6 +15248,7 @@
             s.grace = Math.max(0, q.grace || 0); s.marchDelay = Math.max(0, q.marchDelay || 0); s.facing = q.facing === -1 ? -1 : 1;
             s.animT = q.animT || 0; s.thinkT = q.thinkT || 0;
             s.genHp = clamp(q.genHp || genMax(s), 0, genMax(s));
+            s.freeDefender = !!q.freeDefender;
             s.alive = q.alive !== false;
           });
           G.sel = clamp(Math.round(d.sel == null ? -1 : d.sel), -1, Math.max(-1, playerSquads().length - 1));
@@ -15256,6 +15311,18 @@
       }
       function strength(s) { return s.troops * 1.6 + s.genHp / 9 + (s.level || 1) * 14; }
       function retreatSquad(s) {
+        if (s.fac === 'none') {
+          /* Tướng tự do mất thành thì tan đội, không chạy sang giữ một
+             thành tự do khác; sau này phe gốc vẫn có thể chiêu mộ lại. */
+          s.alive = false; s.path = []; s.mode = 'idle';
+          s.capNode = null; s.pendingNode = null;
+          var homeFac = unitById(s.gen) && unitById(s.gen).faction;
+          if (homeFac && G.pools[homeFac] && G.pools[homeFac].indexOf(s.gen) < 0 &&
+              !G.squads.some(function (q) { return q !== s && q.alive && q.gen === s.gen; })) {
+            G.pools[homeFac].push(s.gen);
+          }
+          return;
+        }
         var homes = citiesOf(s.fac);
         s.grace = 9; s.capNode = null; s.pendingNode = null;
         if (!homes.length) { s.alive = false; s.path = []; s.mode = 'idle'; return; }
@@ -15272,10 +15339,20 @@
         n.owner = s.fac; s.mode = 'idle'; s.capNode = null; s.pendingNode = null;
         if (n.type === 'city') n.gar = scaleComp(garrisonTemplate(n), 0.55, 30); /* chủ mới dựng lại đồn trú */
         if (s.fac !== 'shu') s.grace = Math.max(s.grace, 10); /* AI chiếm xong nghỉ một nhịp */
+        /* Kinh đô không còn kết thúc ván, nhưng lấy được kho tàng và danh
+           tiếng lớn: vàng/lương ngay, thu nhập cao sẵn có và tướng dễ tìm tới. */
+        var capitalBonus = !!(n.capital && old === n.capital && s.fac !== old);
+        if (capitalBonus && s.fac === 'shu') { G.gold += 320; G.food += 160; }
+        else if (capitalBonus && G.aiGold[s.fac] != null) {
+          G.aiGold[s.fac] += 260; G.aiFood[s.fac] += 140;
+        }
         if (s.fac === 'shu') {
           G.captures++;
           horn();
-          toast(ico('check') + nodeIco(n) + (n.type === 'food' ? ico('food') + '+' + nodeIncome(n).food : ico('gold') + '+' + nodeIncome(n).gold));
+          toast(capitalBonus
+            ? ico('crown') + 'Chiếm kinh đô ' + n.name + ' · +320 vàng · +160 lương'
+            : ico('check') + nodeIco(n) + (n.type === 'food' ? ico('food') + '+' + nodeIncome(n).food : ico('gold') + '+' + nodeIncome(n).gold),
+            capitalBonus ? 3400 : 2600);
         } else if (old === 'shu') {
           toast(ico('warn') + ico('flag', FAC[s.fac].light) + nodeIco(n));
           sfx('roar', 0.7);
@@ -15284,7 +15361,8 @@
         refreshTop(); refreshInfo(); saveGame();
         checkEnd();
         /* chiếm đất là lúc tướng còn lại nghe danh tới xin gia nhập */
-        if (s.fac === 'shu') maybeRecruit(n.type === 'city' ? 0.40 : 0.20, n, n.type === 'city' ? 'city' : 'node');
+        if (s.fac === 'shu') maybeRecruit(capitalBonus ? 0.85 : n.type === 'city' ? 0.40 : 0.20,
+                                          n, n.type === 'city' ? 'city' : 'node');
       }
       function squadInBattle(s) {
         return !!B && (B.squads[0].indexOf(s) >= 0 || B.squads[1].indexOf(s) >= 0);
@@ -15570,6 +15648,7 @@
             else if (n.owner === 'shu') score += G.time < 300 ? 80 : 26; /* đầu ván không dồn ép người chơi */
             else score += 34;
             if (n.capital) score += 42;
+            if (n.big) score += n.owner === 'none' ? 10 : -6; /* thành lớn đáng lấy, nhưng không lao vào sớm */
             if (squadsAt(n.id, s).some(function (q) { return q.fac !== fac; })) score += 16;
             return { n: n, score: score + Math.random() * 9 };
           }).sort(function (a, b) { return a.score - b.score; });
@@ -15591,7 +15670,10 @@
           if (pickT && pickT.n.type === 'city') {
             /* công thành phải đủ quân so với đồn trú và có nhịp nghỉ */
             var gar = compTotal(pickT.n.gar || {});
-            var need = pickT.n.owner === 'none' ? gar * 0.82 : Math.max(112, gar * 0.9);
+            var defMen = squadsAt(pickT.n.id, s).filter(function (q) { return q.fac !== fac; })
+              .reduce(function (a, q) { return a + q.troops; }, 0);
+            var need = (gar + defMen) * (pickT.n.owner === 'none' ? 0.78 : 0.86);
+            if (pickT.n.owner !== 'none') need = Math.max(112, need);
             if (s.troops < need || Math.random() < 0.42) {
               pickT = targets.filter(function (q) { return q.n.type !== 'city'; })[0] || null;
             }
@@ -15602,7 +15684,8 @@
 
       /* ---------- Tướng còn lại xin gia nhập ---------- */
       function maybeRecruit(chance, node, reason) {
-        if (!G || G.over || G.offer || playerSquads().length >= PLAYER_SQUAD_CAP) return false;
+        if (!G || G.over || G.offer || !citiesOf('shu').length ||
+            playerSquads().length >= PLAYER_SQUAD_CAP) return false;
         var avail = G.pools.shu.filter(function (id) { return (G.poolCd[id] || 0) <= G.time; });
         if (!avail.length || Math.random() >= chance) return false;
         var id = avail[Math.floor(Math.random() * avail.length)];
@@ -15612,7 +15695,8 @@
         return true;
       }
       function recruitReasonText(o) {
-        return o.reason === 'city' ? 'Nghe tin cờ Thục cắm trên thành mới, tướng này tìm tới xin theo phò.'
+        return o.reason === 'eliminated' ? 'Nước cũ đã mất hết thành, tướng này giải tán đội quân rồi tìm tới xin theo Thục.'
+          : o.reason === 'city' ? 'Nghe tin cờ Thục cắm trên thành mới, tướng này tìm tới xin theo phò.'
           : o.reason === 'node' ? 'Quân Thục vừa lấy thêm đất, tướng này dẫn thân binh tới xin gia nhập.'
           : o.reason === 'battle' ? 'Thấy quân Thục đại thắng, tướng này tâm phục tới xin gia nhập.'
           : 'Một tướng đang phiêu bạt gần thành Thục, nghe danh nên tới xin theo phò.';
@@ -15632,11 +15716,13 @@
       }
       function acceptOffer() {
         var o = G.offer;
-        if (!o || G.gold < o.cost) return null;
+        if (!o || G.gold < o.cost || !citiesOf('shu').length) return null;
         var city = offerHomeCity(o);
         G.offer = null;
         G.gold -= o.cost;
-        G.pools.shu = G.pools.shu.filter(function (id) { return id !== o.gen; });
+        ['shu', 'wei', 'wu'].forEach(function (f) {
+          G.pools[f] = (G.pools[f] || []).filter(function (id) { return id !== o.gen; });
+        });
         var s = spawnSquad(o.gen, 'shu', city, startingComp(unitById(o.gen), city));
         refreshTop(); refreshInfo(); saveGame();
         toast(ico('check') + ico('flag', '#57d982') + ico('troops', '#57d982') + s.troops, 2400);
@@ -15804,21 +15890,51 @@
         });
       }
 
+      function eliminateFaction(fac) {
+        if (!G || (fac !== 'wei' && fac !== 'wu')) return false;
+        G.eliminated = G.eliminated || { wei: false, wu: false };
+        if (G.eliminated[fac] || citiesOf(fac).length) return false;
+        G.eliminated[fac] = true;
+        var remaining = G.squads.filter(function (q) { return q.alive && q.fac === fac; });
+        remaining.forEach(function (q) {
+          /* Tướng còn sống thành người tự do có thể theo Thục; đội quân của
+             nước đã mất hết thành thì giải tán ngay, không kẹt trên bản đồ. */
+          if (G.pools.shu.indexOf(q.gen) < 0) G.pools.shu.push(q.gen);
+          q.alive = false; q.path = []; q.mode = 'idle';
+          q.capNode = null; q.pendingNode = null;
+        });
+        NODES.forEach(function (n) { if (n.owner === fac) n.owner = 'none'; });
+        G.aiGold[fac] = 0; G.aiFood[fac] = 0;
+        toast(ico('flag', FAC[fac].light) + FAC[fac].name + ' đã mất hết thành và diệt vong', 3400);
+        var mine = citiesOf('shu').length;
+        if (remaining.length && mine > 0 && mine < CITY_TOTAL && !G.offer &&
+            playerSquads().length < PLAYER_SQUAD_CAP && Math.random() < 0.85) {
+          var best = remaining.slice().sort(function (a, b) {
+            return (b.level || 1) - (a.level || 1) || b.troops - a.troops;
+          })[0];
+          G.offer = { gen: best.gen, nodeId: citiesOf('shu')[0].id, reason: 'eliminated',
+                      cost: Math.round(recruitFee(unitById(best.gen)) * 0.75) };
+        }
+        return true;
+      }
       function checkEnd() {
         if (!G || G.over) return;
+        /* Luật duy nhất theo số thành: mất kinh đô vẫn đánh tiếp nếu còn
+           thành khác; mỏ/ruộng không cứu được một nước đã hết thành. */
+        ['wei', 'wu'].forEach(eliminateFaction);
         var mine = citiesOf('shu').length;
-        if (NODE.lacduong.owner === 'shu' && NODE.kiennghiep.owner === 'shu') {
+        if (mine >= CITY_TOTAL) {
           G.over = true; clearSave();
           showOverlay('<h3>THỐNG NHẤT TAM QUỐC</h3>' +
-            '<p>Cờ Thục bay trên Lạc Dương và Kiến Nghiệp. Thiên hạ về một mối sau ' + fmtTime(G.time) + ' chinh chiến.</p>' +
-            '<div class="rtk-stats"><span>' + mine + '/15 thành</span><span>' + G.battles + ' trận đánh</span><span>' + G.captures + ' lần chiếm điểm</span></div>' +
+            '<p>Cờ Thục bay trên cả ' + CITY_TOTAL + ' thành. Thiên hạ về một mối sau ' + fmtTime(G.time) + ' chinh chiến.</p>' +
+            '<div class="rtk-stats"><span>' + mine + '/' + CITY_TOTAL + ' thành</span><span>' + G.battles + ' trận đánh</span><span>' + G.captures + ' lần chiếm điểm</span></div>' +
             '<button class="rtk-big-btn" data-rtk="new">Chơi ván mới</button>');
           horn(); setTimeout(horn, 350);
-        } else if (NODE.thanhdo.owner !== 'shu') {
+        } else if (mine === 0) {
           G.over = true; clearSave();
-          showOverlay('<h3>THÀNH ĐÔ THẤT THỦ</h3>' +
-            '<p>Kinh đô Thục Hán đã đổi cờ sau ' + fmtTime(G.time) + '. Giữ một đội quân mạnh ở phía tây và chiếm mỏ vàng sớm hơn ở ván sau.</p>' +
-            '<div class="rtk-stats"><span>' + mine + '/15 thành</span><span>' + G.battles + ' trận đánh</span></div>' +
+          showOverlay('<h3>THỤC ĐÃ MẤT HẾT THÀNH</h3>' +
+            '<p>Thành cuối cùng đã đổi cờ sau ' + fmtTime(G.time) + '. Mỏ và ruộng còn lại không đủ giữ một nước; ván sau hãy chừa quân giữ ít nhất một thành hậu phương.</p>' +
+            '<div class="rtk-stats"><span>' + mine + '/' + CITY_TOTAL + ' thành</span><span>' + G.battles + ' trận đánh</span></div>' +
             '<button class="rtk-big-btn" data-rtk="new">Đánh lại ván mới</button>');
           sfx('roar', 0.9);
         }
@@ -16485,15 +16601,18 @@
       if (window.ResizeObserver) new ResizeObserver(sizeCanvas).observe(cv.parentElement);
       window.addEventListener('resize', sizeCanvas);
       /* ===== Bản đồ giấy da + mực: đọc rõ trên điện thoại trước, đẹp sau =====
-         Toàn bộ bản đồ dọc 104×111 nằm trọn trong khung trên panel, không
-         zoom, không kéo: vị trí giãn riêng hai trục cho khung cao cũng kín,
-         nhưng biểu tượng/nhãn/tướng vẽ một tỉ lệ s duy nhất theo chiều rộng
-         nên không méo và cỡ chạm ổn định. Địa hình tĩnh đệm một canvas rời
+         Camera kéo cao hơn: trọn bản đồ dọc 104×111 và 40 điểm nằm trong
+         cùng khung cố định trên panel, không kéo và không đổi kích thước
+         khi nhảy tầng menu. Vị trí giãn riêng hai trục cho khung cao cũng
+         kín, nhưng biểu tượng/nhãn/tướng vẽ một tỉ lệ s duy nhất theo cả
+         chiều rộng lẫn chiều cao nên không méo; màn thấp thu biểu tượng
+         thêm một nấc thay vì cắt mất điểm. Địa hình tĩnh đệm một canvas rời
          theo tỉ lệ giãn dọc k = sy/sx nên núi/rừng/sông không bị kéo dài;
          mỗi khung chỉ dán nền + vẽ lớp động (lộ trình, vòng chọn, huy hiệu,
          tướng). */
       function mapT() {
-        return { s: clamp(CV.w / 148, 2.05, 3.15), sx: CV.w / MAP_W, sy: CV.h / MAP_H, ox: 0, oy: 0 };
+        return { s: clamp(Math.min(CV.w / 166, CV.h / 168), 1.9, 3.05),
+                 sx: CV.w / MAP_W, sy: CV.h / MAP_H, ox: 0, oy: 0 };
       }
       /* Bảng màu riêng của bản đồ: phe đậm rõ trên giấy da, thành tự do
          nâu xám ấm vẫn ra dáng thành, không bạc màu. */
@@ -16609,7 +16728,7 @@
         /* hào lãnh thổ: đất ai giữ nhuộm màu phe đó, nhìn một cái biết thế trận */
         NODES.forEach(function (n) {
           if (n.owner === 'none') return;
-          var r = n.type === 'city' ? 13.5 : 8.5;
+          var r = n.type === 'city' ? 11.5 : 7.5;
           var g = c.createRadialGradient(n.x, Y(n.y), 1, n.x, Y(n.y), r);
           g.addColorStop(0, 'rgba(' + MAP_FAC[n.owner].tint + ',0.48)');
           g.addColorStop(0.62, 'rgba(' + MAP_FAC[n.owner].tint + ',0.27)');
@@ -16647,8 +16766,8 @@
           c.lineTo(x + s * 0.08, y - s * 0.52); c.lineTo(x - s * 0.06, y - s * 0.38); c.closePath();
           c.fillStyle = 'rgba(250,248,238,0.92)'; c.fill();
         }
-        [[5,20,0.9],[20,6,0.8],[38,18,0.7],[70,6,0.7],[4,79,0.9],[22,104,0.9],[40,106,0.8],
-         [69,107,0.9],[34,77,0.7],[58,38,0.65],[79,57,0.7],[6,44,0.75]].forEach(function (r, ri) {
+        [[16,6,0.72],[52,5,0.66],[86,17,0.66],[22,43,0.68],[5,76,0.76],
+         [24,96,0.72],[46,108,0.72],[84,97,0.72],[66,60,0.58],[36,60,0.58]].forEach(function (r, ri) {
           for (var m = 0; m < 4; m++) {
             var mx = r[0] + (m - 1.5) * 3.1 + hash(ri * 31 + m * 7) * 1.6;
             var my = Y(r[1]) + (hash(ri * 17 + m * 11) - 0.4) * 2.2 + (m % 2) * 1.1;
@@ -16667,7 +16786,7 @@
           c.beginPath(); c.arc(x - s * 0.3, y - s * 0.85, s * 0.34, 0, TAU);
           c.fillStyle = 'rgba(196,220,170,0.5)'; c.fill();
         }
-        [[22,62],[52,80],[74,78],[66,20],[12,100],[42,40],[84,36],[24,27]].forEach(function (r, ri) {
+        [[20,62],[50,59],[52,90],[74,65],[18,28],[64,38],[84,43],[30,74]].forEach(function (r, ri) {
           for (var m = 0; m < 5; m++) {
             tree(r[0] + (hash(ri * 41 + m * 13) - 0.5) * 7.5,
                  Y(r[1]) + (hash(ri * 19 + m * 7) - 0.5) * 4.6, 1.05 + hash(m + ri) * 0.55);
@@ -16685,7 +16804,7 @@
           });
         }
         /* hồ Động Đình, Bà Dương, Thái Hồ */
-        [[50, 78, 3.6, 2.2, -0.3], [76, 74, 3.2, 2.0, 0.35], [95, 58, 2.2, 1.5, -0.2]].forEach(function (L) {
+        [[49, 76, 3.2, 2.0, -0.3], [73, 72, 2.8, 1.8, 0.35], [98, 58, 2.0, 1.35, -0.2]].forEach(function (L) {
           c.save(); c.translate(L[0], Y(L[1])); c.rotate(L[4]);
           c.beginPath(); c.ellipse(0, 0, L[2] + 0.55, L[3] + 0.55, 0, 0, TAU);
           c.fillStyle = 'rgba(246,232,190,0.85)'; c.fill();
@@ -16721,12 +16840,12 @@
         EDGES.forEach(function (e) {
           var a = NODE[e[0]], b = NODE[e[1]];
           c.beginPath(); c.moveTo(a.x, Y(a.y)); c.lineTo(b.x, Y(b.y));
-          c.strokeStyle = 'rgba(252,240,204,0.62)'; c.lineWidth = 1.0; c.stroke();
+          c.strokeStyle = 'rgba(252,240,204,0.58)'; c.lineWidth = 0.9; c.stroke();
         });
         EDGES.forEach(function (e) {
           var a = NODE[e[0]], b = NODE[e[1]];
           c.beginPath(); c.moveTo(a.x, Y(a.y)); c.lineTo(b.x, Y(b.y));
-          c.strokeStyle = 'rgba(104,72,40,0.92)'; c.lineWidth = 0.55;
+          c.strokeStyle = 'rgba(104,72,40,0.90)'; c.lineWidth = 0.5;
           c.setLineDash([1.5, 1.0]); c.stroke(); c.setLineDash([]);
         });
         var out = { cv: bg, x0: x0, y0: y0 * k, w: W, h: H };
@@ -16885,11 +17004,13 @@
         });
         c.restore();
       }
-      /* Cỡ trên điện thoại 375px: thành khoảng 33px, kinh đô 36px,
-         mỏ/ruộng 24px — đủ to để nhìn, không đè điểm bên cạnh */
+      /* Cỡ ở khung thấp 375×667: thành thường khoảng 25px, thành lớn
+         28px, kinh đô 29px, mỏ/ruộng 19px. Nhỏ hơn bản 27 điểm để thấy
+         bao quát, nhưng tâm điểm vẫn cách nhau khoảng 38px trở lên. */
       function nodeR(n) {
-        return n.type === 'city' ? (n.capital ? 6.2 : 5.6) + (upLevel(n, 'city') - 1) * 0.15
-                                  : 4.8 + (upLevel(n, 'yield') - 1) * 0.1;
+        return n.type === 'city'
+          ? (n.capital ? 6.2 : n.big ? 6.0 : 5.3) + (upLevel(n, 'city') - 1) * 0.12
+          : 4.4 + (upLevel(n, 'yield') - 1) * 0.08;
       }
       function roofArt(c, x, y, w, h, f, gold) {
         /* mái ngói cong hai đầu đao, mặt dưới tối, sống mái rõ */
@@ -16932,6 +17053,12 @@
           c.strokeStyle = MAP_INK; c.lineWidth = 1.5; c.stroke();
           c.beginPath(); c.ellipse(0, 5.1, 6.9, 2.05, 0, 0, TAU);
           c.strokeStyle = f.main; c.lineWidth = 0.95; c.stroke();
+          if (n.big) { /* viền đế vàng: thành lớn nhận ra ngay cả khi thu nhỏ */
+            c.beginPath(); c.ellipse(0, 5.1, 7.65, 2.38, 0, 0, TAU);
+            c.strokeStyle = 'rgba(58,42,18,0.85)'; c.lineWidth = 0.85; c.stroke();
+            c.beginPath(); c.ellipse(0, 5.1, 7.65, 2.38, 0, 0, TAU);
+            c.strokeStyle = '#e8a80c'; c.lineWidth = 0.52; c.stroke();
+          }
           /* hai tháp góc sau tường */
           [-4.9, 4.9].forEach(function (tx) {
             c.beginPath(); c.rect(tx - 1.55, -2.4, 3.1, 7.2);
@@ -16998,7 +17125,7 @@
             c.strokeStyle = MAP_INK; c.lineWidth = 0.24; c.stroke();
             c.fillStyle = '#ffd23e'; c.fillRect(lx - 0.3, -3.35, 0.6, 0.3);
           });
-          roofArt(c, 0, -3.55, 8.8, 2.5, f, !!n.capital);
+          roofArt(c, 0, -3.55, 8.8, 2.5, f, !!(n.capital || n.big));
           if (n.capital) {
             /* vương miện vàng to trên kinh đô */
             c.save(); c.translate(0, -7.6);
@@ -17116,7 +17243,7 @@
       }
       /* Biểu tượng đệm sẵn theo phe + cấp; vòng chọn, huy hiệu, nhãn vẽ động */
       function nodeSprite(n, R) {
-        var key = [n.type, n.owner, n.capital ? 1 : 0,
+        var key = [n.type, n.owner, n.capital ? 1 : 0, n.big ? 1 : 0,
                    n.type === 'city' ? upLevel(n, 'city') : upLevel(n, 'yield'),
                    R.toFixed(2)].join('|');
         var spr = NODE_SPRITES.get(key);
@@ -17148,7 +17275,7 @@
           c.beginPath(); c.arc(0, 0, R + 5.2 + pulse * 2.6, 0, TAU);
           c.strokeStyle = 'rgba(255,214,90,' + (0.7 - pulse * 0.4) + ')'; c.lineWidth = 0.8; c.stroke();
         } else if (n.capital && n.capital !== 'shu' && n.owner !== 'shu') {
-          /* hai kinh đô cần lấy: vòng vàng đứt quay chậm */
+          /* kinh đô địch: vòng vàng đứt quay chậm, vẫn là mục tiêu giá trị cao */
           c.beginPath(); c.arc(0, 0, R + 2.2, 0, TAU);
           c.strokeStyle = 'rgba(58,42,18,0.75)'; c.lineWidth = 1.25;
           c.setLineDash([2.6, 1.8]); c.lineDashOffset = -G.time * 3; c.stroke();
@@ -17197,7 +17324,7 @@
         c.restore();
       }
       /* Nhãn tên thành: chữ mực đậm trên thẻ kem viền màu phe, đệm sprite
-         theo chủ đất; khoảng 10px ở 375px; mỏ/ruộng chỉ hình */
+         theo chủ đất; khoảng 9,7px ở khung thấp 375×667; mỏ/ruộng chỉ hình */
       var LABEL_SPRITES = new Map();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
         LABEL_SPRITES.clear(); NODE_SPRITES.clear(); mapDirty = true; /* vẽ lại nhãn bằng font thật */
@@ -17206,10 +17333,10 @@
         var key = n.id + '|' + n.owner;
         var spr = LABEL_SPRITES.get(key);
         if (!spr) {
-          var f = MAP_FAC[n.owner], res = 8, h = 6.0;
+          var f = MAP_FAC[n.owner], res = 8, h = 6.1;
           var probe = document.createElement('canvas').getContext('2d');
-          probe.font = '800 4.15px "Be Vietnam Pro", system-ui, sans-serif';
-          var w = probe.measureText(n.name).width + 3.6;
+          probe.font = '800 4.55px "Be Vietnam Pro", system-ui, sans-serif';
+          var w = probe.measureText(n.name).width + 3.2;
           var cvL = document.createElement('canvas');
           cvL.width = Math.ceil((w + 1.6) * res); cvL.height = Math.ceil((h + 1.6) * res);
           var q = cvL.getContext('2d');
@@ -17220,7 +17347,7 @@
           q.fillStyle = 'rgba(252,246,226,0.97)'; q.fill();
           q.strokeStyle = MAP_INK; q.lineWidth = 0.85; q.stroke();
           rr(q, 0, 0, w, h, h / 2);
-          q.strokeStyle = n.capital ? '#d99a1e' : f.main; q.lineWidth = 0.5; q.stroke();
+          q.strokeStyle = n.capital || n.big ? '#d99a1e' : f.main; q.lineWidth = 0.5; q.stroke();
           q.fillStyle = '#2f2113';
           q.font = probe.font;
           q.textAlign = 'center'; q.textBaseline = 'middle';
@@ -17740,7 +17867,7 @@
           refreshTop._sig = sig;
           $('rtk-gold').textContent = Math.floor(G.gold);
           $('rtk-food').textContent = Math.floor(G.food);
-          $('rtk-cities').textContent = citiesOf('shu').length + '/15';
+          $('rtk-cities').textContent = citiesOf('shu').length + '/' + CITY_TOTAL;
         }
         $('rtk-food-chip').classList.toggle('warn', G.food <= 0);
         if (G.food <= 0 && !refreshTop._warned) {
@@ -18142,9 +18269,12 @@
         var groups = adjacentGroups(n).filter(function (g) { return g.squads.length; });
         var total = groups.reduce(function (a, g) { return a + g.squads.length; }, 0);
         var foes = squadsAt(n.id, null).filter(function (q) { return q.fac !== 'shu'; });
+        var freeDefenders = foes.filter(function (q) { return q.fac === 'none'; });
         var head = nodeStatsPills(n) + (n.type === 'city' ? troopPoolLine(n) : '') +
           (foes.length && n.type === 'city'
-            ? '<p class="rtk-pool-line">' + foes.length + ' đội địch đang đóng trong thành — chỉ lộ diện khi vào trận.</p>' : '');
+            ? '<p class="rtk-pool-line">' + (freeDefenders.length
+                ? 'Có tướng tự do trấn giữ thành lớn — chỉ lộ diện khi vào trận.'
+                : foes.length + ' đội địch đang đóng trong thành — chỉ lộ diện khi vào trận.') + '</p>' : '');
         if (!total) {
           return { body: '<div class="rtk-dispatch">' + head +
             '<div class="rtk-dispatch-empty">' +
@@ -18168,7 +18298,9 @@
       }
       function nodeHeaderHtml(n) {
         var mainLv = n.type === 'city' ? upLevel(n, 'city') : upLevel(n, 'yield');
-        var ownerLabel = n.owner === 'none' && n.type === 'city' ? 'Thành tự do' : FAC[n.owner].name;
+        var ownerLabel = n.big
+          ? 'Thành lớn · ' + (n.owner === 'none' ? 'Tự do' : FAC[n.owner].name)
+          : n.owner === 'none' && n.type === 'city' ? 'Thành tự do' : FAC[n.owner].name;
         /* Header thanh lệnh kiểu RTK: đúng 1 dòng — biểu tượng, tên, vương
            miện kinh đô, phe, sao + cấp, nút đóng. Không dòng thứ hai. */
         return '<div class="rtk-ctx-head">' +
@@ -18224,7 +18356,7 @@
         var extra = n.type === 'city'
           ? ico('troops', '#8fe8ae') + '<span>Binh chủng thành này: <b>' +
             cityTroops(n).map(function (t) { return TROOP_SHORT[t] || unitById(t).name; }).join(' · ') + '</b></span>'
-          : ico('crown') + '<span>Thu nhập tự động mỗi 5 giây · mục tiêu <b>Lạc Dương &amp; Kiến Nghiệp</b></span>';
+          : ico('crown') + '<span>Thu nhập tự động mỗi 5 giây · chiếm hết <b>' + CITY_TOTAL + ' thành</b> là thắng</span>';
         var columns = !q && n.type === 'city'
           ? '1.38fr' + commands.slice(1).map(function () { return ' 1fr'; }).join('')
           : 'repeat(' + commands.length + ',1fr)';
@@ -18401,10 +18533,10 @@
           '<div class="rtk-pill-row">' +
           pillHtml('gold', null, '+' + incG, '/5s') +
           pillHtml('food', null, '+' + incF, '/5s') +
-          pillHtml('castle', '#57d982', citiesOf('shu').length + '/15', 'thành') +
+          pillHtml('castle', '#57d982', citiesOf('shu').length + '/' + CITY_TOTAL, 'thành') +
           pillHtml('troops', '#57d982', men, 'lính') + '</div>' +
           '<div class="rtk-goal">' + ico('crown') +
-          '<span>Chiếm <b>Lạc Dương</b> &amp; <b>Kiến Nghiệp</b> · giữ Thành Đô</span></div>' +
+          '<span>Chiếm hết <b>' + CITY_TOTAL + ' thành</b> là thắng · mất hết thành là thua</span></div>' +
           (function () {
             var ready = playerSquads().filter(function (q) { return !!stationedAt(q); }).length;
             return '<button class="rtk-home-dispatch" data-dispatch-start="idle"' +
@@ -18792,14 +18924,14 @@
         ensureAudio();
         /* 4 nút chính lên trên cùng, luật chơi thu gọn ở dưới */
         showOverlay('<h3>TAM QUỐC · RTK</h3>' +
-          '<div class="rtk-stats"><span>' + citiesOf('shu').length + '/15 thành</span><span>' + G.battles + ' trận</span><span>' + fmtTime(G.time) + '</span></div>' +
+          '<div class="rtk-stats"><span>' + citiesOf('shu').length + '/' + CITY_TOTAL + ' thành</span><span>' + G.battles + ' trận</span><span>' + fmtTime(G.time) + '</span></div>' +
           '<div class="rtk-menu-grid">' +
           '<button data-rtk="save"' + (B ? ' disabled' : '') + '>Lưu ván</button>' +
           '<button data-rtk="continue"' + (B || !hasSave() ? ' disabled' : '') + '>Chơi tiếp</button>' +
           '<button data-rtk="new"' + (B ? ' disabled' : '') + '>Ván mới</button>' +
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
-          '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b> từ một mình <b>Thành Đô</b> với 3 đội Quan Vũ, Triệu Vân, Gia Cát Lượng cấp 5. Ngụy giữ Lạc Dương, Ngô giữ Kiến Nghiệp; 12 thành còn lại là <b>thành tự do màu xám</b> có đồn trú riêng — thành sát kinh đô yếu, thành trung tâm như Tương Dương, Giang Hạ, Kinh Châu mạnh hẳn. Giữa các thành là 6 mỏ vàng và 6 ruộng lương, cả ba phe đánh chiếm dần. Lấy <b>Lạc Dương + Kiến Nghiệp</b> là thắng, mất Thành Đô là thua.</p>' +
+          '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b> từ một mình <b>Thành Đô</b> với 3 đội Quan Vũ, Triệu Vân, Gia Cát Lượng cấp 5. Ngụy giữ Lạc Dương, Ngô giữ Kiến Nghiệp; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
           '<p>Bấm <b>Điều quân</b> trước, tick chọn một hay nhiều tướng, rồi chạm nơi đến trên bản đồ — cả nhóm cùng hành quân. Chạm điểm của ta còn có Quân đội và Xây dựng ở tầng hai, luôn có nút quay lại. Chạm thành địch hay thành tự do vẫn thấy thẳng tướng sát bên để xuất quân nhanh. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '</div></details>' +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
@@ -18987,7 +19119,8 @@
         saveGame: saveGame, loadGame: function () { var ok = loadGame(); if (ok) { closeBattle(); refreshTop(); refreshInfo(); } return ok; },
         hasSave: hasSave, updateMap: updateMap, updateBattle: updateBattle,
         playerSquads: playerSquads, citiesOf: citiesOf, closeBattle: closeBattle,
-        hideOverlay: hideOverlay, setMode: setMode, checkEnd: checkEnd, attackCity: attackCity,
+        hideOverlay: hideOverlay, setMode: setMode, checkEnd: checkEnd, eliminateFaction: eliminateFaction,
+        CITY_TOTAL: CITY_TOTAL, FREE_DEFENDERS: FREE_DEFENDERS, attackCity: attackCity,
         refreshTop: refreshTop, refreshInfo: refreshInfo, selectOwnSquad: selectOwnSquad,
         stationedAt: stationedAt, squadsAt: squadsAt, mapTap: mapTap, mapT: mapT, sizeCanvas: sizeCanvas,
         maybeRecruit: maybeRecruit, acceptOffer: acceptOffer, declineOffer: declineOffer,
