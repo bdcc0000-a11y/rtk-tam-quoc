@@ -4412,9 +4412,51 @@
        ÂM THANH tổng hợp Web Audio — khởi tạo sau lần chạm đầu tiên
        ===================================================================== */
     var AC = null;
+    /* ===== Bộ máy âm thanh đưa từ Tam Quốc Linh Hồn (2v2) sang =====
+       Bus nén + bão hòa ấm + vang hội trường 1,8 giây, đàn tranh gảy,
+       trống taiko trầm, kèn chiến đồng, chuông kim loại, gió/lửa lọc tần.
+       Toàn bộ là WebAudio tổng hợp gốc của bản 2v2 (playPluck/playDrum/
+       playWarHorn/playMetal/playNoise + giai điệu BGM đàn tranh), không
+       nhúng file MP3 nên game không phình và không tải thêm gì. Nhạc nền
+       chỉ bắt đầu sau lần chạm đầu tiên, tôn trọng nút tắt tiếng. */
+    var AU_BUS = null, AU_REVERB = null, AU_DRIVE = null;
+    var AU_BATTLE = false;   /* đang trong trận: nhạc dồn nhịp trống */
+    var AU_MARCHING = false; /* quân ta đang hành quân: trống hành quân nhỏ */
+    var AU_LOG = [];         /* nhật ký tiếng đã phát (QA kiểm chứng) */
+    function auInitBus() {
+      if (AU_BUS || !AC) return;
+      var drive = AC.createWaveShaper(), curve = new Float32Array(2048);
+      for (var i = 0; i < 2048; i++) { var x = i * 2 / 2048 - 1; curve[i] = Math.tanh(x * 2.17); }
+      drive.curve = curve; drive.oversample = '2x';
+      var comp = AC.createDynamicsCompressor();
+      comp.threshold.value = -10; comp.knee.value = 14; comp.ratio.value = 8;
+      comp.attack.value = 0.003; comp.release.value = 0.16;
+      var out = AC.createGain(); out.gain.value = 0.96;
+      drive.connect(comp); comp.connect(out); out.connect(AC.destination);
+      AU_BUS = comp; AU_DRIVE = drive;
+      var sr = AC.sampleRate, len = Math.floor(sr * 1.8);
+      var ir = AC.createBuffer(2, len, sr);
+      for (var ch = 0; ch < 2; ch++) {
+        var d = ir.getChannelData(ch);
+        for (var j = 0; j < len; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / len, 2.3) * 0.55;
+      }
+      var conv = AC.createConvolver(); conv.buffer = ir;
+      var rf = AC.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 2800;
+      var rg = AC.createGain(); rg.gain.value = 0.42;
+      conv.connect(rf); rf.connect(rg); rg.connect(AU_BUS);
+      AU_REVERB = conv;
+    }
+    function auRoute(node, wet, useDrive) {
+      node.connect(useDrive && AU_DRIVE ? AU_DRIVE : (AU_BUS || AC.destination));
+      if (wet > 0 && AU_REVERB) {
+        var wg = AC.createGain(); wg.gain.value = wet;
+        node.connect(wg); wg.connect(AU_REVERB);
+      }
+    }
     function ensureAudio() {
       if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
       try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+      if (AC) { auInitBus(); auStartBgm(); }
     }
     function tone(f0, f1, dur, type, gain) {
       if (!AC) return;
@@ -4423,24 +4465,237 @@
       o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
       g.gain.setValueAtTime(gain, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+      o.connect(g); auRoute(g, 0.30, false); o.start(t); o.stop(t + dur + 0.02);
     }
     var NOISE_BUF = null; /* một buffer nhiễu dùng chung, không cấp phát mỗi đòn đánh */
-    function noiseBurst(dur, f0, f1, gain, type) {
-      if (!AC) return;
-      var t = AC.currentTime;
+    function auNoiseBuf() {
       if (!NOISE_BUF) {
-        NOISE_BUF = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+        NOISE_BUF = AC.createBuffer(1, Math.floor(AC.sampleRate * 2.4), AC.sampleRate);
         var d = NOISE_BUF.getChannelData(0);
         for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
-      var src = AC.createBufferSource(); src.buffer = NOISE_BUF; src.loop = true;
-      var fl = AC.createBiquadFilter(); fl.type = type || 'bandpass'; fl.Q.value = 1.1;
-      fl.frequency.setValueAtTime(f0, t);
-      fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
-      var g = AC.createGain(); g.gain.setValueAtTime(gain, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(fl).connect(g).connect(AC.destination); src.start(t, Math.random() * 0.6); src.stop(t + dur + 0.02);
+      return NOISE_BUF;
+    }
+    function noiseBurst(dur, f0, f1, gain, type) { auNoise(dur, type || 'bandpass', f0, f1, gain, 1.1, 0, 0.28, true); }
+    /* Đàn tranh / ngọc cầm (playPluck của 2v2) */
+    function auPluck(freq, dur, vol, delay, wet) {
+      if (!AC) return;
+      var t = AC.currentTime + (delay || 0);
+      var o1 = AC.createOscillator(), o2 = AC.createOscillator();
+      o1.type = 'sine'; o2.type = 'triangle';
+      o1.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 2, t);
+      var flt = AC.createBiquadFilter(); flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(Math.min(4800, freq * 5), t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 1.4), t + dur);
+      var g1 = AC.createGain(), g2 = AC.createGain();
+      g1.gain.setValueAtTime(0.0008, t); g1.gain.linearRampToValueAtTime(vol, t + 0.008);
+      g1.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      g2.gain.setValueAtTime(0.0005, t); g2.gain.linearRampToValueAtTime(vol * 0.28, t + 0.006);
+      g2.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.55);
+      o1.connect(g1); g1.connect(flt); o2.connect(g2); g2.connect(flt);
+      auRoute(flt, wet == null ? 0.45 : wet, false);
+      o1.start(t); o2.start(t); o1.stop(t + dur + 0.03); o2.stop(t + dur + 0.03);
+    }
+    /* Trống taiko trầm + tiếng búng mặt trống (playDrum của 2v2) */
+    function auDrum(f0, f1, dur, vol, delay, wet) {
+      if (!AC) return;
+      var t = AC.currentTime + (delay || 0);
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(24, f1), t + Math.min(0.28, dur * 0.6));
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); auRoute(g, wet == null ? 0.38 : wet, true);
+      o.start(t); o.stop(t + dur + 0.04);
+      auNoise(0.08, 'bandpass', 1200, 260, vol * 0.55, 0.9, delay || 0, 0.18, true);
+    }
+    /* Kèn chiến đồng trầm, 4 giọng lệch (playWarHorn của 2v2) */
+    function auHorn(base, dur, vol, delay) {
+      if (!AC) return;
+      var t = AC.currentTime + (delay || 0);
+      var flt = AC.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 1.6;
+      flt.frequency.setValueAtTime(220, t);
+      flt.frequency.exponentialRampToValueAtTime(1150, t + dur * 0.35);
+      flt.frequency.exponentialRampToValueAtTime(340, t + dur);
+      var master = AC.createGain();
+      master.gain.setValueAtTime(0.001, t);
+      master.gain.linearRampToValueAtTime(vol, t + dur * 0.22);
+      master.gain.setValueAtTime(vol * 0.9, t + dur * 0.62);
+      master.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      flt.connect(master); auRoute(master, 0.55, true);
+      [1.0, 1.006, 1.498, 2.0].forEach(function (r, idx) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(base * r, t);
+        g.gain.value = idx < 2 ? 0.34 : 0.18;
+        o.connect(g); g.connect(flt); o.start(t); o.stop(t + dur + 0.05);
+      });
+    }
+    /* Gió / lửa / vụ nổ lọc tần (playNoise của 2v2) */
+    function auNoise(dur, type, f0, f1, vol, q, delay, wet, useDrive) {
+      if (!AC) return;
+      var t = AC.currentTime + (delay || 0);
+      var src = AC.createBufferSource(); src.buffer = auNoiseBuf(); src.loop = true;
+      var flt = AC.createBiquadFilter(); flt.type = type; flt.Q.value = q || 1.5;
+      flt.frequency.setValueAtTime(f0, t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(55, f1), t + dur);
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + Math.min(0.05, dur * 0.22));
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(flt); flt.connect(g); auRoute(g, wet == null ? 0.35 : wet, useDrive !== false);
+      src.start(t, Math.random() * 1.2); src.stop(t + dur + 0.04);
+    }
+    /* Kiếm reo / chuông chùa (playMetal của 2v2) */
+    function auMetal(base, dur, vol, delay, wet) {
+      if (!AC) return;
+      var t = AC.currentTime + (delay || 0);
+      [1.0, 2.756, 4.12, 5.40].forEach(function (ratio, idx) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(base * ratio, t);
+        o.frequency.exponentialRampToValueAtTime(base * ratio * 0.95, t + dur);
+        g.gain.setValueAtTime(0.0008, t);
+        g.gain.linearRampToValueAtTime(vol / (idx * 0.9 + 1), t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur / (idx * 0.4 + 1));
+        o.connect(g); auRoute(g, wet == null ? 0.6 : wet, idx === 0);
+        o.start(t); o.stop(t + dur + 0.05);
+      });
+    }
+    function auArp(notes, step, vol, dur) {
+      notes.forEach(function (f, i) { if (f) auPluck(f, dur || 0.7, vol, i * step, 0.62); });
+    }
+    /* Nhạc nền đàn tranh + taiko của 2v2, mở rộng 32 bước cho RTK:
+       bản đồ thong thả, vào trận nhanh và dồn trống, quân đang đi thì
+       thêm trống hành quân rất nhỏ. Âm lượng thấp, tắt tiếng là im hẳn,
+       ẩn tab không phát. */
+    var AU_MELODY = [293.66,0,349.23,392.00,440.00,0,523.25,440.00,392.00,349.23,293.66,0,440.00,523.25,587.33,440.00,
+                     587.33,0,523.25,440.00,392.00,440.00,349.23,0,293.66,349.23,392.00,440.00,392.00,0,293.66,0];
+    var AU_BASS   = [146.83,0,0,0,174.61,0,0,0,196.00,0,0,0,146.83,0,110.00,0,
+                     146.83,0,0,0,130.81,0,0,0,110.00,0,146.83,0,98.00,0,146.83,0];
+    var AU_BGM_STEP = 0, AU_BGM_ON = false;
+    function auStartBgm() {
+      if (AU_BGM_ON) return;
+      AU_BGM_ON = true;
+      (function tick() {
+        setTimeout(tick, AU_BATTLE ? 272 : 368);
+        if (!AC || !state.sound || document.hidden) return;
+        try {
+          var i = AU_BGM_STEP % AU_MELODY.length;
+          if (AU_MELODY[i]) auPluck(AU_MELODY[i], 0.72, AU_BATTLE ? 0.052 : 0.058, 0, 0.62);
+          if (AU_BASS[i]) auPluck(AU_BASS[i], 0.95, 0.050, 0, 0.5);
+          if (AU_BATTLE) {
+            if (AU_BGM_STEP % 4 === 0) auDrum(96, 36, 0.34, 0.15, 0, 0.35);
+            if (AU_BGM_STEP % 8 === 6) auDrum(128, 52, 0.18, 0.085, 0, 0.3);
+            if (AU_BGM_STEP % 32 === 0) auHorn(73.42, 1.6, 0.055, 0);
+          } else {
+            if (AU_BGM_STEP % 8 === 0) auDrum(92, 38, 0.36, 0.075, 0, 0.4);
+            if (AU_MARCHING && AU_BGM_STEP % 2 === 0) auDrum(118, 58, 0.14, 0.055, 0, 0.22);
+            if (AU_BGM_STEP % 32 === 16) auMetal(392, 1.4, 0.035, 0, 0.7);
+          }
+          AU_BGM_STEP++;
+        } catch (e) { /* nhạc nền không bao giờ làm sập game */ }
+      })();
+    }
+    /* Bộ tiếng giàu lớp theo công thức 2v2; trả true nếu đã phát.
+       Tiếng lạ còn lại rơi xuống bảng tổng hợp cũ bên dưới. */
+    function auRich(name, vol) {
+      var v = vol, r = 0.94 + Math.random() * 0.12; /* lệch cao độ nhẹ, đánh lâu không máy móc */
+      switch (name) {
+        case 'click': auPluck(587.33 * r, 0.28, 0.075 * v, 0, 0.4); auNoise(0.05, 'highpass', 3200, 1800, 0.035 * v, 1, 0, 0.15, false); return true;
+        case 'select': auPluck(440, 0.4, 0.09 * v, 0, 0.5); auPluck(659.25, 0.5, 0.07 * v, 0.055, 0.55); return true;
+        case 'invalid': auPluck(220, 0.3, 0.10 * v, 0, 0.3); auPluck(196, 0.38, 0.09 * v, 0.09, 0.3); auNoise(0.09, 'lowpass', 500, 160, 0.06 * v, 1, 0, 0.2, true); return true;
+        case 'coin': /* vàng leng keng: chuông nhỏ + đàn tranh cao */
+          auMetal(1568 * r, 0.42, 0.10 * v, 0, 0.55); auMetal(2093, 0.36, 0.07 * v, 0.05, 0.55);
+          auPluck(880, 0.4, 0.07 * v, 0.02, 0.5); return true;
+        case 'upgrade': auDrum(110, 42, 0.4, 0.30 * v); auArp([293.66, 392, 587.33], 0.085, 0.10 * v, 0.7);
+          auMetal(784, 0.8, 0.08 * v, 0.16, 0.65); return true;
+        case 'recruit': auHorn(98, 0.9, 0.16 * v, 0); auArp([440, 523.25, 659.25, 880], 0.09, 0.10 * v, 0.85);
+          auMetal(1046.5, 1.0, 0.07 * v, 0.3, 0.7); return true;
+        case 'capture': /* cắm cờ: kèn + trống lớn + chuông thành */
+          auHorn(73.42, 1.25, 0.24 * v, 0); auDrum(88, 32, 0.62, 0.42 * v, 0.02);
+          auDrum(96, 36, 0.5, 0.34 * v, 0.30); auMetal(392, 1.5, 0.13 * v, 0.08, 0.7);
+          auArp([293.66, 440, 587.33], 0.12, 0.09 * v, 0.9); return true;
+        case 'victory': auHorn(73.42, 1.7, 0.26 * v, 0); auHorn(98, 1.5, 0.18 * v, 0.35);
+          auDrum(84, 30, 0.7, 0.44 * v, 0); auDrum(92, 34, 0.6, 0.38 * v, 0.42); auDrum(84, 30, 0.85, 0.42 * v, 0.84);
+          auArp([293.66, 349.23, 440, 523.25, 587.33, 880], 0.14, 0.11 * v, 1.1);
+          auMetal(392, 2.0, 0.12 * v, 0.1, 0.75); return true;
+        case 'defeat': auHorn(65.41, 1.6, 0.20 * v, 0); auDrum(78, 28, 0.8, 0.36 * v, 0);
+          auArp([440, 349.23, 293.66, 220], 0.22, 0.09 * v, 1.2); auMetal(196, 1.8, 0.10 * v, 0.15, 0.7); return true;
+        case 'dispatch': /* xuất quân: kèn ngắn + ba hồi trống + vó ngựa */
+          auHorn(98, 0.85, 0.19 * v, 0); auDrum(104, 40, 0.36, 0.34 * v, 0);
+          auDrum(118, 48, 0.28, 0.28 * v, 0.17); auDrum(96, 36, 0.44, 0.36 * v, 0.34);
+          auNoise(0.5, 'lowpass', 620, 150, 0.10 * v, 0.9, 0.12, 0.3, true); return true;
+        case 'battleStart': auHorn(73.42, 1.3, 0.24 * v, 0); auDrum(88, 30, 0.65, 0.46 * v, 0);
+          auDrum(112, 44, 0.4, 0.34 * v, 0.20); auDrum(88, 30, 0.7, 0.44 * v, 0.40);
+          auMetal(330, 1.2, 0.10 * v, 0.05, 0.65); return true;
+        case 'levelup': auArp([523.25, 659.25, 783.99, 1046.5], 0.07, 0.10 * v, 0.8);
+          auMetal(1318.5, 0.9, 0.07 * v, 0.22, 0.7); return true;
+        case 'slash': case 'qiSlash':
+          auNoise(0.26, 'highpass', 1500, 5600, 0.20 * v, 1.5, 0, 0.35, true);
+          auMetal((name === 'qiSlash' ? 880 : 760) * r, 0.36, 0.10 * v, 0.02, 0.5); return true;
+        case 'thrust': case 'pierce':
+          auNoise(0.20, 'bandpass', 700, 3400, 0.18 * v, 2.2, 0, 0.3, true);
+          auMetal(1046 * r, 0.24, 0.07 * v, 0.03, 0.45); return true;
+        case 'clank': case 'shield': case 'chain': case 'gear':
+          auMetal((name === 'shield' ? 523 : 680) * r, name === 'shield' ? 0.85 : 0.5, 0.16 * v, 0, 0.6);
+          auNoise(0.07, 'highpass', 4200, 1800, 0.10 * v, 1, 0, 0.25, true);
+          if (name === 'shield') auPluck(659.25, 0.7, 0.07 * v, 0.05, 0.6); return true;
+        case 'bow': case 'crossbow': /* dây cung búng + tên xé gió */
+          auPluck((name === 'bow' ? 146.83 : 110) * r, 0.30, 0.16 * v, 0, 0.3);
+          auNoise(0.22, 'bandpass', 900, 3200, 0.11 * v, 2.6, 0.02, 0.3, true); return true;
+        case 'rain': auNoise(0.6, 'highpass', 3800, 1300, 0.13 * v, 0.8, 0, 0.4, true);
+          auPluck(880 * r, 0.3, 0.05 * v, 0.08, 0.5); return true;
+        case 'hurt': case 'stick': case 'wood':
+          auDrum(155 * r, 46, 0.26, 0.30 * v, 0, 0.3);
+          auNoise(0.14, 'lowpass', 1500, 240, 0.14 * v, 0.9, 0, 0.25, true); return true;
+        case 'burst': case 'qiBoom': case 'boom': case 'earth': case 'thud':
+          auDrum(name === 'thud' ? 118 : 96, 30, name === 'thud' ? 0.4 : 0.62, 0.46 * v);
+          auNoise(0.42, 'lowpass', 1500, 110, 0.24 * v, 0.9, 0, 0.4, true);
+          if (name === 'qiBoom') auMetal(523, 0.7, 0.09 * v, 0.03, 0.6); return true;
+        case 'ultBoom': auHorn(73.42, 1.1, 0.20 * v, 0); auDrum(82, 26, 0.85, 0.55 * v, 0.02);
+          auNoise(0.7, 'lowpass', 2600, 80, 0.28 * v, 0.8, 0, 0.5, true);
+          auMetal(392, 1.2, 0.12 * v, 0.05, 0.7); return true;
+        case 'roar': case 'tiger': case 'wolf':
+          auHorn(name === 'wolf' ? 130.81 : 73.42, 0.95, 0.22 * v, 0);
+          auNoise(0.6, 'lowpass', 320, 1100, 0.13 * v, 1.2, 0, 0.45, true);
+          auDrum(92, 34, 0.5, 0.30 * v, 0.04); return true;
+        case 'cast': case 'teleport': case 'mirror': case 'petal':
+          auArp([659.25, 880, 1318.5], 0.06, 0.08 * v, 0.65);
+          auNoise(0.34, 'bandpass', 620, 3400, 0.10 * v, 2.4, 0, 0.5, false); return true;
+        case 'fire': case 'phoenix':
+          auNoise(0.55, 'bandpass', 420, 1900, 0.22 * v, 1.1, 0, 0.4, true);
+          auDrum(104, 38, 0.42, 0.26 * v, 0.03);
+          if (name === 'phoenix') auHorn(196, 0.7, 0.10 * v, 0.05); return true;
+        case 'thunder': auNoise(0.10, 'highpass', 6500, 1600, 0.24 * v, 0.8, 0, 0.4, true);
+          auDrum(78, 26, 0.9, 0.52 * v, 0.02); auNoise(0.7, 'lowpass', 900, 70, 0.24 * v, 0.8, 0.03, 0.55, true); return true;
+        case 'water': case 'splash': case 'boat':
+          auNoise(0.6, 'bandpass', 340, 1700, 0.20 * v, 1.3, 0, 0.5, true);
+          auNoise(0.4, 'highpass', 2800, 800, 0.08 * v, 0.9, 0.06, 0.45, false);
+          auPluck(196, 0.7, 0.07 * v, 0, 0.6); return true;
+        case 'ice': auMetal(1975 * r, 0.6, 0.11 * v, 0, 0.65);
+          auNoise(0.22, 'highpass', 7000, 2400, 0.13 * v, 1, 0, 0.4, false); return true;
+        case 'ghost': auMetal(233, 1.0, 0.13 * v, 0, 0.75);
+          auNoise(0.5, 'bandpass', 1500, 340, 0.10 * v, 2.6, 0, 0.6, false); return true;
+        case 'heal': auArp([659.25, 783.99, 1046.5], 0.09, 0.09 * v, 0.9);
+          auMetal(1318.5, 1.0, 0.06 * v, 0.18, 0.75); return true;
+        case 'bell': auMetal(784, 1.6, 0.14 * v, 0, 0.75); auMetal(1568, 1.1, 0.07 * v, 0.02, 0.7); return true;
+        case 'banner': auDrum(112, 44, 0.38, 0.32 * v);
+          auNoise(0.34, 'bandpass', 500, 1600, 0.09 * v, 1.4, 0, 0.4, true);
+          auPluck(440, 0.6, 0.08 * v, 0.06, 0.55); return true;
+        case 'drum': auDrum(104 * r, 40, 0.4, 0.40 * v); return true;
+        case 'drumBig': auDrum(82, 28, 0.75, 0.52 * v); auMetal(294, 1.0, 0.08 * v, 0.03, 0.65); return true;
+        case 'horse': /* vó ngựa dồn */
+          [0, 0.09, 0.15, 0.26, 0.35].forEach(function (d, i) { auDrum(i % 2 ? 132 : 112, 52, 0.13, 0.20 * v, d, 0.25); });
+          auNoise(0.45, 'lowpass', 700, 180, 0.09 * v, 0.9, 0, 0.3, true); return true;
+        case 'dash': auNoise(0.38, 'bandpass', 420, 3800, 0.20 * v, 1.8, 0, 0.4, true);
+          auPluck(293.66, 0.35, 0.06 * v, 0, 0.45); return true;
+        case 'mine': auMetal(1174 * r, 0.35, 0.12 * v, 0, 0.45);
+          auNoise(0.07, 'highpass', 3800, 1400, 0.09 * v, 1, 0, 0.2, true); return true;
+        case 'whip': auNoise(0.13, 'bandpass', 800, 6800, 0.22 * v, 1.6, 0, 0.3, true); return true;
+      }
+      return false;
     }
     var SFX_LAST = {};
     function sfx(name, vol) {
@@ -4448,10 +4703,13 @@
       /* trận đông quân: mỗi loại tiếng tối đa ~14 lần/giây, tránh chồng
          hàng chục oscillator/filter trong cùng một khung hình */
       var nowMs = performance.now();
-      if (nowMs - (SFX_LAST[name] || 0) < 70) return;
+      var gap = (name === 'invalid' || name === 'coin') ? 180 : name === 'click' ? 55 : 78;
+      if (nowMs - (SFX_LAST[name] || 0) < gap) return;
       SFX_LAST[name] = nowMs;
       vol = vol == null ? 1 : vol;
+      AU_LOG.push(name); if (AU_LOG.length > 400) AU_LOG.splice(0, AU_LOG.length - 400);
       try {
+        if (auRich(name, vol)) return;
         if (name === 'mine') { tone(1950, 1500, 0.09, 'square', 0.05 * vol); tone(2650, 2100, 0.07, 'triangle', 0.07 * vol); noiseBurst(0.08, 4000, 1200, 0.10 * vol, 'highpass'); }
         else if (name === 'slash') { noiseBurst(0.16, 900, 4200, 0.14 * vol); }
         else if (name === 'thrust') { noiseBurst(0.13, 600, 2400, 0.10 * vol); }
@@ -14825,7 +15083,7 @@
         var skills = unlockedSkillCount(s.level);
         toast(ico('star') + '<b>' + s.level + '</b>' + ico('flag', FAC[s.fac].light) +
               (skills > beforeSkills ? ico('swords', '#8fe8ae') + '<b>' + skills + '</b>' : ''), 2300);
-        sfx('banner', 0.8);
+        sfx('levelup', 0.95);
         return levels;
       }
 
@@ -14981,10 +15239,10 @@
       }
       function buyUpgrade(n, key) {
         var cost = n && upgradeCost(n, key);
-        if (!n || n.owner !== 'shu' || cost == null || G.gold < cost) return false;
+        if (!n || n.owner !== 'shu' || cost == null || G.gold < cost) { if (n && cost != null) sfx('invalid', 0.9); return false; }
         G.gold -= cost;
         if (!applyUpgrade(n, key)) { G.gold += cost; return false; }
-        sfx('banner', 0.75); drum();
+        sfx('upgrade', 1);
         refreshTop(); refreshInfo(); saveGame();
         return true;
       }
@@ -15274,12 +15532,8 @@
         if (toastT) clearTimeout(toastT);
         toastT = setTimeout(function () { el.classList.remove('show'); }, ms || 2600);
       }
-      function drum() { if (state.sound && AC) { tone(92, 55, 0.22, 'sine', 0.22); noiseBurst(0.12, 500, 120, 0.10, 'lowpass'); } }
-      function horn() {
-        if (!state.sound || !AC) return;
-        tone(196, 196, 0.34, 'sawtooth', 0.07); tone(294, 294, 0.4, 'sawtooth', 0.06);
-        tone(392, 392, 0.55, 'triangle', 0.10);
-      }
+      function drum() { sfx('drum', 0.85); }
+      function horn() { if (state.sound && AC) { AU_LOG.push('horn'); auHorn(98, 1.0, 0.20, 0); auDrum(96, 36, 0.5, 0.34, 0.02); } }
 
       /* ---------- Điều quân trên bản đồ ---------- */
       function nearestNode(x, y) {
@@ -15348,7 +15602,7 @@
         }
         if (s.fac === 'shu') {
           G.captures++;
-          horn();
+          sfx(n.type === 'city' ? 'capture' : 'coin', 1);
           toast(capitalBonus
             ? ico('crown') + 'Chiếm kinh đô ' + n.name + ' · +320 vàng · +160 lương'
             : ico('check') + nodeIco(n) + (n.type === 'food' ? ico('food') + '+' + nodeIncome(n).food : ico('gold') + '+' + nodeIncome(n).gold),
@@ -15558,6 +15812,7 @@
           if (ownCities.length) maybeRecruit(0.30, ownCities[Math.floor(Math.random() * ownCities.length)], 'wander');
         }
         tryShowOffer();
+        AU_MARCHING = !B && G.squads.some(function (q) { return q.alive && q.fac === 'shu' && q.mode === 'move' && q.path.length; });
         updateAiEconomy(dt);
         G.squads.forEach(function (s) {
           if (!s.alive) return;
@@ -15707,7 +15962,7 @@
         if (!G || !G.offer || G.offer.notified || B || overlayOpen || G.over) return;
         G.offer.notified = true;
         toast(ico('star') + unitById(G.offer.gen).name + ' xin gia nhập · mở điểm của ta', 3200);
-        horn(); refreshInfo();
+        sfx('recruit', 0.75); refreshInfo();
       }
       function offerHomeCity(o) {
         var anchor = (o && o.nodeId && NODE[o.nodeId]) || NODE.thanhdo;
@@ -15716,7 +15971,7 @@
       }
       function acceptOffer() {
         var o = G.offer;
-        if (!o || G.gold < o.cost || !citiesOf('shu').length) return null;
+        if (!o || G.gold < o.cost || !citiesOf('shu').length) { if (o) sfx('invalid', 0.9); return null; }
         var city = offerHomeCity(o);
         G.offer = null;
         G.gold -= o.cost;
@@ -15726,7 +15981,7 @@
         var s = spawnSquad(o.gen, 'shu', city, startingComp(unitById(o.gen), city));
         refreshTop(); refreshInfo(); saveGame();
         toast(ico('check') + ico('flag', '#57d982') + ico('troops', '#57d982') + s.troops, 2400);
-        sfx('banner', 0.85);
+        sfx('recruit', 1);
         return s;
       }
       function declineOffer() {
@@ -15929,14 +16184,14 @@
             '<p>Cờ Thục bay trên cả ' + CITY_TOTAL + ' thành. Thiên hạ về một mối sau ' + fmtTime(G.time) + ' chinh chiến.</p>' +
             '<div class="rtk-stats"><span>' + mine + '/' + CITY_TOTAL + ' thành</span><span>' + G.battles + ' trận đánh</span><span>' + G.captures + ' lần chiếm điểm</span></div>' +
             '<button class="rtk-big-btn" data-rtk="new">Chơi ván mới</button>');
-          horn(); setTimeout(horn, 350);
+          sfx('victory', 1);
         } else if (mine === 0) {
           G.over = true; clearSave();
           showOverlay('<h3>THỤC ĐÃ MẤT HẾT THÀNH</h3>' +
             '<p>Thành cuối cùng đã đổi cờ sau ' + fmtTime(G.time) + '. Mỏ và ruộng còn lại không đủ giữ một nước; ván sau hãy chừa quân giữ ít nhất một thành hậu phương.</p>' +
             '<div class="rtk-stats"><span>' + mine + '/' + CITY_TOTAL + ' thành</span><span>' + G.battles + ' trận đánh</span></div>' +
             '<button class="rtk-big-btn" data-rtk="new">Đánh lại ván mới</button>');
-          sfx('roar', 0.9);
+          sfx('defeat', 1);
         }
       }
 
@@ -16087,7 +16342,7 @@
         $('rtk-sound').hidden = true; $('rtk-menu').hidden = true;
         sizeCanvas();
         buildBattleUI();
-        drum(); setTimeout(drum, 180); setTimeout(drum, 360);
+        AU_BATTLE = true; sfx('battleStart', 1);
         var vs = [0, 1].map(function (side) {
           var names = B.squads[side].map(squadName);
           if (o.garrisonSide === side) names.push('đồn trú ' + garMen);
@@ -16530,10 +16785,11 @@
                                : 'Quân Thục thua trận, rút về thành gần nhất.';
           }
           head = B.retreatSide === 0 ? 'ĐÃ RÚT LUI' : winner === 0 ? 'ĐẠI THẮNG' : 'THUA TRẬN';
+          if (winner === 1 && B.retreatSide !== 0) sfx('defeat', 0.8);
           losers.forEach(retreatSquad);
           if (winner === 0) {
             G.gold += node && node.type === 'city' ? 140 : 70;
-            horn();
+            sfx('victory', 0.8); sfx('coin', 0.8);
             maybeRecruit(0.25, node, 'battle'); /* thắng trận cũng có tướng tìm tới */
           }
         }
@@ -16569,6 +16825,7 @@
         saveGame();
       }
       function closeBattle() {
+        AU_BATTLE = false;
         if (B && G) G.speed = B.mapSpeed === 2 ? 2 : 1; /* về bản đồ đúng tốc độ cũ */
         B = null;
         syncSpeedBtn();
@@ -17944,6 +18201,7 @@
       }
       function dispatchSquad(s, n) {
         if (!marchDirect(s, n)) return false;
+        sfx('dispatch', 0.85);
         G.sel = playerSquads().indexOf(s); /* lộ trình + mũi tên vàng hiện ngay */
         saveGame();
         closeAfterOrder();
@@ -17954,7 +18212,7 @@
         if (!sent.length) return 0;
         G.sel = playerSquads().indexOf(sent[0]);
         saveGame();
-        horn(); closeAfterOrder();
+        sfx('dispatch', 1); closeAfterOrder();
         return sent.length;
       }
       /* ===== ĐIỀU QUÂN 3 BƯỚC (luồng chính ở mọi nơi) =====
@@ -17987,7 +18245,7 @@
         var cands = dispatchCandidates();
         if (!cands.length) {
           dispatchFlow = null;
-          toast(ico('warn') + 'Chưa có tướng nào đang đóng quân', 2200);
+          sfx('invalid', 0.9); toast(ico('warn') + 'Chưa có tướng nào đang đóng quân', 2200);
           return false;
         }
         var cur = playerSquads()[G.sel];
@@ -18030,7 +18288,7 @@
         dispatchFlow = null; moveArmed = false;
         infoNode = null; infoSquad = null; panelNodeId = null; panelView = 'commands';
         $('rtk-hint').hidden = true; G.hintT = 0;
-        if (sent.length > 1) horn(); else { drum(); setTimeout(drum, 150); }
+        sfx('dispatch', sent.length > 1 ? 1 : 0.85);
         toast(ico('flag', '#57d982') + sent.length + ' tướng · ' + men + ' lính → ' + n.name, 2600);
         mapDirty = true; saveGame();
         $('rtk-info-tx')._h = ''; refreshInfo();
@@ -18039,7 +18297,7 @@
       function issueMove(s, n) {
         if (!s || !n || stationedAt(s) === n || !moveSquad(s, n.id)) return false;
         moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null; panelView = 'commands';
-        drum(); setTimeout(drum, 150);
+        sfx('dispatch', 0.85);
         $('rtk-hint').hidden = true; G.hintT = 0;
         saveGame();
         refreshInfo();
@@ -18073,7 +18331,7 @@
         G.gold -= cost;
         gainXp(s, 150);
         s.levelFlashT = Math.max(s.levelFlashT || 0, 0.9);
-        sfx('banner', 0.7); refreshTop(); refreshInfo(); saveGame();
+        sfx('upgrade', 0.8); refreshTop(); refreshInfo(); saveGame();
         return true;
       }
       function healGeneral(s) {
@@ -18099,7 +18357,7 @@
         if (!n || n.type !== 'city' || n.owner !== 'shu' || amount < 5 || G.gold < cost) return false;
         G.gold -= cost;
         addCityTroops(s.comp, n, amount);
-        syncTroops(s); drum(); refreshTop(); refreshInfo(); saveGame();
+        syncTroops(s); sfx('coin', 1); refreshTop(); refreshInfo(); saveGame();
         return true;
       }
       function pipsHtml(lv) {
@@ -18832,8 +19090,8 @@
           btn.addEventListener('click', function () {
             ensureAudio();
             if (buyTroops(shop.squad, type)) {
-              drum(); refreshShop(); refreshTop(); refreshInfo(); saveGame();
-            }
+              sfx('coin', 1); refreshShop(); refreshTop(); refreshInfo(); saveGame();
+            } else sfx('invalid', 0.8);
           });
         });
         ov.querySelector('#rtk-heal').addEventListener('click', function () {
@@ -18952,6 +19210,12 @@
         if (state.sound) drum();
       });
       $('rtk-hint-x').addEventListener('click', function () { $('rtk-hint').hidden = true; G.hintT = 0; });
+      /* Tiếng bấm nút đàn tranh nhỏ cho mọi nút trong game (trừ nút
+         tắt tiếng); hành động lớn vẫn có tiếng riêng chồng lên. */
+      $('rtk-game').addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (b && b.id !== 'rtk-sound' && !b.disabled) { ensureAudio(); sfx('click', 0.8); }
+      });
       /* ---------- Chạm bản đồ: toàn bộ bản đồ nằm trọn khung, không
          zoom/kéo, chạm đâu chọn điểm gần nhất ở đó ---------- */
       var ptr = null;
@@ -19006,7 +19270,7 @@
           if (!bestN || bd >= 42) return;
           if (validDispatchDest(bestN)) { issueGroupMove(bestN); return; }
           if (dispatchSelected().length) cancelDispatch();
-          else toast(ico('warn') + 'Tick ít nhất 1 tướng trước', 2000);
+          else { sfx('invalid', 0.9); toast(ico('warn') + 'Tick ít nhất 1 tướng trước', 2000); }
           return;
         }
         if (bestN && bd < 42) {
@@ -19014,6 +19278,7 @@
           if (moveArmed && s && stationedAt(s) !== bestN && issueMove(s, bestN)) return;
           infoNode = bestN; infoSquad = null;
           if (!s || stationedAt(s) !== bestN) moveArmed = false;
+          sfx('select', 0.9);
           refreshInfo();
           return;
         }
@@ -19168,7 +19433,10 @@
         get dispatchNodeId() { return dispatchNodeId; },
         get highlightAdj() { return highlightAdj; },
         nodeR: nodeR, gameLoop: gameLoop,
-        spriteKeys: function () { return Array.from(SPRITES.keys()); }, get CV() { return CV; }
+        spriteKeys: function () { return Array.from(SPRITES.keys()); }, get CV() { return CV; },
+        audio: { sfx: sfx, ensureAudio: ensureAudio, log: AU_LOG, state: state,
+                 get battle() { return AU_BATTLE; }, get marching() { return AU_MARCHING; },
+                 get ctx() { return AC; }, get bgmStep() { return AU_BGM_STEP; } }
       };
     })();
     </script>
