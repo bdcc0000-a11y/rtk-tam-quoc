@@ -264,7 +264,7 @@
     </style>
     <style>
       /* ================= GAME RTK — bản đồ Tam Quốc dọc ================= */
-      .app[hidden] { display: none; }
+      .app[hidden], .mode-bar[hidden] { display: none !important; }
       .mode-bar {
         display: flex; gap: 4px; justify-content: center; padding: 7px 10px 0;
         max-width: 680px; margin: 0 auto;
@@ -280,26 +280,26 @@
       .mode-bar button[aria-pressed="true"] { background: linear-gradient(180deg, #f2c94c, #d99a1e); color: #2a1c02; }
       #rtk-game {
         position: relative;
-        max-width: 680px; margin: 0 auto; padding: 8px 10px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        max-width: 680px; margin: 0 auto; padding: 7px 7px calc(7px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         display: flex; flex-direction: column; gap: 7px;
-        height: calc(100dvh - 58px); min-height: 560px;
+        height: 100dvh; min-height: 560px; /* thanh mode đã vào menu ☰, game ăn trọn chiều cao */
       }
       #rtk-game[hidden], #rtk-game [hidden] { display: none !important; }
       .rtk-top {
-        display: flex; align-items: center; gap: 4px;
+        display: flex; align-items: center; gap: 3px;
         background: linear-gradient(180deg, #1b2a3a, #111c28);
-        border: 1.5px solid #2c4258; border-radius: 14px; padding: 5px 5px; color: #e8f0f6;
+        border: 1.5px solid #2c4258; border-radius: 14px; padding: 4px 4px; color: #e8f0f6;
       }
-      .rtk-res { display: flex; gap: 4px; flex: 1; min-width: 0; }
+      .rtk-res { display: flex; gap: 3px; flex: 1; min-width: 0; }
       .rtk-chip {
-        display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,.07);
-        border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 4px 8px 4px 5px;
-        font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap;
+        display: flex; align-items: center; gap: 3px; background: rgba(255,255,255,.07);
+        border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 3px 6px 3px 4px;
+        font-weight: 800; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0;
       }
-      .rtk-chip .ic { width: 20px; height: 20px; flex: none; display: block; }
+      .rtk-chip .ic { width: 15px; height: 15px; flex: none; display: block; }
       .rtk-chip.warn { background: rgba(198,43,32,.32); border-color: #e5482e; color: #ffd8d0; }
       .rtk-icon-btn {
-        flex: none; width: 44px; height: 44px; min-height: 44px; border-radius: 11px;
+        flex: none; width: 38px; height: 44px; min-height: 44px; border-radius: 11px;
         border: 1.5px solid #33506c; background: #1d3044; color: #dcebf7;
         font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; padding: 0;
       }
@@ -373,7 +373,7 @@
       /* Chia màn hình cố định: khung bản đồ ở trên, panel ở dưới với chiều
          cao không đổi. Toàn bộ bản đồ nằm gọn trong khung của nó, panel
          không bao giờ đè lên điểm nào, mở/đóng menu không đổi cỡ bản đồ. */
-      #rtk-map-ui { flex: none; height: clamp(232px, 34dvh, 292px); }
+      #rtk-map-ui { flex: none; height: clamp(294px, 37dvh, 316px); }
       .rtk-info {
         display: block; height: 100%; overflow: hidden;
         background: linear-gradient(180deg, #1b2a3a, #101b27);
@@ -401,7 +401,7 @@
       }
       .rtk-info.open .tx { display: block; height: 100%; }
       .rtk-ctx { display: flex; flex-direction: column; height: 100%; min-width: 0; }
-      .rtk-ctx-head { flex: none; min-height: 50px; display: flex; align-items: center; gap: 8px; padding: 3px 5px 3px 11px; }
+      .rtk-ctx-head { flex: none; min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 3px 5px 3px 11px; }
       .rtk-ctx-head .node-ic { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #f6efdb; border: 2px solid #8d8474; }
       .rtk-ctx-head .node-ic .rtk-ico { width: 27px; height: 27px; }
       .rtk-ctx-title { flex: 1; min-width: 0; line-height: 1.12; }
@@ -413,9 +413,9 @@
       .rtk-ctx-x { flex: none; width: 44px; height: 44px; min-height: 44px; border: 1.5px solid #33506c; border-radius: 11px; background: #1d3044; color: #dcebf7; font-size: 19px; font-weight: 900; padding: 0; }
       .rtk-ctx-tabs { flex: none; display: grid; gap: 4px; padding: 0 7px 7px; }
       .rtk-ctx-tabs button {
-        min-height: 48px; min-width: 0; border: 1.5px solid #33506c; border-radius: 11px; background: #162635;
-        color: #a9c2d8; padding: 3px 2px; display: flex; align-items: center; justify-content: center; gap: 4px;
-        font-size: 12px; font-weight: 900; line-height: 1.1;
+        min-height: 44px; min-width: 0; border: 1.5px solid #33506c; border-radius: 11px; background: #162635;
+        color: #a9c2d8; padding: 3px 2px; display: flex; align-items: center; justify-content: center; gap: 5px;
+        font-size: 13px; font-weight: 900; line-height: 1.1;
       }
       .rtk-ctx-tabs button .rtk-ico { width: 20px; height: 20px; }
       .rtk-ctx-tabs button[aria-pressed="true"] { background: linear-gradient(180deg,#f2c94c,#d99a1e); border-color: #f2c94c; color: #2a1c02; }
@@ -462,8 +462,8 @@
       .rtk-gen-detail .next { color: #ffe9a8; font-variant-numeric: tabular-nums; }
       .rtk-ctx .rtk-general-progress { padding: 4px 1px 2px; }
       .rtk-ctx .rtk-xpbar b { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
-      .rtk-gen-actions { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-      .rtk-gen-actions button { min-width: 0; min-height: 54px; border: 1.5px solid #33506c; border-radius: 12px; background: #1a2c3f; color: #e8f0f6; padding: 3px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: 11px; font-weight: 900; line-height: 1.12; }
+      .rtk-gen-actions { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .rtk-gen-actions button { min-width: 0; min-height: 50px; border: 1.5px solid #33506c; border-radius: 12px; background: #1a2c3f; color: #e8f0f6; padding: 3px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: 11px; font-weight: 900; line-height: 1.12; }
       .rtk-gen-actions button .rtk-ico { width: 20px; height: 20px; }
       .rtk-gen-actions button small { display: flex; align-items: center; gap: 2px; color: #ffe9a8; font-size: 10.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .rtk-gen-actions button small .rtk-ico { width: 12px; height: 12px; }
@@ -494,11 +494,11 @@
       .rtk-ctx-shop-head { display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 2px 5px; color: #c4d5e4; font-size: 12px; font-weight: 800; }
       .rtk-ctx-shop-head b { color: #fff; }
       .rtk-ctx-shop-head .sp { flex: 1; }
-      .rtk-ctx-shop { display: grid; gap: 6px; }
-      .rtk-ctx-shop .rtk-buy { min-height: 116px; justify-content: center; gap: 2px; padding: 4px 2px 6px; }
+      .rtk-ctx-shop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .rtk-ctx-shop .rtk-buy { min-width: 0; min-height: 100px; justify-content: center; gap: 2px; padding: 4px 3px 6px; }
       .rtk-ctx-shop .rtk-buy canvas { width: 58px; height: 48px; max-width: 100%; }
-      .rtk-ctx-shop .rtk-buy .nm { font-size: 11.5px; min-height: 26px; display: flex; align-items: center; }
-      .rtk-ctx-shop .rtk-buy .pr { font-size: 13px; background: rgba(242,184,33,.16); border: 1px solid rgba(242,184,33,.45); border-radius: 999px; padding: 2px 8px; }
+      .rtk-ctx-shop .rtk-buy .nm { font-size: 12px; line-height: 1.15; text-align: center; }
+      .rtk-ctx-shop .rtk-buy .pr { font-size: 13px; white-space: nowrap; background: rgba(242,184,33,.16); border: 1px solid rgba(242,184,33,.45); border-radius: 999px; padding: 2px 8px; }
       /* Binh chủng riêng của thành, hiện ngay ở tab Thành để biết đi đâu mua gì */
       .rtk-pool { margin-top: 8px; border: 1.5px solid #2c4258; border-radius: 12px; background: rgba(255,255,255,.045); padding: 6px 8px 7px; }
       .rtk-pool-head { display: flex; align-items: center; gap: 6px; color: #a9c2d8; font-size: 11px; font-weight: 900; }
@@ -506,17 +506,105 @@
       .rtk-pool-grid { display: grid; gap: 4px; margin-top: 3px; }
       .rtk-pool-chip { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0; color: #dcebf7; font-size: 10px; font-weight: 900; line-height: 1.12; text-align: center; }
       .rtk-pool-chip canvas { width: 42px; height: 34px; display: block; }
-      .rtk-up-list { display: grid; gap: 6px; }
-      .rtk-up-card { display: flex; align-items: center; gap: 9px; min-height: 68px; border: 1.5px solid #2c4258; border-radius: 13px; background: rgba(255,255,255,.055); padding: 6px 6px 6px 10px; }
-      .rtk-up-card > .rtk-ico { width: 32px; height: 32px; }
+      .rtk-up-list { display: grid; gap: 5px; }
+      .rtk-up-card { display: flex; align-items: center; gap: 8px; min-height: 52px; border: 1.5px solid #2c4258; border-radius: 12px; background: rgba(255,255,255,.055); padding: 3px 4px 3px 9px; }
+      .rtk-up-card > .rtk-ico { width: 26px; height: 26px; }
       .rtk-up-main { flex: 1; min-width: 0; }
       .rtk-up-main .name { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 900; line-height: 1.15; }
-      .rtk-up-main .effect { color: #a9c2d8; font-size: 11.5px; font-weight: 750; line-height: 1.3; margin-top: 3px; font-variant-numeric: tabular-nums; }
+      .rtk-up-main .effect { color: #a9c2d8; font-size: 11px; font-weight: 750; line-height: 1.25; margin-top: 1px; font-variant-numeric: tabular-nums; }
       .rtk-up-main .effect b { color: #8fe8ae; }
-      .rtk-up-btn { flex: none; min-width: 82px; min-height: 50px; border: 0; border-radius: 11px; background: linear-gradient(180deg,#f2c94c,#d99a1e); color: #2a1c02; padding: 4px 7px; font-size: 12px; font-weight: 900; line-height: 1.15; }
+      .rtk-up-btn { flex: none; min-width: 80px; min-height: 46px; margin-left: auto; border: 0; border-radius: 11px; background: linear-gradient(180deg,#f2c94c,#d99a1e); color: #2a1c02; padding: 4px 7px; font-size: 12px; font-weight: 900; line-height: 1.15; }
       .rtk-up-btn span { display: flex; align-items: center; justify-content: center; gap: 2px; font-variant-numeric: tabular-nums; }
       .rtk-up-btn .rtk-ico { width: 16px; height: 16px; }
       .rtk-up-btn:disabled { background: #405365; color: #9db0c1; }
+      /* ===== Menu dưới mới: hiểu trong 1 giây, nút chính không bao giờ
+         tụt dưới mép cuộn. Số liệu gom 1 hàng pill, thành địch không tab,
+         tướng chọn nhanh bằng chip, quân đội gộp tướng + mua lính. ===== */
+      .rtk-pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+      .rtk-pill { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #2c4258;
+        border-radius: 999px; background: rgba(255,255,255,.06); padding: 3px 8px 3px 5px;
+        font-size: 12px; font-weight: 800; color: #c4d5e4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .rtk-pill .rtk-ico { width: 16px; height: 16px; }
+      .rtk-pill b { color: #fff; font-size: 13.5px; }
+      .rtk-pool-line { margin: 7px 2px 0; color: #93a9bd; font-size: 11.5px; font-weight: 800; line-height: 1.35; }
+      .rtk-pool-line b { color: #dcebf7; }
+      .rtk-ctx-move.armed { background: #d99a1e; color: #2a1c02; }
+      .rtk-all-btn { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #b3271e;
+        color: #fff1ec; font-size: 14px; font-weight: 900; display: flex; align-items: center;
+        justify-content: center; gap: 7px; padding: 5px 10px; flex: none; }
+      .rtk-all-btn .rtk-ico { width: 22px; height: 22px; }
+      .rtk-dispatch-hint { flex: none; color: #93a9bd; font-size: 11.5px; font-weight: 800; padding: 1px 2px 0; }
+      /* Idle: chip chọn nhanh tướng, cuộn ngang khi nhiều tướng */
+      .rtk-home { width: 100%; }
+      .rtk-home .rtk-goal { margin-top: 8px; padding: 7px 10px; }
+      .rtk-chips-head { margin: 10px 2px 5px; color: #93a9bd; font-size: 11.5px; font-weight: 900; }
+      .rtk-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px 1px 3px;
+        overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+      .rtk-chips::-webkit-scrollbar { display: none; }
+      .rtk-chip-gen { flex: 1 0 102px; display: flex; flex-direction: column; align-items: center; gap: 1px;
+        border: 1.5px solid #33506c; border-radius: 13px; background: rgba(255,255,255,.06);
+        color: #e8f0f6; padding: 4px 5px 6px; text-align: center; min-width: 0; }
+      .rtk-chip-gen[aria-pressed="true"] { border-color: #f2b821; background: rgba(242,184,33,.15); }
+      .rtk-chip-gen .fig { position: relative; width: 42px; height: 36px; flex: none; }
+      .rtk-chip-gen canvas { width: 42px; height: 36px; display: block; }
+      .rtk-chip-gen .rtk-level-badge { position: absolute; top: -2px; right: -3px; width: 19px; height: 19px; font-size: 10.5px; border-width: 1.5px; }
+      .rtk-chip-gen b { display: block; font-size: 12.5px; line-height: 1.15; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-chip-gen small { display: flex; align-items: center; justify-content: center; gap: 3px; max-width: 100%; overflow: hidden; color: #93a9bd; font-size: 11px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
+      .rtk-chip-gen small .rtk-ico { width: 14px; height: 14px; }
+      .rtk-fac-line { display: flex; align-items: center; gap: 6px; margin-top: 9px; padding: 7px 10px;
+        border: 1.5px solid #2c4258; border-radius: 12px; background: rgba(255,255,255,.045);
+        font-size: 12px; font-weight: 800; color: #c4d5e4; font-variant-numeric: tabular-nums; }
+      .rtk-fac-line b { color: #fff; }
+      .rtk-fac-line .sp { flex: 1; }
+      /* Quân đội: thẻ tướng cuộn ngang + 3 nút + chợ 3 cột trong một cột cuộn */
+      .rtk-army { display: flex; flex-direction: column; gap: 6px; }
+      .rtk-gen-cards { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px;
+        overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; flex: none; }
+      .rtk-gen-cards::-webkit-scrollbar { display: none; }
+      .rtk-gen-card { flex: none; width: 118px; border: 1.5px solid #33506c; border-radius: 13px;
+        background: rgba(255,255,255,.055); color: #e8f0f6; padding: 3px 6px 5px; text-align: center;
+        display: flex; flex-direction: column; align-items: center; gap: 2px; }
+      .rtk-gen-card[aria-pressed="true"] { border-color: #f2b821; background: rgba(242,184,33,.15); box-shadow: inset 0 0 0 1px rgba(242,184,33,.55); }
+      .rtk-gen-card .fig { position: relative; width: 44px; height: 30px; }
+      .rtk-gen-card canvas { width: 44px; height: 30px; display: block; }
+      .rtk-gen-card .rtk-level-badge { position: absolute; top: -2px; right: -5px; width: 20px; height: 20px; font-size: 11px; border-width: 1.5px; }
+      .rtk-gen-card b { font-size: 12.5px; line-height: 1.12; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-gen-card .men { display: inline-flex; align-items: center; gap: 3px; color: #c4d5e4; font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; }
+      .rtk-gen-card .men .rtk-ico { width: 14px; height: 14px; }
+      .rtk-gen-card .rtk-hpbar { width: 100%; }
+      .rtk-gen-card .rtk-gen-skill { width: 20px; height: 22px; }
+      .rtk-quick-btn { width: 100%; min-height: 48px; border: 0; border-radius: 12px;
+        background: linear-gradient(180deg,#f2c94c,#d99a1e); color: #2a1c02; font-size: 13.5px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 10px; font-variant-numeric: tabular-nums; }
+      .rtk-quick-btn .rtk-ico { width: 20px; height: 20px; }
+      .rtk-quick-btn:disabled { background: #405365; color: #9db0c1; }
+      /* Tướng đang hành quân */
+      .rtk-march { display: flex; flex-direction: column; gap: 8px; }
+      .rtk-march-dest { display: flex; align-items: center; gap: 8px; border: 1.5px solid #2c4258;
+        border-radius: 13px; background: rgba(255,255,255,.06); padding: 9px 12px; font-size: 14px; font-weight: 800; color: #c4d5e4; }
+      .rtk-march-dest b { color: #ffe9a8; font-size: 15.5px; }
+      .rtk-march-dest .rtk-ico { width: 24px; height: 24px; }
+      .rtk-march-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 7px; }
+      .rtk-march-btns button { min-height: 50px; border-radius: 12px; font-size: 14px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; gap: 7px; padding: 5px 8px; }
+      .rtk-march-btns .retarget { border: 0; background: #1d7a4a; color: #eafff1; }
+      .rtk-march-btns .retarget.armed { background: #d99a1e; color: #2a1c02; }
+      .rtk-march-btns .close { border: 1.5px solid #33506c; background: #1d3044; color: #dcebf7; }
+      .rtk-march-btns .rtk-ico { width: 21px; height: 21px; }
+      /* Menu ☰: nút trước, luật chơi thu gọn */
+      .rtk-card { max-height: calc(100% - 8px); overflow-y: auto; overscroll-behavior: contain; }
+      .rtk-menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+      .rtk-menu-grid button { min-height: 50px; border-radius: 12px; border: 1.5px solid #33506c;
+        background: #1d3044; color: #e8f0f6; font-size: 13.5px; font-weight: 900; padding: 5px 6px; line-height: 1.2; }
+      .rtk-menu-grid button:first-child { background: linear-gradient(180deg,#f2c94c,#d99a1e); border-color: #f2c94c; color: #2a1c02; }
+      .rtk-menu-grid button:disabled { opacity: .42; }
+      .rtk-rules { margin-top: 10px; text-align: left; border: 1.5px solid #2c4258; border-radius: 12px; background: rgba(255,255,255,.045); }
+      .rtk-rules summary { min-height: 46px; display: flex; align-items: center; gap: 7px; padding: 4px 12px;
+        font-size: 13.5px; font-weight: 900; color: #dcebf7; cursor: pointer; list-style: none; }
+      .rtk-rules summary::-webkit-details-marker { display: none; }
+      .rtk-rules summary .rtk-ico { width: 20px; height: 20px; }
+      .rtk-rules .body { padding: 0 12px 10px; }
+      .rtk-rules .body p { font-size: 12.5px; }
       .rtk-ctx-empty { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: #a9c2d8; font-size: 13px; font-weight: 800; text-align: center; padding: 14px; }
       .rtk-ctx-empty .rtk-ico { width: 42px; height: 42px; opacity: .55; }
       .rtk-info .tx { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; line-height: 1.3; }
@@ -732,7 +820,7 @@
     </style>
   </head>
   <body>
-    <nav class="mode-bar" aria-label="Chế độ">
+    <nav class="mode-bar" id="mode-bar" aria-label="Chế độ" hidden>
       <div class="mode-seg" role="group" aria-label="Game hay xem nhân vật">
         <button id="mode-game" aria-pressed="true">Game RTK · Tam Quốc</button>
         <button id="mode-viewer" aria-pressed="false">Xem nhân vật</button>
@@ -742,9 +830,9 @@
     <section id="rtk-game" aria-label="Game RTK Tam Quốc: điều quân trên bản đồ, chiêu mộ tướng, mua lính, tất cả tự đánh và tướng lên cấp mở khóa skill">
       <div class="rtk-top">
         <div class="rtk-res">
-          <span class="rtk-chip" id="rtk-gold-chip" title="Vàng"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#f2b821" stroke="#a9760a" stroke-width="2"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#a9760a"/></svg><span id="rtk-gold">300</span></span>
-          <span class="rtk-chip" id="rtk-food-chip" title="Lương"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V9" stroke="#d9a521" stroke-width="2.2" stroke-linecap="round"/><path d="M12 10C8 10 6 7 6 3c4 0 6 3 6 7zM12 10c4 0 6-3 6-7-4 0-6 3-6 7zM12 15c-4 0-6-3-6-7 4 0 6 3 6 7zM12 15c4 0 6-3 6-7-4 0-6 3-6 7z" fill="#f2cd6a"/></svg><span id="rtk-food">260</span></span>
-          <span class="rtk-chip" title="Số thành Thục đang giữ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l3-2V4h3v2h4V4h3v3l3 2v12h-6v-5a2 2 0 0 0-4 0v5z" fill="#57d982"/></svg><span id="rtk-cities">5/15</span></span>
+          <span class="rtk-chip" id="rtk-gold-chip" title="Vàng"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#f2b821" stroke="#a9760a" stroke-width="2"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#a9760a"/></svg><span id="rtk-gold">450</span></span>
+          <span class="rtk-chip" id="rtk-food-chip" title="Lương"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V9" stroke="#d9a521" stroke-width="2.2" stroke-linecap="round"/><path d="M12 10C8 10 6 7 6 3c4 0 6 3 6 7zM12 10c4 0 6-3 6-7-4 0-6 3-6 7zM12 15c-4 0-6-3-6-7 4 0 6 3 6 7zM12 15c4 0 6-3 6-7-4 0-6 3-6 7z" fill="#f2cd6a"/></svg><span id="rtk-food">380</span></span>
+          <span class="rtk-chip" title="Số thành Thục đang giữ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l3-2V4h3v2h4V4h3v3l3 2v12h-6v-5a2 2 0 0 0-4 0v5z" fill="#57d982"/></svg><span id="rtk-cities">1/15</span></span>
         </div>
         <button class="rtk-icon-btn" id="rtk-pause" aria-pressed="false" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/></svg></button>
         <button class="rtk-icon-btn" id="rtk-speed" aria-pressed="false" aria-label="Tốc độ game">×1</button>
@@ -14136,7 +14224,7 @@
         shu: { name: 'Thục', color: '#1d7a4a', light: '#3fae6e', dark: '#0d4027', tint: '29,122,74', flag: '蜀' },
         wei: { name: 'Ngụy', color: '#24508e', light: '#4a7ec4', dark: '#12294e', tint: '36,80,142', flag: '魏' },
         wu:  { name: 'Ngô',  color: '#b3271e', light: '#e5482e', dark: '#5c100c', tint: '179,39,30', flag: '吳' },
-        none:{ name: 'Trung lập', color: '#7a6a4a', light: '#a98f5e', dark: '#4a3f28', tint: '122,106,74', flag: '' }
+        none:{ name: 'Tự do', color: '#6b7280', light: '#9aa3ad', dark: '#3f454d', tint: '107,114,128', flag: '' }
       };
       function palFor(f) {
         var p = {}, base = f === 'wu' ? TEAMS.red : TEAMS.blue;
@@ -14171,6 +14259,9 @@
           up: '<path d="M12 3l7 7h-4.2v7H9.2v-7H5z" fill="' + col + '"/><path d="M5 21h14" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round"/>',
           wall: '<path d="M3 21V9h3V5h4v4h4V5h4v4h3v12z" fill="' + col + '"/><path d="M3 13h18M3 17h18M8 9v4M16 9v4M12 13v4M7 17v4M17 17v4" stroke="rgba(20,30,40,.5)" stroke-width="1.4"/>',
           market: '<path d="M4 10l1.5-6h13L20 10c0 2-1.5 3.2-3.2 3.2-1.4 0-2.6-.8-3.1-2-.5 1.2-1.7 2-3.1 2S7.9 12.4 7.4 11.2c-.5 1.2-1.7 2-3.1 2C5.5 13.2 4 12 4 10z" fill="#e5482e"/><path d="M5.5 14.5h13V21h-13z" fill="' + col + '"/><path d="M9.5 21v-4h5v4" fill="rgba(20,30,40,.55)"/>',
+          book: '<path d="M5 3h13a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1z" fill="' + col + '"/><path d="M8 7h8M8 10.5h8M8 14h5" stroke="rgba(20,30,40,.55)" stroke-width="1.7" stroke-linecap="round"/>',
+          bolt: '<path d="M13.2 2 5 13.4h5L8.8 22 19 9.8h-5.2z" fill="#f2b821" stroke="#a9760a" stroke-width="1.1" stroke-linejoin="round"/>',
+          target: '<circle cx="12" cy="12" r="9" fill="none" stroke="' + col + '" stroke-width="2.4"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="' + col + '" stroke-width="2.2"/><circle cx="12" cy="12" r="1.8" fill="#e5482e"/>',
           camp: '<path d="M12 4L22 20H2z" fill="' + col + '"/><path d="M12 10l4.5 10h-9z" fill="rgba(20,30,40,.62)"/><path d="M12 4V2m0 0h4l-1.2 1.6L16 5.2h-4" stroke="#f2b821" stroke-width="1.7" fill="#f2b821" stroke-linejoin="round"/>'
         };
         return '<svg class="rtk-ico" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>';
@@ -14179,29 +14270,30 @@
         return n.type === 'city' ? ico('castle', FAC[n.owner].light) : ico(n.type);
       }
 
-      /* Bản đồ Tam Quốc chuẩn 132 × 88: mỗi phe 5 thành chính (Thục xanh
-         phía tây, Ngụy xanh dương phía bắc, Ngô đỏ đông nam) + 6 mỏ vàng
-         + 6 ruộng lương = 27 điểm, tất cả nằm gọn trong khung bản đồ.
-         Hoàng Hà chạy phía bắc, Trường Giang cắt ngang phía nam. */
+      /* Bản đồ Tam Quốc chuẩn 132 × 88: 15 thành nhưng mở đầu mỗi phe chỉ
+         giữ 1 kinh đô (Thục Thành Đô phía tây, Ngụy Lạc Dương phía bắc,
+         Ngô Kiến Nghiệp đông nam), 12 thành còn lại là thành tự do màu xám
+         có đồn trú riêng, đánh chiếm dần; + 6 mỏ vàng + 6 ruộng lương
+         = 27 điểm gọn trong khung. Hoàng Hà phía bắc, Trường Giang phía nam. */
       var MAP_W = 132, MAP_H = 88;
       var NODES = [
-        /* Ngụy — phía bắc */
-        { id: 'truongan', name: 'Trường An', type: 'city', x: 36, y: 16, owner: 'wei' },
+        /* Phía bắc — chỉ Lạc Dương của Ngụy, còn lại thành tự do */
+        { id: 'truongan', name: 'Trường An', type: 'city', x: 36, y: 16, owner: 'none' },
         { id: 'lacduong', name: 'Lạc Dương', type: 'city', x: 57, y: 13, owner: 'wei', capital: 'wei' },
-        { id: 'nghiepthanh', name: 'Nghiệp Thành', type: 'city', x: 78, y: 8, owner: 'wei' },
-        { id: 'huxuong', name: 'Hứa Xương', type: 'city', x: 72, y: 25, owner: 'wei' },
-        { id: 'hopphi', name: 'Hợp Phì', type: 'city', x: 96, y: 30, owner: 'wei' },
-        /* Thục — phía tây + Kinh Châu */
-        { id: 'hantrung', name: 'Hán Trung', type: 'city', x: 28, y: 32, owner: 'shu' },
+        { id: 'nghiepthanh', name: 'Nghiệp Thành', type: 'city', x: 78, y: 8, owner: 'none' },
+        { id: 'huxuong', name: 'Hứa Xương', type: 'city', x: 72, y: 25, owner: 'none' },
+        { id: 'hopphi', name: 'Hợp Phì', type: 'city', x: 96, y: 30, owner: 'none' },
+        /* Phía tây + Kinh Châu — chỉ Thành Đô của Thục */
+        { id: 'hantrung', name: 'Hán Trung', type: 'city', x: 28, y: 32, owner: 'none' },
         { id: 'thanhdo', name: 'Thành Đô', type: 'city', x: 13, y: 52, owner: 'shu', capital: 'shu' },
-        { id: 'baquan', name: 'Ba Quận', type: 'city', x: 29, y: 64, owner: 'shu' },
-        { id: 'tuongduong', name: 'Tương Dương', type: 'city', x: 55, y: 38, owner: 'shu' },
-        { id: 'kinhchau', name: 'Kinh Châu', type: 'city', x: 53, y: 57, owner: 'shu' },
-        /* Ngô — đông nam dọc Trường Giang */
-        { id: 'giangha', name: 'Giang Hạ', type: 'city', x: 73, y: 50, owner: 'wu' },
-        { id: 'truongsa', name: 'Trường Sa', type: 'city', x: 68, y: 76, owner: 'wu' },
-        { id: 'saitang', name: 'Sài Tang', type: 'city', x: 90, y: 56, owner: 'wu' },
-        { id: 'duchuong', name: 'Dự Chương', type: 'city', x: 92, y: 78, owner: 'wu' },
+        { id: 'baquan', name: 'Ba Quận', type: 'city', x: 29, y: 64, owner: 'none' },
+        { id: 'tuongduong', name: 'Tương Dương', type: 'city', x: 55, y: 38, owner: 'none' },
+        { id: 'kinhchau', name: 'Kinh Châu', type: 'city', x: 53, y: 57, owner: 'none' },
+        /* Đông nam dọc Trường Giang — chỉ Kiến Nghiệp của Ngô */
+        { id: 'giangha', name: 'Giang Hạ', type: 'city', x: 73, y: 50, owner: 'none' },
+        { id: 'truongsa', name: 'Trường Sa', type: 'city', x: 68, y: 76, owner: 'none' },
+        { id: 'saitang', name: 'Sài Tang', type: 'city', x: 90, y: 56, owner: 'none' },
+        { id: 'duchuong', name: 'Dự Chương', type: 'city', x: 92, y: 78, owner: 'none' },
         { id: 'kiennghiep', name: 'Kiến Nghiệp', type: 'city', x: 116, y: 42, owner: 'wu', capital: 'wu' },
         /* 6 mỏ vàng */
         { id: 'gTan', name: 'Mỏ vàng Tần Lĩnh', type: 'gold', x: 18, y: 22, owner: 'none' },
@@ -14259,7 +14351,7 @@
           ADJ[cur].forEach(function (nb) {
             var n = NODE[nb];
             var d = dist[cur] + nodeDist(NODE[cur], n) +
-              (fac && nb !== toId && n.type === 'city' && n.owner !== fac && n.owner !== 'none' ? 48 : 0);
+              (fac && nb !== toId && n.type === 'city' && n.owner !== fac ? 48 : 0); /* tránh xuyên thành địch/tự do */
             if (dist[nb] == null || d < dist[nb]) { dist[nb] = d; prev[nb] = cur; queue.push(nb); }
           });
         }
@@ -14270,14 +14362,14 @@
       }
 
       var SQUAD_DEFS = [
-        { gen: 'quanyu', fac: 'shu', node: 'kinhchau', troops: 155, types: ['kiemBinh', 'thuongBinh', 'thuanBinh', 'kiemBinh', 'thuongBinh', 'cungThu'] },
+        { gen: 'quanyu', fac: 'shu', node: 'thanhdo', troops: 155, types: ['kiemBinh', 'thuongBinh', 'thuanBinh', 'kiemBinh', 'thuongBinh', 'cungThu'] },
         { gen: 'trieuvan', fac: 'shu', node: 'thanhdo', troops: 150, types: ['kyBinh', 'cungKy', 'kyBinh', 'cungThu', 'kiemBinh', 'cungKy'] },
-        { gen: 'giacat', fac: 'shu', node: 'hantrung', troops: 145, types: ['noBinh', 'hoaPhap', 'thuanBinh', 'hoaTien', 'noBinh', 'yBinh'] },
-        { gen: 'truonglieu', fac: 'wei', node: 'hopphi', troops: 118, types: ['daoBinh', 'kyBinh', 'thuongBinh', 'daoBinh', 'cungThu'] },
+        { gen: 'giacat', fac: 'shu', node: 'thanhdo', troops: 145, types: ['noBinh', 'hoaPhap', 'thuanBinh', 'hoaTien', 'noBinh', 'yBinh'] },
+        { gen: 'truonglieu', fac: 'wei', node: 'lacduong', troops: 118, types: ['daoBinh', 'kyBinh', 'thuongBinh', 'daoBinh', 'cungThu'] },
         { gen: 'hahoudun', fac: 'wei', node: 'lacduong', troops: 122, types: ['thuongBinh', 'phuBinh', 'thuanBinh', 'thuongBinh', 'noBinh'] },
-        { gen: 'simay', fac: 'wei', node: 'truongan', troops: 112, types: ['noBinh', 'hoaPhap', 'thichKhach', 'truongThuong', 'noBinh'] },
-        { gen: 'chudu', fac: 'wu', node: 'saitang', troops: 116, types: ['hoaTien', 'thuyBinh', 'noBinh', 'hoaTien', 'kiemBinh'] },
-        { gen: 'camninh', fac: 'wu', node: 'giangha', troops: 120, types: ['songDao', 'thuyBinh', 'kiemBinh', 'songDao', 'cungThu'] },
+        { gen: 'simay', fac: 'wei', node: 'lacduong', troops: 112, types: ['noBinh', 'hoaPhap', 'thichKhach', 'truongThuong', 'noBinh'] },
+        { gen: 'chudu', fac: 'wu', node: 'kiennghiep', troops: 116, types: ['hoaTien', 'thuyBinh', 'noBinh', 'hoaTien', 'kiemBinh'] },
+        { gen: 'camninh', fac: 'wu', node: 'kiennghiep', troops: 120, types: ['songDao', 'thuyBinh', 'kiemBinh', 'songDao', 'cungThu'] },
         { gen: 'lucton', fac: 'wu', node: 'kiennghiep', troops: 114, types: ['hoaPhap', 'hoaTien', 'cungThu', 'thuanBinh', 'hoaTien'] }
       ];
       var GEN_MAX = { shu: 1750, wei: 1720, wu: 1720 };
@@ -14457,18 +14549,23 @@
         if (n.type === 'gold') return { gold: 14 + (up.yield - 1) * 8, food: 0 };
         if (n.type === 'food') return { gold: 0, food: 14 + (up.yield - 1) * 8 };
         return {
-          gold: (n.capital ? 9 : 5) + (up.city - 1) * 3 + (up.market - 1) * 5,
-          food: 5 + (up.city - 1) * 2 + (up.fields - 1) * 5
+          gold: (n.capital ? 12 : 5) + (up.city - 1) * 3 + (up.market - 1) * 5,
+          food: (n.capital ? 11 : 5) + (up.city - 1) * 2 + (up.fields - 1) * 5
         };
       }
       function garrisonMen(n, up) {
         up = up || ensureUpgrades(n);
+        /* thành tự do giữ đúng quân số độc lập của mình, không nâng cấp */
+        if (n.owner === 'none' && NEUTRAL_MEN[n.id]) return NEUTRAL_MEN[n.id];
         return (n.capital ? 178 : (GARRISON_MEN[n.id] || 95)) + (up.city - 1) * 22;
       }
       function defenseHp(n, up) {
         if (n.type !== 'city') return 0;
         up = up || ensureUpgrades(n);
-        return 420 + (n.capital ? 180 : 0) + (up.city - 1) * 120 + (up.wall - 1) * 380;
+        /* thành tự do lớn ở trung tâm tường cũng dày hơn thành nhỏ ven kinh đô */
+        var free = n.owner === 'none' && NEUTRAL_MEN[n.id]
+          ? Math.max(0, NEUTRAL_MEN[n.id] - 80) * 2.2 : 0;
+        return 420 + (n.capital ? 180 : 0) + free + (up.city - 1) * 120 + (up.wall - 1) * 380;
       }
       function barracksCap(n, up) {
         return SQUAD_CAP + (n && n.type === 'city' ? (upLevel(n, 'barracks', up) - 1) * 25 : 0);
@@ -14503,6 +14600,17 @@
       var GARRISON_MEN = { nghiepthanh: 105, truongan: 90, huxuong: 100, hopphi: 85,
                            hantrung: 95, baquan: 85, tuongduong: 80, kinhchau: 95,
                            giangha: 90, truongsa: 85, saitang: 100, duchuong: 90 };
+      /* Đồn trú thành tự do lúc mở ván (không tướng, đúng binh chủng của
+         thành): thành sát kinh đô yếu để bành trướng bước đầu, thành
+         trung tâm/biên giới Tương Dương · Giang Hạ · Kinh Châu mạnh hẳn,
+         phải đủ quân hoặc điều 2 đội mới lấy nổi. Thành tự do không chiêu
+         mộ, không nâng cấp, không tự mở đất; đánh hụt thì đồn trú hồi chậm. */
+      /* Đo bằng mô phỏng trận thật: thành yếu 1 tướng đầu ván lấy gọn,
+         Tương Dương 245 quân + tường dày thì 1 tướng đơn độc mất nửa đội
+         hoặc thua, điều 2 đội mới chắc ăn. */
+      var NEUTRAL_MEN = { baquan: 72, hantrung: 78, truongan: 82, huxuong: 86,
+                          nghiepthanh: 92, hopphi: 100, truongsa: 128, duchuong: 136,
+                          saitang: 142, kinhchau: 205, giangha: 225, tuongduong: 245 };
       function garrisonTemplate(n) {
         return poolComp(n, garrisonMen(n)); /* đồn trú đúng binh chủng của thành */
       }
@@ -14621,12 +14729,12 @@
           n.gar = n.type === 'city' ? garrisonTemplate(n) : null;
         });
         G = {
-          gold: 300, food: 260, time: 0, incomeT: 5, aiT: 10, paused: false, speed: 1,
+          gold: 450, food: 380, time: 0, incomeT: 5, aiT: 18, paused: false, speed: 1,
           sel: -1, over: false, hintT: 65, battles: 0, captures: 0,
           cam: { x: MAP_W / 2, y: MAP_H / 2, z: 1 },
           /* tướng còn lại của cả 3 phe chờ xin gia nhập trong ván */
           pools: {}, poolCd: {}, offer: null, wanderT: 70,
-          aiGold: { wei: 320, wu: 320 }, aiFood: { wei: 260, wu: 260 },
+          aiGold: { wei: 420, wu: 420 }, aiFood: { wei: 360, wu: 360 },
           aiRecruitT: { wei: 68, wu: 88 }, aiBuyT: { wei: 11, wu: 15 }, aiUpgradeT: { wei: 52, wu: 72 },
           troopJoinT: { shu: 72, wei: 48, wu: 60 },
           squads: SQUAD_DEFS.map(function (d, i) {
@@ -14645,7 +14753,7 @@
             return !G.squads.some(function (s) { return s.gen === id; });
           });
         });
-        B = null; moveArmed = false; dispatchNodeId = null; highlightAdj = null;
+        B = null; moveArmed = false; dispatchNodeId = null; highlightAdj = null; infoSquad = null;
       }
       function squadName(s) { return unitById(s.gen).name; }
       function playerSquads() { return G.squads.filter(function (s) { return s.fac === 'shu' && s.alive; }); }
@@ -14655,7 +14763,7 @@
       function saveGame() {
         if (!G || G.over) return;
         MEM_SAVE = JSON.stringify({
-          v: 5, gold: G.gold, food: G.food, time: G.time, battles: G.battles, captures: G.captures,
+          v: 6, gold: G.gold, food: G.food, time: G.time, battles: G.battles, captures: G.captures,
           owners: NODES.map(function (n) { return n.owner; }),
           gars: NODES.map(function (n) { return n.gar; }), ups: NODES.map(function (n) { return ensureUpgrades(n); }),
           pools: G.pools, poolCd: G.poolCd, aiGold: G.aiGold, aiFood: G.aiFood,
@@ -14671,7 +14779,7 @@
         if (!MEM_SAVE) return false;
         try {
           var d = JSON.parse(MEM_SAVE);
-          if (!d || d.v !== 5 || d.owners.length !== NODES.length || !d.owners || !d.squads) return false;
+          if (!d || d.v !== 6 || d.owners.length !== NODES.length || !d.owners || !d.squads) return false;
           newGame();
           G.gold = d.gold; G.food = d.food; G.time = d.time || 0;
           G.battles = d.battles || 0; G.captures = d.captures || 0; G.hintT = 0;
@@ -14756,6 +14864,7 @@
         var old = n.owner;
         n.owner = s.fac; s.mode = 'idle'; s.capNode = null;
         if (n.type === 'city') n.gar = scaleComp(garrisonTemplate(n), 0.55, 30); /* chủ mới dựng lại đồn trú */
+        if (s.fac !== 'shu') s.grace = Math.max(s.grace, 10); /* AI chiếm xong nghỉ một nhịp */
         if (s.fac === 'shu') {
           G.captures++;
           horn();
@@ -14826,7 +14935,7 @@
         var defs = node ? squadsAt(node.id, attacker).filter(function (q) { return q.fac === defFac; }) : [];
         var garMen = node && node.type === 'city' && node.owner === defFac ? compTotal(node.gar || {}) : 0;
         var aPow = strength(attacker) * (0.88 + Math.random() * 0.3);
-        var dPow = (defs.reduce(function (t, q) { return t + strength(q); }, 0) + garMen * 2.0 + (node ? defenseHp(node) / 14 : 0)) *
+        var dPow = (defs.reduce(function (t, q) { return t + strength(q); }, 0) + garMen * 2.6 + (node ? defenseHp(node) / 14 : 0)) *
                    (0.92 + Math.random() * 0.3);
         function losses(sq, f) {
           sq.comp = scaleComp(sq.comp, 1 - f, 18); syncTroops(sq);
@@ -14866,7 +14975,7 @@
           NODES.forEach(function (n) {
             if (n.type === 'city' && n.gar) {
               /* đồn trú hồi dần về quân số gốc của thành */
-              var tpl = garrisonTemplate(n), add = 7;
+              var tpl = garrisonTemplate(n), add = n.owner === 'none' ? 2 : 7; /* thành tự do hồi chậm */
               for (var k in tpl) {
                 if (add <= 0) break;
                 var miss = tpl[k] - (n.gar[k] || 0);
@@ -14946,53 +15055,74 @@
       function updateAI(dt) {
         G.aiT -= dt;
         if (G.aiT > 0 || B || G.over) return;
-        G.aiT = 6;
+        G.aiT = 15; /* một đội mỗi phe mỗi nhịp: bành trướng từ từ, không tràn bản đồ */
         ['wei', 'wu'].forEach(function (fac) {
           var mine = G.squads.filter(function (s) { return s.alive && s.fac === fac; });
-          var idle = mine.filter(function (s) { return s.mode === 'idle'; });
+          var capital = fac === 'wei' ? NODE.lacduong : NODE.kiennghiep;
+          var idle = mine.filter(function (s) {
+            if (s.mode !== 'idle' || s.grace > 0) return false;
+            /* đầu ván luôn chừa một đội giữ kinh đô, chỉ hai đội đi mở đất */
+            if (citiesOf(fac).length < 5 && stationedAt(s) === capital &&
+                squadsAt(capital.id, s).filter(function (q) { return q.fac === fac; }).length === 0) return false;
+            return true;
+          });
           if (!idle.length) return;
-          var s = idle[Math.floor(Math.random() * idle.length)];
+          var healthy = idle.filter(function (q) {
+            return q.troops >= 62 && q.genHp >= genMax(q) * 0.42;
+          }).sort(function (a, b) { return b.troops - a.troops; });
+          var s = healthy.length
+            ? healthy[Math.floor(Math.random() * Math.min(3, healthy.length))]
+            : idle[Math.floor(Math.random() * idle.length)];
           /* yếu thì về thành dưỡng quân */
           if (s.troops < 62 || s.genHp < genMax(s) * 0.42) {
             var here = atNode(s);
             if (!(here && here.type === 'city' && here.owner === fac)) retreatSquad(s);
             return;
           }
-          /* thành nhà bị đe dọa: đội gần nhất về thủ */
+          /* thành nhà bị đe dọa: đội về thủ */
           var threatened = citiesOf(fac).filter(function (c) {
             return playerSquads().some(function (p) { return nodeDist(p, c) < 15; }) &&
                    !squadsAt(c.id, null).some(function (q) { return q.fac === fac; });
           });
           if (threatened.length && Math.random() < 0.65) { moveSquad(s, threatened[0].id); return; }
-          /* ưu tiên mỏ/ruộng trung lập gần, sau đó mới đánh thành */
+          /* Bành trướng từ từ: mỏ/ruộng tự do và thành tự do yếu gần nhà
+             trước, thành tự do mạnh ở trung tâm để sau khi đủ quân, thành
+             phe khác chỉ khi hết đất tự do trong tầm hoặc đã giữa ván. */
           var targets = NODES.filter(function (n) { return n.owner !== fac; }).map(function (n) {
             var score = nodeDist(s, n);
-            if (n.owner === 'none') score -= 26;
-            else if (n.type !== 'city') score -= 8;
-            else if (n.owner === 'shu') score += G.time < 240 ? 66 : 10;  /* đầu ván không dồn ép người chơi */
-            else score += 20;
-            if (n.capital) score += 30;
-            if (squadsAt(n.id, s).some(function (q) { return q.fac !== fac; })) score += 14;
+            if (n.owner === 'none' && n.type !== 'city') score -= 30;
+            else if (n.owner === 'none') score += compTotal(n.gar || {}) * 0.38 - 14;
+            else if (n.type !== 'city') score -= 4;
+            else if (n.owner === 'shu') score += G.time < 300 ? 80 : 26; /* đầu ván không dồn ép người chơi */
+            else score += 34;
+            if (n.capital) score += 42;
+            if (squadsAt(n.id, s).some(function (q) { return q.fac !== fac; })) score += 16;
             return { n: n, score: score + Math.random() * 9 };
           }).sort(function (a, b) { return a.score - b.score; });
-          /* không hành quân xuyên qua thành địch để tới mỏ phía sau,
-             và đầu ván chưa đánh thành người chơi */
+          /* chỉ đánh điểm tới được mà không xuyên qua thành chưa chiếm:
+             biên giới nở dần từng ô, đầu ván chưa đánh thành người chơi */
           var startId = atNode(s) ? s.node : nearestNode(s.x, s.y).id;
           targets = targets.filter(function (q) {
-            if (G.time < 150 && q.n.type === 'city' && q.n.owner === 'shu') return false;
+            if (G.time < 180 && q.n.type === 'city' && q.n.owner === 'shu') return false;
             var path = shortestPath(startId, q.n.id, fac);
-            return path.slice(0, -1).every(function (id) {
+            return path.length && path.slice(0, -1).every(function (id) {
               var m = NODE[id];
-              return !(m.type === 'city' && m.owner !== fac && m.owner !== 'none');
+              return !(m.type === 'city' && m.owner !== fac);
             });
           });
-          var pickT = targets[0];
-          if (pickT && pickT.n.type === 'city' && pickT.n.owner !== 'none' &&
-              (s.troops < 108 || Math.random() < 0.42)) {
-            /* công thành phải đủ quân và có nhịp, không chiếm qua lại liên tục */
-            pickT = targets.filter(function (q) { return q.n.type !== 'city'; })[0] || null;
+          if (G.time < 540 && targets.some(function (q) { return q.n.type === 'city' && q.n.owner === 'none'; })) {
+            targets = targets.filter(function (q) { return !(q.n.type === 'city' && q.n.owner !== 'none'); });
           }
-          if (pickT && Math.random() < 0.88) moveSquad(s, pickT.n.id);
+          var pickT = targets[0];
+          if (pickT && pickT.n.type === 'city') {
+            /* công thành phải đủ quân so với đồn trú và có nhịp nghỉ */
+            var gar = compTotal(pickT.n.gar || {});
+            var need = pickT.n.owner === 'none' ? gar * 0.82 : Math.max(112, gar * 0.9);
+            if (s.troops < need || Math.random() < 0.42) {
+              pickT = targets.filter(function (q) { return q.n.type !== 'city'; })[0] || null;
+            }
+          }
+          if (pickT && Math.random() < 0.85) moveSquad(s, pickT.n.id);
         });
       }
 
@@ -15113,7 +15243,7 @@
         }).sort(function (a, b) { return a.troops - b.troops; });
         if (!candidates.length) return null;
         var s = candidates[0];
-        var amount = Math.min(10, squadTroopCap(s) - s.troops);
+        var amount = Math.min(G.time < 240 ? 12 : 26, squadTroopCap(s) - s.troops);
         var type = pickCityTroop(NODE[s.node]);
         var cost = Math.ceil(troopPrice(type, NODE[s.node]) * amount / 5);
         if (G.aiGold[fac] < cost) {
@@ -15193,7 +15323,7 @@
           }
           G.aiBuyT[fac] -= dt;
           if (G.aiBuyT[fac] <= 0) {
-            G.aiBuyT[fac] = 16 + Math.random() * 7;
+            G.aiBuyT[fac] = 11 + Math.random() * 6;
             reinforceAiSquad(fac);
           }
           G.aiUpgradeT[fac] -= dt;
@@ -16084,7 +16214,7 @@
         c.beginPath(); c.arc(0, 0, R, 0, TAU);
         c.fillStyle = n.owner === 'none' ? '#e9e2d2' : '#f6efdb'; c.fill();
         c.lineWidth = n.capital ? 1.05 : 0.85;
-        c.strokeStyle = n.owner === 'none' ? '#8d8474' : f.color; c.stroke();
+        c.strokeStyle = n.owner === 'none' ? '#7d8590' : f.color; c.stroke();
         c.beginPath(); c.arc(0, 0, R - 0.85, 0, TAU);
         c.fillStyle = 'rgba(' + f.tint + ',' + (n.owner === 'none' ? '0.10' : '0.16') + ')'; c.fill();
         if (n.type === 'city') {
@@ -16777,12 +16907,12 @@
                         : ico('lock', '#8fa0ae') + req) + '</span>';
           }).join('') + '</span></div>';
       }
-      var infoNode = null, infoShopNode = null, infoShopSquad = null;
+      var infoNode = null, infoSquad = null, infoShopNode = null, infoShopSquad = null;
       var panelTab = 'city', panelNodeId = null, dispatchNodeId = null;
       function selectOwnSquad(s, keepNode, arm) {
         var i = playerSquads().indexOf(s);
         if (i < 0) return;
-        G.sel = i; moveArmed = arm !== false;
+        G.sel = i; moveArmed = arm !== false; infoSquad = null;
         infoNode = keepNode || stationedAt(s);
         /* chọn tướng chỉ sáng vòng chọn, camera đứng nguyên */
         drum(); refreshInfo();
@@ -16804,7 +16934,7 @@
         return true;
       }
       function closeAfterOrder() {
-        moveArmed = false; infoNode = null; panelNodeId = null; dispatchNodeId = null;
+        moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null;
         drum(); setTimeout(drum, 150);
         $('rtk-hint').hidden = true; G.hintT = 0;
         mapDirty = true; refreshInfo();
@@ -16824,14 +16954,33 @@
       }
       function issueMove(s, n) {
         if (!s || !n || stationedAt(s) === n || !moveSquad(s, n.id)) return false;
-        moveArmed = false; infoNode = null; panelNodeId = null; dispatchNodeId = null;
+        moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null;
         drum(); setTimeout(drum, 150);
         $('rtk-hint').hidden = true; G.hintT = 0;
         refreshInfo();
         return true;
       }
       function collapsePanel() {
-        infoNode = null; panelNodeId = null; dispatchNodeId = null; moveArmed = false; refreshInfo();
+        infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null; moveArmed = false; refreshInfo();
+      }
+      function pickGeneral(q) {
+        /* Chip tướng / chạm đội đang đi: chọn đúng tướng, vòng vàng nhấp
+           nháy ở điểm đóng quân hoặc lộ trình hiện rõ, camera đứng nguyên.
+           Tướng trong thành mở thẳng tab Quân đội, tướng đang đi mở panel
+           hành quân có tên đích và nút đổi đích. */
+        if (!q || !q.alive) return;
+        G.sel = playerSquads().indexOf(q); moveArmed = false; mapDirty = true;
+        if (q.mode === 'move') {
+          infoSquad = q; infoNode = null; panelNodeId = null;
+        } else {
+          infoSquad = null;
+          var n = stationedAt(q) || atNode(q);
+          if (n) {
+            infoNode = n; panelNodeId = n.id;
+            panelTab = n.owner === 'shu' ? 'army' : 'city';
+          }
+        }
+        drum(); refreshInfo();
       }
       function trainCost(s) { return 60 + s.level * 10; }
       function trainGeneral(s) {
@@ -16891,17 +17040,49 @@
       function statBox(icon, color, value, label) {
         return '<div class="rtk-stat-box">' + ico(icon, color) + '<b>' + value + '</b><span>' + label + '</span></div>';
       }
-      function moveButtonHtml(n, s) {
-        if (!s || stationedAt(s) === n) return '';
-        var destId = s.mode === 'move' && s.path.length ? s.path[s.path.length - 1] : null;
-        if (destId === n.id) return '<p class="rtk-ctx-note">' + squadName(s) + ' đang hành quân tới đây.</p>';
-        var attack = n.owner !== 'shu' && n.owner !== 'none' ||
-                     squadsAt(n.id, null).some(function (q) { return q.fac !== 'shu'; });
-        var label = attack ? 'Điều ' + squadName(s) + ' tới đánh'
-                  : n.owner === 'none' ? 'Điều ' + squadName(s) + ' tới chiếm'
-                  : 'Điều ' + squadName(s) + ' tới đây';
-        return '<button class="rtk-ctx-move' + (attack ? ' attack' : '') + '" data-node-move="1">' +
-               ico(attack ? 'swords' : 'arrow', '#ffffff') + label + '</button>';
+      /* ===== Menu dưới mới =====
+         Idle: số liệu 1 hàng + chip chọn nhanh tướng. Thành ta có tướng:
+         3 tab Thành · Quân đội · Nâng cấp (quân đội gộp thẻ tướng, 3 nút
+         và chợ lính 3 cột). Thành ta trống: 2 tab + nút gọi tướng gần nhất.
+         Thành địch/tự do, mỏ/ruộng không phải của ta: KHÔNG tab, hiện thẳng
+         tướng sát bên, chạm là xuất quân. Nút chính luôn nằm trong khung,
+         không bao giờ tụt dưới mép cuộn. */
+      function pillHtml(icon, color, value, label) {
+        return '<span class="rtk-pill">' + ico(icon, color) + '<b>' + value + '</b>' + label + '</span>';
+      }
+      function nodeStatsPills(n) {
+        var own = n.owner === 'shu', inc = nodeIncome(n);
+        if (n.type === 'city') {
+          var gar = compTotal(n.gar || {});
+          var garText = own ? gar + '/' + garrisonMen(n)
+                    : n.owner === 'none' ? gar : '~' + Math.round(gar / 10) * 10;
+          return '<div class="rtk-pill-row">' +
+            pillHtml('gold', null, '+' + inc.gold, '/5s') +
+            pillHtml('food', null, '+' + inc.food, '') +
+            pillHtml('shield', FAC[n.owner].light, garText, own ? '' : 'đồn trú') +
+            pillHtml('wall', '#c9b48e', defenseHp(n), 'tường') + '</div>';
+        }
+        var foes = squadsAt(n.id, null).filter(function (q) { return q.fac !== 'shu'; });
+        return '<div class="rtk-pill-row">' +
+          pillHtml(n.type, null, '+' + (n.type === 'gold' ? inc.gold : inc.food),
+                   (n.type === 'gold' ? 'vàng' : 'lương') + '/5s') +
+          pillHtml('up', '#f2cd6a', upLevel(n, 'yield') + '/5', 'sản lượng') +
+          (foes.length ? pillHtml('troops', FAC[foes[0].fac].light, foes.length, 'đội địch đóng') : '') +
+          '</div>';
+      }
+      function troopPoolLine(n) {
+        var pool = cityTroops(n);
+        if (!pool.length) return '';
+        return '<p class="rtk-pool-line">Binh chủng thành này: <b>' +
+          pool.map(function (t) { return TROOP_SHORT[t] || unitById(t).name; }).join(' · ') + '</b></p>';
+      }
+      function nearestOwnGeneral(n) {
+        var cands = playerSquads().filter(function (q) { return stationedAt(q) !== n; });
+        if (!cands.length) return null;
+        return cands.sort(function (a, b) {
+          function score(q) { return nodeDist(q, n) + (q.mode === 'move' ? 26 : 0) + (q.mode === 'capture' ? 14 : 0); }
+          return score(a) - score(b);
+        })[0];
       }
       function skillChipsHtml(s) {
         var icons = [['swords', '#8fe8ae'], ['flag', '#57d982'], ['shield', '#7ec3ff'], ['crown', null]];
@@ -16914,14 +17095,14 @@
             (on ? ico(icons[i][0], icons[i][1]) : req) + '</span>';
         }).join('') + '</span>';
       }
-      function generalRowHtml(g, selected) {
+      function generalCardHtml(g, selected) {
         var hp = clamp(Math.round(g.genHp / genMax(g) * 100), 0, 100);
-        return '<button class="rtk-gen-row" data-stationed="' + g.i + '" aria-pressed="' + selected +
+        return '<button class="rtk-gen-card" data-stationed="' + g.i + '" aria-pressed="' + selected +
           '" aria-label="Chọn ' + squadName(g) + ', cấp ' + g.level + ', ' + g.troops + ' lính, máu ' + hp + '%">' +
-          '<span class="rtk-gen-fig"><canvas></canvas>' + levelBadge(g) + '</span>' +
-          '<span class="rtk-gen-main"><span class="rtk-gen-line"><b>' + squadName(g) + '</b>' +
-          '<span class="men">' + ico('troops', '#57d982') + g.troops + '</span></span>' +
-          '<span class="rtk-hpbar' + (hp <= 35 ? ' low' : '') + '"><i style="width:' + hp + '%"></i><b>' + hp + '%</b></span></span>' +
+          '<span class="fig"><canvas></canvas>' + levelBadge(g) + '</span>' +
+          '<b>' + squadName(g) + '</b>' +
+          '<span class="men">' + ico('troops', '#57d982') + g.troops + ' · ' + hp + '%</span>' +
+          '<span class="rtk-hpbar' + (hp <= 35 ? ' low' : '') + '"><i style="width:' + hp + '%"></i></span>' +
           skillChipsHtml(g) + '</button>';
       }
       function generalDetailHtml(s) {
@@ -16932,25 +17113,61 @@
           (need ? Math.floor(s.xp) + '/' + need : 'MAX') + '</b></span>' +
           '<span class="next">' + (nextLv ? 'Skill tiếp · cấp ' + nextLv : 'Đủ 4 skill') + '</span></div>';
       }
-      function cityPoolHtml(n) {
-        var pool = cityTroops(n);
-        if (!pool.length) return '';
-        return '<div class="rtk-pool"><div class="rtk-pool-head">' + ico('swords', '#f2cd6a') +
-          'Binh chủng thành này · ' + pool.length + ' loại</div>' +
-          '<div class="rtk-pool-grid" style="grid-template-columns:repeat(' + pool.length + ',1fr)">' +
-          pool.map(function (t) {
-            return '<span class="rtk-pool-chip" title="' + unitById(t).name + '">' +
-              '<canvas data-pool-troop="' + t + '"></canvas>' + (TROOP_SHORT[t] || unitById(t).name) + '</span>';
-          }).join('') + '</div></div>';
+      function armyTabHtml(n, ownHere, s) {
+        var q = ownHere.indexOf(s) >= 0 ? s : ownHere[0];
+        var html = '<div class="rtk-army"><div class="rtk-gen-cards">' +
+          ownHere.map(function (g) { return generalCardHtml(g, g === q); }).join('') + '</div>' +
+          generalDetailHtml(q) +
+          '<div class="rtk-gen-actions">' +
+          '<button data-gen-action="move" data-gen-i="' + q.i + '" class="' + (moveArmed ? 'armed' : '') + '">' + ico('arrow', '#8fe8ae') +
+            (moveArmed ? 'Chạm đích' : 'Điều đi') + '<small>trên bản đồ</small></button>' +
+          '<button data-gen-action="train" data-gen-i="' + q.i + '"' + (q.level >= MAX_LEVEL || G.gold < trainCost(q) ? ' disabled' : '') + '>' +
+            ico('swords', '#f2cd6a') + 'Luyện tập<small>+150 XP · ' + ico('gold') + trainCost(q) + '</small></button>' +
+          '<button data-gen-action="heal" data-gen-i="' + q.i + '"' + (q.genHp >= genMax(q) || G.gold < HEAL_COST ? ' disabled' : '') + '>' +
+            ico('heart') + 'Chữa<small>+30% · ' + ico('gold') + HEAL_COST + '</small></button>' +
+          '</div>';
+        if (n.type === 'city') {
+          var cap = squadTroopCap(q, n), amount = quickAmount(q);
+          html += '<div class="rtk-ctx-shop-head"><span>Mua lính cho <b>' + squadName(q) + '</b></span>' +
+            '<span>' + q.troops + '/' + cap + '</span><span class="sp"></span>' +
+            (barracksDiscount(n) ? '<span>Trại giảm ' + Math.round(barracksDiscount(n) * 100) + '%</span>' : '') +
+            '<span>' + cityTroops(n).length + ' loại</span></div>' +
+            '<button class="rtk-quick-btn" data-gen-action="quick" data-gen-i="' + q.i + '"' +
+            (amount < 5 || G.gold < quickCost(q) ? ' disabled' : '') + '>' + ico('bolt') +
+            'Bổ sung nhanh +' + Math.max(amount, 0) + ' lính · ' + ico('gold') + quickCost(q) + '</button>' +
+            '<div class="rtk-ctx-shop">' +
+            cityTroops(n).map(function (tid) { var u = unitById(tid);
+              var price = troopPrice(u.id, n);
+              return '<button class="rtk-buy" data-panel-buy="' + u.id + '"' +
+                (G.gold < price || q.troops + 5 > cap ? ' disabled' : '') +
+                ' data-squad-i="' + q.i + '" aria-label="Mua 5 ' + u.name + ', ' + price + ' vàng"><canvas></canvas>' +
+                '<span class="nm">' + u.name + '</span><span class="pr">+5 · ' + ico('gold') + price + '</span>' +
+                '<span class="own">đang có ' + (q.comp[u.id] || 0) + '</span></button>';
+            }).join('') + '</div>';
+        } else {
+          html += '<p class="rtk-ctx-note">Mua lính tại thành nhà — mỏ và ruộng chỉ cho thu nhập.</p>';
+        }
+        return html + '</div>';
       }
-      function dispatchButtonHtml(n) {
-        var attack = n.owner !== 'none' ||
-                     squadsAt(n.id, null).some(function (q) { return q.fac !== 'shu'; });
-        var count = adjacentGenerals(n).length;
-        return '<button class="rtk-ctx-move' + (attack ? ' attack' : '') + '" data-dispatch-open="1">' +
-               ico(attack ? 'swords' : 'flag', '#ffffff') +
-               (attack ? 'Điều quân tới đánh' : 'Điều quân tới chiếm') +
-               ' · ' + (count ? count + ' tướng sát bên' : 'chưa có tướng sát bên') + '</button>';
+      function upgradesTabHtml(n) {
+        return '<div class="rtk-up-list">' + upgradeKeys(n).map(function (key) {
+          var d = UPGRADE_DEFS[key], lv = upLevel(n, key), cost = upgradeCost(n, key);
+          var next = null;
+          if (lv < 5) {
+            next = {}; for (var k in ensureUpgrades(n)) next[k] = n.up[k];
+            next[key] = lv + 1;
+          }
+          var icon = key === 'yield' ? n.type : d.icon;
+          var name = key === 'yield' ? (n.type === 'gold' ? 'Mỏ vàng' : 'Ruộng lương') : d.name;
+          return '<div class="rtk-up-card">' + ico(icon, key === 'city' ? FAC[n.owner].light : d.color) +
+            '<div class="rtk-up-main"><div class="name">' + name + ' · Cấp ' + lv + pipsHtml(lv) + '</div>' +
+            '<div class="effect">' + upgradeEffect(n, key) +
+            (next ? ' → <b>' + upgradeEffect(n, key, next) + '</b>' : '') + '</div></div>' +
+            '<button class="rtk-up-btn" data-upgrade="' + key + '"' +
+            (cost == null || G.gold < cost ? ' disabled' : '') + '>' +
+            (cost == null ? 'TỐI ĐA' : 'Nâng cấp<span>' + ico('gold') + cost + '</span>') +
+            '</button></div>';
+        }).join('') + '</div>';
       }
       function dispatchRowHtml(g, from, target) {
         var hp = clamp(Math.round(g.genHp / genMax(g) * 100), 0, 100);
@@ -16964,20 +17181,19 @@
           '<span class="rtk-dispatch-from" title="' + from.name + '">' + nodeIco(from) +
           ico('arrow', '#f2cd6a') + '</span></button>';
       }
-      function dispatchPickerHtml(n) {
+      function attackPanelBody(n) {
+        /* Thành địch/tự do, mỏ/ruộng chưa phải của ta: số liệu 1 hàng rồi
+           danh sách tướng sát bên ngay, chạm tướng là xuất quân. */
         var groups = adjacentGroups(n).filter(function (g) { return g.squads.length; });
         var total = groups.reduce(function (a, g) { return a + g.squads.length; }, 0);
-        var head = '<div class="rtk-dispatch-head">' +
-          '<button class="rtk-dispatch-back" data-dispatch-back="1" aria-label="Quay lại thông tin ' + n.name + '">‹</button>' +
-          '<div class="rtk-dispatch-title"><b>Điều quân tới ' + n.name + '</b>' +
-          '<small>' + (total ? total + ' tướng ở điểm sát bên 1 ô · chạm tướng để xuất quân'
-                              : 'Chỉ tướng ở điểm sát bên 1 ô mới điều tới được') + '</small></div>' +
-          (total > 1 ? '<button class="rtk-dispatch-all" data-dispatch-all="1">' +
-            ico('swords', '#ffffff') + 'Điều tất cả</button>' : '') + '</div>';
+        var foes = squadsAt(n.id, null).filter(function (q) { return q.fac !== 'shu'; });
+        var head = nodeStatsPills(n) + (n.type === 'city' ? troopPoolLine(n) : '') +
+          (foes.length && n.type === 'city'
+            ? '<p class="rtk-pool-line">' + foes.length + ' đội địch đang đóng trong thành — chỉ lộ diện khi vào trận.</p>' : '');
         if (!total) {
           return '<div class="rtk-dispatch">' + head +
-            '<div class="rtk-dispatch-empty">' + ico('shield', '#8d8474') +
-            '<span>Chưa có tướng nào đóng ở điểm sát bên.<br>Điều tướng tới một thành, mỏ hoặc ruộng kề ' +
+            '<div class="rtk-dispatch-empty">' + ico('shield', '#8d8590') +
+            '<span>Chưa có tướng nào đóng ở điểm sát bên.<br>Điều tướng tới một điểm kề ' +
             n.name + ' trước, rồi quay lại đây.</span>' +
             '<div class="rtk-dispatch-near">' + ADJ[n.id].map(function (id) {
               return '<span>' + nodeIco(NODE[id]) + NODE[id].name + '</span>';
@@ -16985,7 +17201,11 @@
             '<button class="rtk-dispatch-show" data-dispatch-highlight="1">' + ico('tap', '#2a1c02') +
             'Sáng các điểm sát bên</button></div></div>';
         }
-        return '<div class="rtk-dispatch">' + head + '<div class="rtk-gen-list">' +
+        return '<div class="rtk-dispatch">' + head +
+          (total > 1 ? '<button class="rtk-all-btn" data-dispatch-all="1">' + ico('swords', '#ffffff') +
+            'Điều tất cả · ' + total + ' tướng</button>' : '') +
+          '<div class="rtk-dispatch-hint">Chạm tướng sát bên để xuất quân ngay</div>' +
+          '<div class="rtk-gen-list">' +
           groups.map(function (g) {
             return '<div class="rtk-dispatch-group">' + nodeIco(g.node) + g.node.name +
               '<span>· ' + g.squads.length + ' tướng</span></div>' +
@@ -16993,128 +17213,123 @@
           }).join('') + '</div></div>';
       }
       function contextPanelHtml(n, s) {
-        var own = n.owner === 'shu', inc = nodeIncome(n);
-        var here = squadsAt(n.id, null);
-        var ownHere = here.filter(function (q) { return q.fac === 'shu'; });
-        var enemyHere = here.filter(function (q) { return q.fac !== 'shu'; });
+        var own = n.owner === 'shu';
+        var ownHere = squadsAt(n.id, null).filter(function (q) { return q.fac === 'shu'; });
         var mainLv = n.type === 'city' ? upLevel(n, 'city') : upLevel(n, 'yield');
-        var tabs = [{ id: 'city', label: n.type === 'city' ? 'Thành' : n.type === 'gold' ? 'Mỏ vàng' : 'Ruộng',
-                      icon: n.type === 'city' ? 'castle' : n.type, color: n.type === 'city' ? FAC[n.owner].light : null },
-                    { id: 'generals', label: 'Tướng', icon: 'troops', color: '#8fe8ae' }];
-        if (n.type === 'city') tabs.push({ id: 'shop', label: 'Mua lính', icon: 'swords', color: '#f2cd6a' });
-        tabs.push({ id: 'upgrades', label: 'Nâng cấp', icon: 'up', color: '#f2cd6a' });
-        var body = '';
-        var bodyFixed = false;
-        var dispatching = !own && dispatchNodeId === n.id;
-        if (dispatching) {
-          bodyFixed = true;
-          body = dispatchPickerHtml(n);
-        } else if (panelTab === 'generals' && own) {
-          if (!ownHere.length) {
-            body = '<div class="rtk-ctx-empty">' + ico('shield', '#8d8474') +
-                   '<span>Chưa có tướng đóng ở đây.<br>Điều một đội quân tới để giữ điểm này.</span></div>' +
-                   moveButtonHtml(n, s);
-          } else {
-            bodyFixed = true;
-            var q = ownHere.indexOf(s) >= 0 ? s : ownHere[0];
-            var qAmount = quickAmount(q);
-            body = '<div class="rtk-gen-menu"><div class="rtk-gen-list">' +
-              ownHere.map(function (g) { return generalRowHtml(g, g === q); }).join('') + '</div>' +
-              generalDetailHtml(q) +
-              '<div class="rtk-gen-actions">' +
-              '<button data-gen-action="move" data-gen-i="' + q.i + '" class="' + (moveArmed ? 'armed' : '') + '">' + ico('arrow', '#8fe8ae') +
-                (moveArmed ? 'Chạm đích' : 'Điều đi') + '<small>trên bản đồ</small></button>' +
-              '<button data-gen-action="train" data-gen-i="' + q.i + '"' + (q.level >= MAX_LEVEL || G.gold < trainCost(q) ? ' disabled' : '') + '>' +
-                ico('swords', '#f2cd6a') + 'Luyện tập<small>+150 XP · ' + ico('gold') + trainCost(q) + '</small></button>' +
-              '<button data-gen-action="heal" data-gen-i="' + q.i + '"' + (q.genHp >= genMax(q) || G.gold < HEAL_COST ? ' disabled' : '') + '>' +
-                ico('heart') + 'Chữa<small>+30% · ' + ico('gold') + HEAL_COST + '</small></button>' +
-              '<button data-gen-action="quick" data-gen-i="' + q.i + '"' + (qAmount < 5 || G.gold < quickCost(q) ? ' disabled' : '') + '>' +
-                ico('troops', '#57d982') + 'Bổ sung lính<small>' +
-                (n.type === 'city' ? '+' + qAmount + ' · ' + ico('gold') + quickCost(q) : 'tại thành nhà') + '</small></button>' +
-              '</div></div>';
-          }
-        } else if (panelTab === 'shop' && own && n.type === 'city') {
-          if (!ownHere.length) {
-            body = '<div class="rtk-ctx-empty">' + ico('troops', '#8d8474') +
-                   '<span>Chưa có tướng trong thành.<br>Điều một đội về đây trước khi mua lính.</span></div>' +
-                   moveButtonHtml(n, s);
-          } else {
-            var bq = ownHere.indexOf(s) >= 0 ? s : ownHere[0];
-            var cap = squadTroopCap(bq, n);
-            body = '<div class="rtk-ctx-shop-head"><span>Đội <b>' + squadName(bq) + '</b></span>' +
-              '<span>' + bq.troops + '/' + cap + ' lính</span><span class="sp"></span>' +
-              (barracksDiscount(n) ? '<span>Trại giảm ' + Math.round(barracksDiscount(n) * 100) + '%</span>' : '') +
-              '<span>' + cityTroops(n).length + ' loại · +5/chạm</span></div>' +
-              '<div class="rtk-ctx-shop" style="grid-template-columns:repeat(' + cityTroops(n).length + ',1fr)">' +
-              cityTroops(n).map(function (tid) { var u = unitById(tid);
-                var price = troopPrice(u.id, n);
-                return '<button class="rtk-buy" data-panel-buy="' + u.id + '"' +
-                  (G.gold < price || bq.troops + 5 > cap ? ' disabled' : '') +
-                  ' data-squad-i="' + bq.i + '" aria-label="Mua 5 ' + u.name + ', ' + price + ' vàng"><canvas></canvas>' +
-                  '<span class="nm">' + u.name + '</span><span class="pr">+5 · ' + ico('gold') + price + '</span>' +
-                  '<span class="own">đang có ' + (bq.comp[u.id] || 0) + '</span></button>';
-              }).join('') + '</div>';
-          }
-        } else if (panelTab === 'upgrades' && own) {
-          body = '<div class="rtk-up-list">' + upgradeKeys(n).map(function (key) {
-            var d = UPGRADE_DEFS[key], lv = upLevel(n, key), cost = upgradeCost(n, key);
-            var next = null;
-            if (lv < 5) {
-              next = {}; for (var k in ensureUpgrades(n)) next[k] = n.up[k];
-              next[key] = lv + 1;
-            }
-            var icon = key === 'yield' ? n.type : d.icon;
-            var name = key === 'yield' ? (n.type === 'gold' ? 'Mỏ vàng' : 'Ruộng lương') : d.name;
-            return '<div class="rtk-up-card">' + ico(icon, key === 'city' ? FAC[n.owner].light : d.color) +
-              '<div class="rtk-up-main"><div class="name">' + name + ' · Cấp ' + lv + pipsHtml(lv) + '</div>' +
-              '<div class="effect">' + upgradeEffect(n, key) +
-              (next ? ' → <b>' + upgradeEffect(n, key, next) + '</b>' : '') + '</div></div>' +
-              '<button class="rtk-up-btn" data-upgrade="' + key + '"' +
-              (cost == null || G.gold < cost ? ' disabled' : '') + '>' +
-              (cost == null ? 'TỐI ĐA' : 'Nâng cấp<span>' + ico('gold') + cost + '</span>') +
-              '</button></div>';
-          }).join('') + '</div>';
-        } else {
-          var gar = n.type === 'city' ? compTotal(n.gar || {}) : 0;
-          var garText = own || n.owner === 'none' ? gar : '~' + Math.round(gar / 10) * 10;
-          body = '<div class="rtk-stat-grid">' +
-            (n.type === 'city'
-              ? statBox('gold', null, '+' + inc.gold, 'vàng / 5 giây') +
-                statBox('food', null, '+' + inc.food, 'lương / 5 giây') +
-                statBox('shield', FAC[n.owner].light, own ? gar + '/' + garrisonMen(n) : garText, own ? 'quân đồn trú' : 'đồn trú ước tính') +
-                statBox('wall', '#c9b48e', defenseHp(n), 'HP tường thành')
-              : statBox(n.type, null, '+' + (n.type === 'gold' ? inc.gold : inc.food),
-                        (n.type === 'gold' ? 'vàng' : 'lương') + ' / 5 giây') +
-                statBox('up', '#f2cd6a', mainLv + '/5', 'cấp sản lượng') +
-                statBox('troops', FAC[n.owner].light, here.length, 'đội đang đóng') +
-                statBox('flag', FAC[n.owner].light, FAC[n.owner].name, 'phe đang giữ')) +
-            '</div>' + (n.type === 'city' ? cityPoolHtml(n) : '') +
-            (own ? moveButtonHtml(n, s) : dispatchButtonHtml(n)) +
-            (enemyHere.length ? '<p class="rtk-ctx-note">' + enemyHere.length +
-              ' đội địch đang đóng ở đây — tướng chỉ lộ diện khi vào trận.</p>' : '') +
-            /* Công trình chỉ nằm ở tab Nâng cấp; tab này giữ số tổng quan
-               và nút điều quân. Khung panel vẫn cố định để bản đồ không nhảy. */
-            '';
-        }
-        return '<div class="rtk-ctx"><div class="rtk-ctx-head">' +
+        var ownerLabel = n.owner === 'none' && n.type === 'city' ? 'Thành tự do' : FAC[n.owner].name;
+        var head = '<div class="rtk-ctx-head">' +
           '<span class="node-ic" style="border-color:' + FAC[n.owner].color + '">' + nodeIco(n) + '</span>' +
           '<div class="rtk-ctx-title"><b>' + n.name + (n.capital ? ' · Kinh đô' : '') + '</b>' +
-          '<span><span class="rtk-dot" style="background:' + FAC[n.owner].color + '"></span>' + FAC[n.owner].name +
-          starsHtml(mainLv) + 'Cấp ' + mainLv + '</span></div>' +
-          '<button class="rtk-ctx-x" data-ctx-x="1" aria-label="Đóng menu">✕</button></div>' +
-          /* Bảng điều quân thay hàng tab để danh sách tướng có chỗ, nút ‹ quay lại */
-          (dispatching ? '' :
+          '<span><span class="rtk-dot" style="background:' + FAC[n.owner].color + '"></span>' + ownerLabel +
+          (n.owner !== 'none' ? starsHtml(mainLv) + 'Cấp ' + mainLv : '') + '</span></div>' +
+          '<button class="rtk-ctx-x" data-ctx-x="1" aria-label="Đóng menu">✕</button></div>';
+        if (!own) {
+          return '<div class="rtk-ctx">' + head +
+            '<div class="rtk-ctx-body fixed">' + attackPanelBody(n) + '</div></div>';
+        }
+        var tabs = [{ id: 'city', label: n.type === 'city' ? 'Thành' : n.type === 'gold' ? 'Mỏ vàng' : 'Ruộng',
+                      icon: n.type === 'city' ? 'castle' : n.type, color: n.type === 'city' ? FAC[n.owner].light : null }];
+        if (ownHere.length) tabs.push({ id: 'army', label: 'Quân đội', icon: 'troops', color: '#8fe8ae' });
+        tabs.push({ id: 'upgrades', label: 'Nâng cấp', icon: 'up', color: '#f2cd6a' });
+        var body = '';
+        if (panelTab === 'army' && ownHere.length) {
+          body = armyTabHtml(n, ownHere, s);
+        } else if (panelTab === 'upgrades') {
+          body = upgradesTabHtml(n);
+        } else if (ownHere.length) {
+          var q = ownHere.indexOf(s) >= 0 ? s : ownHere[0];
+          body = nodeStatsPills(n) +
+            '<button class="rtk-ctx-move' + (moveArmed ? ' armed' : '') +
+            '" data-gen-action="move" data-gen-i="' + q.i + '">' +
+            ico('arrow', '#ffffff') +
+            (moveArmed ? 'Chạm đích trên bản đồ cho ' + squadName(q) : 'Điều ' + squadName(q) + ' đi') + '</button>' +
+            '<p class="rtk-pool-line">' + ownHere.length + ' tướng đang đóng · ' +
+            ownHere.reduce(function (a, g) { return a + g.troops; }, 0) +
+            ' lính — tab <b>Quân đội</b> để đổi tướng, luyện tập và mua lính.</p>' +
+            (n.type === 'city' ? troopPoolLine(n) : '');
+        } else {
+          var near = nearestOwnGeneral(n);
+          body = nodeStatsPills(n) +
+            (near ? '<button class="rtk-ctx-move" data-call-nearest="' + near.i + '">' +
+              ico('arrow', '#ffffff') + 'Gọi ' + squadName(near) + ' tới đây · gần nhất</button>' : '') +
+            '<p class="rtk-pool-line">Chưa có tướng đóng ở đây' +
+            (n.type === 'city' ? ' — thành chỉ có quân đồn trú giữ tường.' : '.') + '</p>' +
+            (n.type === 'city' ? troopPoolLine(n) : '');
+        }
+        return '<div class="rtk-ctx">' + head +
           '<div class="rtk-ctx-tabs" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' +
           tabs.map(function (t) {
-            return '<button data-ctx-tab="' + t.id + '" aria-pressed="' + (panelTab === t.id) + '"' +
-              (!own && t.id !== 'city' ? ' disabled' : '') + '>' + ico(t.icon, t.color) + t.label + '</button>';
-          }).join('') + '</div>') + '<div class="rtk-ctx-body' + (bodyFixed ? ' fixed' : '') + '">' + body + '</div></div>';
+            return '<button data-ctx-tab="' + t.id + '" aria-pressed="' + (panelTab === t.id) + '">' +
+              ico(t.icon, t.color) + t.label + '</button>';
+          }).join('') + '</div>' +
+          '<div class="rtk-ctx-body">' + body + '</div></div>';
+      }
+      function marchingPanelHtml(s) {
+        var dest = s.path.length ? NODE[s.path[s.path.length - 1]] : null;
+        var hp = clamp(Math.round(s.genHp / genMax(s) * 100), 0, 100);
+        return '<div class="rtk-ctx"><div class="rtk-ctx-head">' +
+          '<span class="rtk-selected-fig"><canvas data-march-cv="' + s.i + '"></canvas>' + levelBadge(s) + '</span>' +
+          '<div class="rtk-ctx-title"><b>' + squadName(s) + '</b>' +
+          '<span>Cấp ' + s.level + ' · ' + s.troops + ' lính · máu ' + hp + '%</span></div>' +
+          '<button class="rtk-ctx-x" data-march-close="1" aria-label="Đóng menu tướng">✕</button></div>' +
+          '<div class="rtk-ctx-body"><div class="rtk-march">' +
+          '<div class="rtk-march-dest">' + ico('arrow', '#f2cd6a') +
+          (dest ? nodeIco(dest) + '<span>Đang hành quân tới <b>' + dest.name + '</b></span>'
+                : '<span>Đang hành quân</span>') + '</div>' +
+          '<span class="rtk-hpbar' + (hp <= 35 ? ' low' : '') + '"><i style="width:' + hp + '%"></i></span>' +
+          generalProgressHtml(s, false) +
+          '<div class="rtk-march-btns">' +
+          '<button class="retarget' + (moveArmed ? ' armed' : '') + '" data-march-retarget="1">' +
+          ico('target', '#ffffff') + (moveArmed ? 'Chạm đích mới' : 'Đổi đích') + '</button>' +
+          '<button class="close" data-march-close="1">✕ Đóng</button>' +
+          '</div></div></div></div>';
+      }
+      function squadPlaceLabel(q) {
+        if (q.mode === 'move' && q.path.length) {
+          var d = NODE[q.path[q.path.length - 1]];
+          return ico('arrow', '#f2cd6a') + d.name;
+        }
+        var n = stationedAt(q) || atNode(q);
+        return n ? nodeIco(n) + n.name : 'Trên đường';
+      }
+      function idlePanelHtml(s) {
+        var incG = 0, incF = 0;
+        NODES.forEach(function (n) {
+          if (n.owner !== 'shu') return;
+          var inc = nodeIncome(n); incG += inc.gold; incF += inc.food;
+        });
+        var men = playerSquads().reduce(function (a, q) { return a + q.troops; }, 0);
+        var free = NODES.filter(function (n) { return n.type === 'city' && n.owner === 'none'; }).length;
+        return '<div class="rtk-home">' +
+          '<div class="rtk-pill-row">' +
+          pillHtml('gold', null, '+' + incG, 'vàng/5s') +
+          pillHtml('food', null, '+' + incF, 'lương') +
+          pillHtml('castle', '#57d982', citiesOf('shu').length + '/15', 'thành') +
+          pillHtml('troops', '#57d982', men, 'lính') + '</div>' +
+          '<div class="rtk-goal">' + ico('crown') +
+          '<span>Chiếm <b>Lạc Dương</b> &amp; <b>Kiến Nghiệp</b> là thắng · giữ Thành Đô</span></div>' +
+          '<div class="rtk-chips-head">Tướng của anh — chạm một tướng để điều quân</div>' +
+          '<div class="rtk-chips">' + playerSquads().map(function (q) {
+            return '<button class="rtk-chip-gen" data-chip-gen="' + q.i + '" aria-pressed="' + (q === s) +
+              '" aria-label="Chọn ' + squadName(q) + ', cấp ' + q.level + ', ' + q.troops + ' lính">' +
+              '<span class="fig"><canvas></canvas>' + levelBadge(q) + '</span>' +
+              '<span><b>' + squadName(q) + '</b><small>' + squadPlaceLabel(q) + '</small></span></button>';
+          }).join('') + '</div>' +
+          '<div class="rtk-fac-line">' +
+          ['shu', 'wei', 'wu'].map(function (f) {
+            return '<span class="rtk-dot" style="background:' + FAC[f].color + '"></span>' +
+              FAC[f].name + ' <b>' + citiesOf(f).length + '</b>';
+          }).join('<span class="sp"></span>') +
+          '<span class="sp"></span><span class="rtk-dot" style="background:' + FAC.none.color + '"></span>' +
+          'Tự do <b>' + free + '</b></div></div>';
       }
       function refreshInfo() {
         if (!G) return;
         var info = $('rtk-info'), tx = $('rtk-info-tx'), btn = $('rtk-info-btn');
         var s = playerSquads()[G.sel], html = '';
         btn.hidden = true; infoShopNode = null; infoShopSquad = null;
+        if (infoSquad && (!infoSquad.alive || infoSquad.mode !== 'move')) infoSquad = null;
+        if (panelTab === 'generals' || panelTab === 'shop') panelTab = 'army'; /* tab cũ gộp vào Quân đội */
         if (infoNode) {
           var n = infoNode;
           if (panelNodeId !== n.id) {
@@ -17124,57 +17339,34 @@
               G.sel = playerSquads().indexOf(ownHere[0]); moveArmed = false; s = ownHere[0];
             }
           }
-          if (n.owner !== 'shu' || (panelTab === 'shop' && n.type !== 'city')) panelTab = 'city';
-          if (n.owner === 'shu') dispatchNodeId = null;
+          if (n.owner !== 'shu') panelTab = 'city';
+          else if (panelTab === 'army' &&
+                   !squadsAt(n.id, null).some(function (q) { return q.fac === 'shu'; })) panelTab = 'city';
           html = contextPanelHtml(n, s);
           info.classList.add('open');
           tx.setAttribute('aria-label', 'Menu ' + n.name + ' — ' + FAC[n.owner].name);
+        } else if (infoSquad) {
+          html = marchingPanelHtml(infoSquad);
+          info.classList.add('open');
+          tx.setAttribute('aria-label', squadName(infoSquad) + ' đang hành quân');
         } else {
           info.classList.remove('open');
-          var incG = 0, incF = 0;
-          NODES.forEach(function (n) {
-            if (n.owner !== 'shu') return;
-            var inc = nodeIncome(n); incG += inc.gold; incF += inc.food;
-          });
-          var men = playerSquads().reduce(function (a, q) { return a + q.troops; }, 0);
-          html = '<div class="rtk-home">' +
-            (s
-              ? '<div class="rtk-home-name"><span class="rtk-selected-fig">' +
-                '<canvas data-selected-general="' + s.i + '"></canvas>' + levelBadge(s) + '</span>' +
-                '<div><b>' + squadName(s) + '</b><small>Cấp ' + s.level + ' · ' + Math.round(s.troops) +
-                ' lính · máu ' + Math.round(s.genHp / genMax(s) * 100) + '%</small></div>' +
-                '<span style="flex:1"></span><span class="rtk-stat">' + squadStatusIco(s) + '</span></div>' +
-                generalProgressHtml(s, false)
-              : '<div class="rtk-home-name">' + ico('tap', '#f2cd6a') +
-                '<div><b>Chạm một thành, mỏ hoặc ruộng</b><small>Chọn tướng đang đóng, mua lính, nâng cấp — hoặc chạm tướng đang đi trên đường.</small></div></div>') +
-            '<div class="rtk-stat-grid" style="margin-top:11px">' +
-              statBox('gold', null, '+' + incG, 'vàng / 5 giây') +
-              statBox('food', null, '+' + incF, 'lương / 5 giây') +
-              statBox('castle', '#57d982', citiesOf('shu').length + '/15', 'thành Thục') +
-              statBox('troops', '#57d982', men, 'tổng quân') +
-            '</div>' +
-            '<div class="rtk-goal">' + ico('crown') + '<span>Lấy <b>Lạc Dương</b> ' +
-              ico('castle', FAC[NODE.lacduong.owner].light) + ' và <b>Kiến Nghiệp</b> ' +
-              ico('castle', FAC[NODE.kiennghiep.owner].light) + ' là thắng · giữ Thành Đô</span></div>' +
-            '<div class="rtk-goal">' +
-              ['shu', 'wei', 'wu'].map(function (f) {
-                return '<span class="rtk-dot" style="background:' + FAC[f].color + '"></span>' +
-                  FAC[f].name + ' <b>' + citiesOf(f).length + '</b>';
-              }).join('<span style="flex:1"></span>') +
-              '<span style="flex:1"></span><span>thành</span></div>' +
-            '</div>';
-          tx.setAttribute('aria-label', s
-            ? 'Đội ' + squadName(s) + ', cấp ' + s.level + ', ' + Math.round(s.troops) + ' quân'
-            : 'Chạm thành hoặc tướng đang hành quân để mở menu');
+          html = idlePanelHtml(s);
+          tx.setAttribute('aria-label', 'Tổng quan và chọn nhanh tướng');
         }
         if (tx._h === html) return;
         mapDirty = true; /* chọn điểm/tướng đổi vòng sáng trên bản đồ */
         var oldBody = tx.querySelector('.rtk-ctx-body'), oldGens = tx.querySelector('.rtk-gen-list');
+        var oldChips = tx.querySelector('.rtk-chips'), oldCards = tx.querySelector('.rtk-gen-cards');
         var keepTop = oldBody ? oldBody.scrollTop : 0, keepLeft = oldGens ? oldGens.scrollTop : 0;
+        var keepChips = oldChips ? oldChips.scrollLeft : 0, keepCards = oldCards ? oldCards.scrollLeft : 0;
         tx._h = html; tx.innerHTML = html;
         var newBody = tx.querySelector('.rtk-ctx-body'), newGens = tx.querySelector('.rtk-gen-list');
+        var newChips = tx.querySelector('.rtk-chips'), newCards = tx.querySelector('.rtk-gen-cards');
         if (newBody) newBody.scrollTop = keepTop;
         if (newGens) newGens.scrollTop = keepLeft;
+        if (newChips) newChips.scrollLeft = keepChips;
+        if (newCards) newCards.scrollLeft = keepCards;
         tx.querySelectorAll('[data-ctx-tab]').forEach(function (b) {
           b.addEventListener('click', function () {
             ensureAudio(); panelTab = b.getAttribute('data-ctx-tab'); dispatchNodeId = null; tx._h = ''; refreshInfo();
@@ -17186,7 +17378,7 @@
         tx.querySelectorAll('[data-stationed]').forEach(function (b) {
           var q = G.squads[Number(b.getAttribute('data-stationed'))];
           if (!q) return;
-          drawPortrait(b.querySelector('canvas'), unitById(q.gen), 'shu', 46, 42);
+          drawPortrait(b.querySelector('canvas'), unitById(q.gen), 'shu', 44, 30);
           b.addEventListener('click', function () { ensureAudio(); selectOwnSquad(q, infoNode, false); });
         });
         tx.querySelectorAll('[data-gen-action]').forEach(function (b) {
@@ -17221,26 +17413,33 @@
             ensureAudio(); buyUpgrade(infoNode, b.getAttribute('data-upgrade'));
           });
         });
-        tx.querySelectorAll('[data-pool-troop]').forEach(function (cv) {
-          drawPortrait(cv, unitById(cv.getAttribute('data-pool-troop')),
-                       infoNode && FAC[infoNode.owner] && infoNode.owner !== 'none' ? infoNode.owner : 'shu', 42, 34, 1.85);
+        tx.querySelectorAll('[data-chip-gen]').forEach(function (b) {
+          var q = G.squads[Number(b.getAttribute('data-chip-gen'))];
+          if (!q) return;
+          drawPortrait(b.querySelector('canvas'), unitById(q.gen), 'shu', 42, 36);
+          b.addEventListener('click', function () { ensureAudio(); pickGeneral(q); });
         });
-        var selectedCv = tx.querySelector('[data-selected-general]');
-        if (selectedCv) {
-          var selected = G.squads[Number(selectedCv.getAttribute('data-selected-general'))];
-          if (selected) drawPortrait(selectedCv, unitById(selected.gen), 'shu', 54, 44);
+        var callBtn = tx.querySelector('[data-call-nearest]');
+        if (callBtn) callBtn.addEventListener('click', function () {
+          ensureAudio();
+          var q = G.squads[Number(callBtn.getAttribute('data-call-nearest'))];
+          if (q) { G.sel = playerSquads().indexOf(q); issueMove(q, infoNode); }
+        });
+        var marchCv = tx.querySelector('[data-march-cv]');
+        if (marchCv) {
+          var mq = G.squads[Number(marchCv.getAttribute('data-march-cv'))];
+          if (mq) drawPortrait(marchCv, unitById(mq.gen), 'shu', 54, 44);
         }
-        var moveBtn = tx.querySelector('[data-node-move]');
-        if (moveBtn) moveBtn.addEventListener('click', function () {
-          ensureAudio(); issueMove(playerSquads()[G.sel], infoNode);
+        var retargetBtn = tx.querySelector('[data-march-retarget]');
+        if (retargetBtn) retargetBtn.addEventListener('click', function () {
+          ensureAudio();
+          if (!infoSquad) return;
+          G.sel = playerSquads().indexOf(infoSquad); moveArmed = true;
+          drum(); tx._h = ''; refreshInfo();
+          toast(ico('target', '#f2cd6a') + 'Chạm đích mới trên bản đồ', 2200);
         });
-        var openDispatch = tx.querySelector('[data-dispatch-open]');
-        if (openDispatch) openDispatch.addEventListener('click', function () {
-          ensureAudio(); dispatchNodeId = infoNode ? infoNode.id : null; tx._h = ''; refreshInfo();
-        });
-        var backDispatch = tx.querySelector('[data-dispatch-back]');
-        if (backDispatch) backDispatch.addEventListener('click', function () {
-          ensureAudio(); dispatchNodeId = null; tx._h = ''; refreshInfo();
+        tx.querySelectorAll('[data-march-close]').forEach(function (b) {
+          b.addEventListener('click', function () { ensureAudio(); collapsePanel(); });
         });
         tx.querySelectorAll('[data-dispatch-gen]').forEach(function (b) {
           var q = G.squads[Number(b.getAttribute('data-dispatch-gen'))];
@@ -17387,6 +17586,7 @@
             else if (act === 'save') { saveGame(); toast(ico('check') + ico('save'), 1800); }
             else if (act === 'recruit-yes') { acceptOffer(); }
             else if (act === 'recruit-no') { declineOffer(); }
+            else if (act === 'viewer') { setMode(false); }
             else if (act === 'close') { refreshInfo(); tryShowOffer(); }
           });
         });
@@ -17399,13 +17599,18 @@
       }
       $('rtk-menu').addEventListener('click', function () {
         ensureAudio();
+        /* 4 nút chính lên trên cùng, luật chơi thu gọn ở dưới */
         showOverlay('<h3>TAM QUỐC · RTK</h3>' +
-          '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b>, giữ 5 thành Thục (Thành Đô, Hán Trung, Ba Quận, Tương Dương, Kinh Châu) với 3 đội Quan Vũ, Triệu Vân, Gia Cát Lượng cấp 5; Ngụy và Ngô mỗi phe 5 thành, giữa các thành là 6 mỏ vàng và 6 ruộng lương. Chiếm đất, thắng trận là có tỉ lệ tướng Thục còn lại xin gia nhập; Ngụy và Ngô cũng chiêu mộ tướng, bổ sung lính bằng vàng và có lính tự xin gia nhập. Lấy <b>Lạc Dương + Kiến Nghiệp</b> là thắng, mất Thành Đô là thua.</p>' +
-          '<p style="font-size:12.5px">Chạm thành/mỏ để chọn tướng đang đóng, hoặc chạm tướng đang đi trên đường. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Đánh nhau chỉ gặp đúng quân đang có mặt, vàng mua thêm lính tại thành nhà — mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng, chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách...; lương giới hạn quân số. Chạm thành/mỏ/ruộng để mở menu Thành · Tướng · Mua lính · Nâng cấp: xây tường, doanh trại, chợ, ruộng, luyện tướng và tăng sản lượng.</p>' +
           '<div class="rtk-stats"><span>' + citiesOf('shu').length + '/15 thành</span><span>' + G.battles + ' trận</span><span>' + fmtTime(G.time) + '</span></div>' +
-          (B ? '' : '<button class="rtk-big-btn" data-rtk="save">Lưu ván</button>' +
-                     (hasSave() ? '<button class="rtk-ghost-btn" data-rtk="continue">Chơi tiếp ván đã lưu</button>' : '') +
-                     '<button class="rtk-ghost-btn" data-rtk="new">Ván mới</button>') +
+          '<div class="rtk-menu-grid">' +
+          '<button data-rtk="save"' + (B ? ' disabled' : '') + '>Lưu ván</button>' +
+          '<button data-rtk="continue"' + (B || !hasSave() ? ' disabled' : '') + '>Chơi tiếp</button>' +
+          '<button data-rtk="new"' + (B ? ' disabled' : '') + '>Ván mới</button>' +
+          '<button data-rtk="viewer">Xem nhân vật</button></div>' +
+          '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
+          '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b> từ một mình <b>Thành Đô</b> với 3 đội Quan Vũ, Triệu Vân, Gia Cát Lượng cấp 5. Ngụy giữ Lạc Dương, Ngô giữ Kiến Nghiệp; 12 thành còn lại là <b>thành tự do màu xám</b> có đồn trú riêng — thành sát kinh đô yếu, thành trung tâm như Tương Dương, Giang Hạ, Kinh Châu mạnh hẳn. Giữa các thành là 6 mỏ vàng và 6 ruộng lương, cả ba phe đánh chiếm dần. Lấy <b>Lạc Dương + Kiến Nghiệp</b> là thắng, mất Thành Đô là thua.</p>' +
+          '<p>Chạm chip tướng ở menu dưới để chọn nhanh, chạm thành địch hay thành tự do là thấy thẳng tướng sát bên để xuất quân. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
+          '</div></details>' +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
       });
       $('rtk-pause').addEventListener('click', function () {
@@ -17478,12 +17683,12 @@
         }
         /* Tướng đóng quân không có hình để chạm; chỉ đội đang đi mới chọn trực tiếp. */
         var ps = playerSquads(), bestS = null, bd = 1e9;
-        ps.forEach(function (s) {
+        if (!moveArmed) ps.forEach(function (s) {
           if (stationedAt(s)) return;
           var d = pxDist(s.x, s.y - 3.5);
           if (d < bd) { bd = d; bestS = s; }
         });
-        if (bestS && bd < 36) { selectOwnSquad(bestS, null); return; }
+        if (bestS && bd < 36) { pickGeneral(bestS); return; }
         var bestN = null; bd = 1e9;
         NODES.forEach(function (n) {
           var d = pxDist(n.x, n.y);
@@ -17492,7 +17697,7 @@
         if (bestN && bd < 42) {
           var s = ps[G.sel];
           if (moveArmed && s && stationedAt(s) !== bestN && issueMove(s, bestN)) return;
-          infoNode = bestN;
+          infoNode = bestN; infoSquad = null;
           if (!s || stationedAt(s) !== bestN) moveArmed = false;
           refreshInfo();
           return;
@@ -17504,6 +17709,7 @@
         gameOn = game;
         $('rtk-game').hidden = !game;
         $('viewer-app').hidden = game;
+        $('mode-bar').hidden = game; /* đang chơi không tốn thanh trên; xem nhân vật mới hiện để quay lại */
         $('mode-game').setAttribute('aria-pressed', String(game));
         $('mode-viewer').setAttribute('aria-pressed', String(!game));
         if (!game) { ensureViewer(); frameHandler = null; last = performance.now(); resize(); }
@@ -17619,8 +17825,9 @@
         squadTroopCap: squadTroopCap, genThink: genThink,
         setInfoNode: function (n) { infoNode = n; refreshInfo(); },
         setPanelTab: function (t) { panelTab = t; $('rtk-info-tx')._h = ''; refreshInfo(); },
-        collapsePanel: collapsePanel, buyUpgrade: buyUpgrade, aiUpgrade: aiUpgrade,
-        nodeIncome: nodeIncome, defenseHp: defenseHp, garrisonMen: garrisonMen,
+        collapsePanel: collapsePanel, buyUpgrade: buyUpgrade, aiUpgrade: aiUpgrade, pickGeneral: pickGeneral,
+        nearestOwnGeneral: nearestOwnGeneral, get infoSquad() { return infoSquad; },
+        nodeIncome: nodeIncome, defenseHp: defenseHp, garrisonMen: garrisonMen, NEUTRAL_MEN: NEUTRAL_MEN, updateAI: updateAI,
         upgradeCost: upgradeCost, upLevel: upLevel, troopPrice: troopPrice,
         barracksCap: barracksCap, trainGeneral: trainGeneral, healGeneral: healGeneral,
         quickReinforce: quickReinforce, trainCost: trainCost, UPGRADE_DEFS: UPGRADE_DEFS,
