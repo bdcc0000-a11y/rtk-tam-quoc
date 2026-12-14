@@ -328,7 +328,7 @@
       .rtk-hint[hidden] { display: none; }
       .rtk-stage {
         position: relative; flex: 1; min-height: 176px; border-radius: 16px; overflow: hidden;
-        border: 1.5px solid #2c4258; background: #17556e; box-shadow: var(--shadow);
+        border: 1.5px solid #2c4258; background: #0e3a4f; box-shadow: var(--shadow);
       }
       #rtk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
       .rtk-toast {
@@ -14278,37 +14278,37 @@
       var MAP_W = 132, MAP_H = 88;
       var NODES = [
         /* Phía bắc — chỉ Lạc Dương của Ngụy, còn lại thành tự do */
-        { id: 'truongan', name: 'Trường An', type: 'city', x: 36, y: 16, owner: 'none' },
-        { id: 'lacduong', name: 'Lạc Dương', type: 'city', x: 57, y: 13, owner: 'wei', capital: 'wei' },
-        { id: 'nghiepthanh', name: 'Nghiệp Thành', type: 'city', x: 78, y: 8, owner: 'none' },
-        { id: 'huxuong', name: 'Hứa Xương', type: 'city', x: 72, y: 25, owner: 'none' },
-        { id: 'hopphi', name: 'Hợp Phì', type: 'city', x: 96, y: 30, owner: 'none' },
+        { id: 'truongan', name: 'Trường An', type: 'city', x: 33, y: 14, owner: 'none' },
+        { id: 'lacduong', name: 'Lạc Dương', type: 'city', x: 57, y: 12, owner: 'wei', capital: 'wei' },
+        { id: 'nghiepthanh', name: 'Nghiệp Thành', type: 'city', x: 80, y: 8.5, owner: 'none' },
+        { id: 'huxuong', name: 'Hứa Xương', type: 'city', x: 74, y: 25, owner: 'none' },
+        { id: 'hopphi', name: 'Hợp Phì', type: 'city', x: 98, y: 29, owner: 'none' },
         /* Phía tây + Kinh Châu — chỉ Thành Đô của Thục */
-        { id: 'hantrung', name: 'Hán Trung', type: 'city', x: 28, y: 32, owner: 'none' },
+        { id: 'hantrung', name: 'Hán Trung', type: 'city', x: 26, y: 33, owner: 'none' },
         { id: 'thanhdo', name: 'Thành Đô', type: 'city', x: 13, y: 52, owner: 'shu', capital: 'shu' },
-        { id: 'baquan', name: 'Ba Quận', type: 'city', x: 29, y: 64, owner: 'none' },
-        { id: 'tuongduong', name: 'Tương Dương', type: 'city', x: 55, y: 38, owner: 'none' },
-        { id: 'kinhchau', name: 'Kinh Châu', type: 'city', x: 53, y: 57, owner: 'none' },
+        { id: 'baquan', name: 'Ba Quận', type: 'city', x: 30, y: 66, owner: 'none' },
+        { id: 'tuongduong', name: 'Tương Dương', type: 'city', x: 56, y: 37, owner: 'none' },
+        { id: 'kinhchau', name: 'Kinh Châu', type: 'city', x: 52, y: 57, owner: 'none' },
         /* Đông nam dọc Trường Giang — chỉ Kiến Nghiệp của Ngô */
-        { id: 'giangha', name: 'Giang Hạ', type: 'city', x: 73, y: 50, owner: 'none' },
-        { id: 'truongsa', name: 'Trường Sa', type: 'city', x: 68, y: 76, owner: 'none' },
-        { id: 'saitang', name: 'Sài Tang', type: 'city', x: 90, y: 56, owner: 'none' },
-        { id: 'duchuong', name: 'Dự Chương', type: 'city', x: 92, y: 78, owner: 'none' },
-        { id: 'kiennghiep', name: 'Kiến Nghiệp', type: 'city', x: 116, y: 42, owner: 'wu', capital: 'wu' },
+        { id: 'giangha', name: 'Giang Hạ', type: 'city', x: 75, y: 51, owner: 'none' },
+        { id: 'truongsa', name: 'Trường Sa', type: 'city', x: 67, y: 78, owner: 'none' },
+        { id: 'saitang', name: 'Sài Tang', type: 'city', x: 91, y: 59, owner: 'none' },
+        { id: 'duchuong', name: 'Dự Chương', type: 'city', x: 93, y: 79, owner: 'none' },
+        { id: 'kiennghiep', name: 'Kiến Nghiệp', type: 'city', x: 114, y: 41, owner: 'wu', capital: 'wu' },
         /* 6 mỏ vàng */
-        { id: 'gTan', name: 'Mỏ vàng Tần Lĩnh', type: 'gold', x: 18, y: 22, owner: 'none' },
-        { id: 'gHaDong', name: 'Mỏ vàng Hà Đông', type: 'gold', x: 47, y: 7, owner: 'none' },
-        { id: 'gKinh', name: 'Mỏ vàng Kinh Sơn', type: 'gold', x: 42, y: 44, owner: 'none' },
-        { id: 'gHoai', name: 'Mỏ vàng Hoài Nam', type: 'gold', x: 108, y: 20, owner: 'none' },
-        { id: 'gBa', name: 'Mỏ vàng Ba Thục', type: 'gold', x: 16, y: 72, owner: 'none' },
-        { id: 'gGiang', name: 'Mỏ vàng Giang Đông', type: 'gold', x: 110, y: 68, owner: 'none' },
+        { id: 'gTan', name: 'Mỏ vàng Tần Lĩnh', type: 'gold', x: 14, y: 19, owner: 'none' },
+        { id: 'gHaDong', name: 'Mỏ vàng Hà Đông', type: 'gold', x: 45, y: 5.5, owner: 'none' },
+        { id: 'gKinh', name: 'Mỏ vàng Kinh Sơn', type: 'gold', x: 36, y: 48, owner: 'none' },
+        { id: 'gHoai', name: 'Mỏ vàng Hoài Nam', type: 'gold', x: 105, y: 21, owner: 'none' },
+        { id: 'gBa', name: 'Mỏ vàng Ba Thục', type: 'gold', x: 13, y: 73, owner: 'none' },
+        { id: 'gGiang', name: 'Mỏ vàng Giang Đông', type: 'gold', x: 112, y: 71, owner: 'none' },
         /* 6 ruộng lương */
-        { id: 'fTu', name: 'Ruộng Tứ Xuyên', type: 'food', x: 10, y: 40, owner: 'none' },
-        { id: 'fQuanTrung', name: 'Ruộng Quan Trung', type: 'food', x: 44, y: 25, owner: 'none' },
-        { id: 'fTrung', name: 'Ruộng Trung Nguyên', type: 'food', x: 85, y: 40, owner: 'none' },
-        { id: 'fVinhAn', name: 'Ruộng Vĩnh An', type: 'food', x: 41, y: 65, owner: 'none' },
-        { id: 'fKinh', name: 'Ruộng Vân Mộng', type: 'food', x: 63, y: 65, owner: 'none' },
-        { id: 'fNam', name: 'Ruộng Giang Nam', type: 'food', x: 104, y: 56, owner: 'none' }
+        { id: 'fTu', name: 'Ruộng Tứ Xuyên', type: 'food', x: 9, y: 39, owner: 'none' },
+        { id: 'fQuanTrung', name: 'Ruộng Quan Trung', type: 'food', x: 46, y: 27, owner: 'none' },
+        { id: 'fTrung', name: 'Ruộng Trung Nguyên', type: 'food', x: 84, y: 42, owner: 'none' },
+        { id: 'fVinhAn', name: 'Ruộng Vĩnh An', type: 'food', x: 42, y: 71, owner: 'none' },
+        { id: 'fKinh', name: 'Ruộng Vân Mộng', type: 'food', x: 68, y: 68, owner: 'none' },
+        { id: 'fNam', name: 'Ruộng Giang Nam', type: 'food', x: 106, y: 59, owner: 'none' }
       ];
       var EDGES = [
         /* Thục: Thành Đô — Hán Trung — Ba Quận, xuôi Trường Giang ra Kinh Châu */
@@ -14645,9 +14645,9 @@
          drawImage, DPR 1,0 trên máy cảm ứng, tối đa 24 hình trong trận,
          mô phỏng 30 Hz, bản đồ vẽ 20 fps, máy cảm ứng bắt đầu ở mức THẤP. */
       var PERF_LEVELS = [
-        { name: 'CAO',   dpr: IS_TOUCH ? 1 : 1.25, particles: 40, floats: 6, projs: 16, detail: 0.8,  sprite: 112, node: 14, mapBg: 7, troopFx: 4 },
-        { name: 'THẤP',  dpr: IS_TOUCH ? 1 : 1.1,  particles: 24, floats: 6, projs: 12, detail: 0.45, sprite: 64,  node: 10, mapBg: 5, troopFx: 2 },
-        { name: 'THẤP+', dpr: 0.85,                 particles: 12, floats: 5, projs: 10, detail: 0.3,  sprite: 52,  node: 8,  mapBg: 4, troopFx: 1 }
+        { name: 'CAO',   dpr: IS_TOUCH ? 1 : 1.25, particles: 40, floats: 6, projs: 16, detail: 0.8,  sprite: 112, node: 9,  mapBg: 6, troopFx: 4 },
+        { name: 'THẤP',  dpr: IS_TOUCH ? 1 : 1.1,  particles: 24, floats: 6, projs: 12, detail: 0.45, sprite: 64,  node: 7,  mapBg: 5, troopFx: 2 },
+        { name: 'THẤP+', dpr: 0.85,                 particles: 12, floats: 5, projs: 10, detail: 0.3,  sprite: 52,  node: 6,  mapBg: 4, troopFx: 1 }
       ];
       var PERF = { level: IS_TOUCH ? 1 : 0, fps: 60, workMs: 0, lowT: 0, goodT: 0,
                    frames: 0, sampleT: 0, sampleFrames: 0, lastParticles: 0, manual: false };
@@ -15985,7 +15985,9 @@
       var battleBgCache = { key: '', canvas: null };
       function sizeCanvas() {
         var r = cv.parentElement.getBoundingClientRect();
-        CV.dpr = Math.min(perfCfg().dpr, window.devicePixelRatio || 1);
+        /* Bản đồ vẽ 20 fps từ nền đệm sẵn nên được DPR cao cho nhãn và
+           biểu tượng nét; trận đấu giữ nguyên DPR của mức hiệu năng. */
+        CV.dpr = Math.min(B ? perfCfg().dpr : [1.75, 1.3, 1][PERF.level], window.devicePixelRatio || 1);
         CV.w = Math.max(260, r.width); CV.h = Math.max(240, r.height);
         var W = Math.round(CV.w * CV.dpr), H = Math.round(CV.h * CV.dpr);
         if (cv.width !== W || cv.height !== H) {
@@ -15995,22 +15997,59 @@
       }
       if (window.ResizeObserver) new ResizeObserver(sizeCanvas).observe(cv.parentElement);
       window.addEventListener('resize', sizeCanvas);
-      /* Toàn bộ bản đồ 132×88 nằm gọn trong khung phía trên panel ở mức
-         zoom 1: vị trí giãn riêng hai trục (chặn méo 1,5 lần) cho khung
-         cao cũng kín, biểu tượng/tướng vẽ một tỉ lệ s duy nhất nên tròn.
-         Camera chỉ đổi khi người chơi tự bấm +/− hoặc kéo. */
+      /* ===== Bản đồ giấy da + mực: đọc rõ trên điện thoại trước, đẹp sau =====
+         Toàn bộ 27 điểm nằm gọn trong khung cố định phía trên panel ở mức
+         zoom 1 (khung nhìn 129×90 đơn vị, tâm 64,5/45): vị trí giãn riêng
+         hai trục cho khung cao cũng kín, nhưng biểu tượng/nhãn/tướng vẽ một
+         tỉ lệ s duy nhất nên không méo. s chặn ở 4,2 để màn rộng biểu tượng
+         không phình đè nhãn. Địa hình tĩnh đệm một canvas rời theo tỉ lệ
+         giãn dọc k = sy/sx nên núi/rừng/sông không bị kéo dài; mỗi khung chỉ
+         dán nền + vẽ lớp động (lộ trình, vòng chọn, huy hiệu, tướng). */
       function mapT() {
-        var fitX = CV.w / (MAP_W + 6), fitY = CV.h / (MAP_H + 7), fit = Math.min(fitX, fitY);
-        var sx = Math.min(fitX, fit * 1.5) * G.cam.z;
-        var sy = Math.min(fitY, fit * 1.5) * G.cam.z;
-        G.cam.x = clamp(G.cam.x, MAP_W / 2 - 58 * (G.cam.z - 1), MAP_W / 2 + 58 * (G.cam.z - 1));
-        G.cam.y = clamp(G.cam.y, MAP_H / 2 - 38 * (G.cam.z - 1), MAP_H / 2 + 38 * (G.cam.z - 1));
-        return { s: fit * G.cam.z, sx: sx, sy: sy,
+        var fitX = CV.w / 129, fitY = CV.h / 90;
+        var sx0 = Math.min(fitX, fitY * 1.5);
+        var sy0 = Math.min(fitY, sx0 * 1.62);
+        var sx = sx0 * G.cam.z, sy = sy0 * G.cam.z;
+        G.cam.x = clamp(G.cam.x, 64.5 - 58 * (G.cam.z - 1), 64.5 + 58 * (G.cam.z - 1));
+        G.cam.y = clamp(G.cam.y, 45 - 38 * (G.cam.z - 1), 45 + 38 * (G.cam.z - 1));
+        return { s: Math.min(sx0, sy0, 4.2) * G.cam.z, sx: sx, sy: sy,
                  ox: CV.w / 2 - G.cam.x * sx, oy: CV.h / 2 - G.cam.y * sy };
       }
-      var LAND = [[6,30],[10,16],[22,8],[38,4],[56,2],[74,1],[90,3],[104,6],[116,10],[124,18],
-                  [120,28],[126,38],[122,50],[124,62],[116,74],[104,82],[88,86],[70,85],[54,87],
-                  [38,84],[24,82],[12,76],[5,64],[3,48]];
+      /* Bảng màu riêng của bản đồ: phe đậm rõ trên giấy da, thành tự do
+         nâu xám ấm vẫn ra dáng thành, không bạc màu. */
+      var MAP_FAC = {
+        shu:  { main: '#128a4c', light: '#2fa365', dark: '#0b3d23', tint: '18,138,76' },
+        wei:  { main: '#274fa8', light: '#4a72c4', dark: '#16294f', tint: '39,79,168' },
+        wu:   { main: '#c92a1c', light: '#e0523d', dark: '#5e130c', tint: '201,42,28' },
+        none: { main: '#86684a', light: '#b09468', dark: '#463825', tint: '134,104,74' }
+      };
+      var MAP_INK = '#3a2a18';
+      /* Nhãn tên thành nắn tay từng thành (đơn vị biểu tượng) để ở 375px
+         nhãn không đè mỏ/ruộng/thành bên cạnh; mặc định nằm ngay dưới thành. */
+      var LABEL_OFF = {
+        truongan: -2.2, lacduong: -0.8, nghiepthanh: 5, huxuong: 1, hopphi: 0.5,
+        hantrung: -0.5, thanhdo: 1, baquan: -2, tuongduong: -0.3, kinhchau: -1.5,
+        giangha: -2, truongsa: 0, saitang: -1, duchuong: 0, kiennghiep: -2
+      };
+      /* Bờ biển có bán đảo Sơn Đông, cửa sông và vịnh, không còn mảng tròn */
+      var LAND = [[3,32],[5,20],[10,12],[18,7],[30,4],[45,2.5],[60,1.5],[76,2],[90,3.5],[100,6],
+                  [107,9],[111,13],[107,16.5],[113,18],[121,15.5],[125,19],[120,23.5],[114,24.5],
+                  [118,30],[122.5,37],[119,44],[123,52],[119.5,60],[122,68],[115,76],[107,81],
+                  [95,84.5],[81,86.5],[67,87.5],[52,86],[38,84],[26,82],[16,78],[8,71],[4.5,60],
+                  [3,47],[4,39]];
+      /* Bờ biển cắt góc nhẹ: giữ bán đảo và vịnh, không vuốt thành hình trứng */
+      function coastPath(c, pts) {
+        var n = pts.length;
+        c.beginPath();
+        for (var i = 0; i < n; i++) {
+          var p = pts[i], q = pts[(i + 1) % n], r = pts[(i + n - 1) % n];
+          var a = [p[0] + (r[0] - p[0]) * 0.22, p[1] + (r[1] - p[1]) * 0.22];
+          var b = [p[0] + (q[0] - p[0]) * 0.22, p[1] + (q[1] - p[1]) * 0.22];
+          if (i === 0) c.moveTo(a[0], a[1]); else c.lineTo(a[0], a[1]);
+          c.quadraticCurveTo(p[0], p[1], b[0], b[1]);
+        }
+        c.closePath();
+      }
       function smoothPath(c, pts, close) {
         var n = pts.length;
         c.beginPath();
@@ -16027,75 +16066,216 @@
           c.lineTo(pts[n - 1][0], pts[n - 1][1]);
         }
       }
-      /* Bản đồ chỉ có biểu tượng + tướng: không một chữ nào trên canvas.
-         Thành = lâu đài màu phe, kinh đô thêm vương miện vàng, mỏ = thỏi
-         vàng, ruộng = bông lúa; đội quân = tướng rig thật + vòng phe. */
-      function mapBackground() {
-        var key = NODES.map(function (n) { return n.owner; }).join(',');
-        if (mapBgCache.canvas && mapBgCache.key === key) return mapBgCache.canvas;
-        var scale = perfCfg().mapBg, bg = document.createElement('canvas');
-        bg.width = (MAP_W + 10) * scale; bg.height = (MAP_H + 10) * scale;
-        var c = bg.getContext('2d');
-        c.setTransform(scale, 0, 0, scale, 5 * scale, 5 * scale);
-      /* lục địa */
-      c.save(); c.translate(0.7, 1.1);
-      smoothPath(c, LAND, true);
-      c.fillStyle = 'rgba(4,20,30,0.38)'; c.fill();
-      c.restore();
-      c.save();
-      smoothPath(c, LAND, true);
-      var lg = c.createLinearGradient(0, 0, 0, MAP_H);
-      lg.addColorStop(0, '#cdbb8c'); lg.addColorStop(0.3, '#b3b27c'); lg.addColorStop(0.62, '#8cab6e'); lg.addColorStop(1, '#6d9661');
-      c.fillStyle = lg; c.fill();
-      c.restore();
-      smoothPath(c, LAND, true);
-      c.strokeStyle = '#e8d9a8'; c.lineWidth = 0.55; c.stroke();
-      c.save();
-      smoothPath(c, LAND, true); c.clip();
-      /* lãnh thổ nhuộm rất nhẹ theo thành đang giữ */
-      NODES.forEach(function (n) {
-        if (n.owner === 'none' || n.type !== 'city') return;
-        var r = 17;
-        var g = c.createRadialGradient(n.x, n.y, 1, n.x, n.y, r);
-        g.addColorStop(0, 'rgba(' + FAC[n.owner].tint + ',0.30)');
-        g.addColorStop(0.7, 'rgba(' + FAC[n.owner].tint + ',0.15)');
-        g.addColorStop(1, 'rgba(' + FAC[n.owner].tint + ',0)');
-        c.fillStyle = g;
-        c.beginPath(); c.arc(n.x, n.y, r, 0, TAU); c.fill();
-      });
-      /* vài dãy núi mờ ở rìa, tránh xa các điểm chơi */
-      [[6,20],[8,70],[20,5],[34,79],[58,82],[100,83],[122,66]].forEach(function (r, ri) {
-        for (var k = 0; k < 3; k++) {
-          var mx = r[0] + hash(ri * 31 + k * 7) * 8, my = r[1] + hash(ri * 17 + k * 11) * 5;
-          var ms = 2.0 + hash(k * 3 + ri) * 1.6;
-          c.beginPath();
-          c.moveTo(mx - ms, my + ms * 0.8); c.lineTo(mx, my - ms); c.lineTo(mx + ms, my + ms * 0.8); c.closePath();
-          c.fillStyle = 'rgba(104,116,102,0.55)'; c.fill();
-          c.beginPath();
-          c.moveTo(mx - ms * 0.32, my - ms * 0.36); c.lineTo(mx, my - ms); c.lineTo(mx + ms * 0.32, my - ms * 0.36);
-          c.closePath(); c.fillStyle = 'rgba(245,250,255,0.75)'; c.fill();
-        }
-      });
-      /* sông mảnh, lặng */
-      function river(pts, width) {
-        c.lineCap = 'round'; c.lineJoin = 'round';
-        smoothPath(c, pts, false); c.strokeStyle = 'rgba(42,127,168,0.72)'; c.lineWidth = width; c.stroke();
-        smoothPath(c, pts, false); c.strokeStyle = 'rgba(170,224,246,0.55)'; c.lineWidth = width * 0.36; c.stroke();
+      function rr(c, x, y, w, h, r) {
+        c.beginPath();
+        if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
       }
-      /* Hoàng Hà phía bắc, Trường Giang phía nam */
-      river([[2,28],[16,18],[30,10],[44,5],[60,4],[74,7],[86,12],[100,14],[114,12],[128,16]], 1.0);
-      river([[2,62],[14,58],[26,66],[38,62],[50,59],[64,56],[78,52],[92,49],[106,44],[118,40],[130,36]], 1.35);
-      c.restore(); /* hết clip lục địa */
-      /* đường hành quân: một nét đứt mảnh, nhạt */
-      c.lineCap = 'round';
-      EDGES.forEach(function (e) {
-        var a = NODE[e[0]], b = NODE[e[1]];
-        c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y);
-        c.strokeStyle = 'rgba(246,234,198,0.62)'; c.lineWidth = 0.5;
-        c.setLineDash([1.4, 1.3]); c.stroke(); c.setLineDash([]);
-      });
-        mapBgCache.key = key; mapBgCache.canvas = bg;
-        return bg;
+      /* Địa hình tĩnh: giấy da, sắc vùng ba nước, sông, núi rừng mực, hào
+         lãnh thổ theo điểm đang giữ, đường hành quân nâu đậm. Vẽ lại chỉ khi
+         chủ đất hoặc tỉ lệ khung đổi. */
+      function mapBackground(T) {
+        var k = T.sy / T.sx;
+        var key = NODES.map(function (n) { return n.owner; }).join(',') + '|' + k.toFixed(2);
+        if (mapBgCache.canvas && mapBgCache.key === key) return mapBgCache.canvas;
+        var res = perfCfg().mapBg, x0 = -10, y0 = -10, W = 152, H = 108 * k;
+        var bg = document.createElement('canvas');
+        bg.width = Math.ceil(W * res); bg.height = Math.ceil(H * res);
+        var c = bg.getContext('2d');
+        c.setTransform(res, 0, 0, res, -x0 * res, -y0 * k * res);
+        function Y(y) { return y * k; }
+        function P(pts) { return pts.map(function (p) { return [p[0], p[1] * k]; }); }
+        var land = P(LAND);
+        /* biển xanh sâu + vệt sóng nướng luôn vào nền đệm: mỗi khung chỉ
+           dán một ảnh lớn duy nhất */
+        var sg = c.createLinearGradient(x0, Y(y0), x0 + W * 0.35, Y(y0 + 108));
+        sg.addColorStop(0, '#1a637c'); sg.addColorStop(0.5, '#124a63'); sg.addColorStop(1, '#0a2f47');
+        c.fillStyle = sg; c.fillRect(x0, Y(y0), W, H);
+        c.lineCap = 'round';
+        for (var wi = 0; wi < 190; wi++) {
+          var wx = x0 + hash(wi * 13.7) * W, wy = Y(y0 + hash(wi * 7.3 + 40) * 108);
+          var ws = 1.7 + hash(wi * 3.1) * 2.6;
+          c.beginPath();
+          c.arc(wx, wy, ws, Math.PI * 1.12, Math.PI * 1.62);
+          c.arc(wx + ws * 1.55, wy, ws * 0.82, Math.PI * 1.15, Math.PI * 1.6);
+          c.strokeStyle = 'rgba(176,224,232,' + (0.08 + hash(wi) * 0.12) + ')';
+          c.lineWidth = 0.38; c.stroke();
+        }
+        /* thềm biển nông + bóng đất */
+        c.lineJoin = 'round';
+        coastPath(c, land);
+        c.strokeStyle = 'rgba(116,196,200,0.42)'; c.lineWidth = 3.6; c.stroke();
+        coastPath(c, land);
+        c.strokeStyle = 'rgba(74,156,166,0.55)'; c.lineWidth = 1.7; c.stroke();
+        c.save(); c.translate(0.55, 0.85);
+        coastPath(c, land);
+        c.fillStyle = 'rgba(5,22,34,0.42)'; c.fill();
+        c.restore();
+        coastPath(c, land);
+        var lg = c.createLinearGradient(0, 0, 18, Y(MAP_H));
+        lg.addColorStop(0, '#f2e0b4'); lg.addColorStop(0.42, '#e8d29e');
+        lg.addColorStop(0.78, '#d8ba82'); lg.addColorStop(1, '#cdaa72');
+        c.fillStyle = lg; c.fill();
+        c.save();
+        coastPath(c, land); c.clip();
+        /* sắc vùng: Thục xanh núi phía tây, Ngụy đất hoàng thổ phía bắc,
+           Ngô xanh sông nước phía đông, trung nguyên ấm */
+        [[15, 47, 38, '42,122,82', 0.58], [66, 7, 48, '202,142,56', 0.55],
+         [106, 58, 40, '38,124,122', 0.50], [58, 42, 30, '220,182,108', 0.34],
+         [72, 83, 36, '70,128,78', 0.42], [8, 13, 25, '80,126,100', 0.42],
+         [98, 18, 26, '206,160,84', 0.36]].forEach(function (t) {
+          var g = c.createRadialGradient(t[0], Y(t[1]), 1, t[0], Y(t[1]), t[2]);
+          g.addColorStop(0, 'rgba(' + t[3] + ',' + t[4] + ')');
+          g.addColorStop(0.62, 'rgba(' + t[3] + ',' + t[4] * 0.55 + ')');
+          g.addColorStop(1, 'rgba(' + t[3] + ',0)');
+          c.fillStyle = g;
+          c.beginPath(); c.arc(t[0], Y(t[1]), t[2], 0, TAU); c.fill();
+        });
+        /* hào lãnh thổ: đất ai giữ nhuộm màu phe đó, nhìn một cái biết thế trận */
+        NODES.forEach(function (n) {
+          if (n.owner === 'none') return;
+          var r = n.type === 'city' ? 18.5 : 11.5;
+          var g = c.createRadialGradient(n.x, Y(n.y), 1, n.x, Y(n.y), r);
+          g.addColorStop(0, 'rgba(' + MAP_FAC[n.owner].tint + ',0.48)');
+          g.addColorStop(0.62, 'rgba(' + MAP_FAC[n.owner].tint + ',0.27)');
+          g.addColorStop(1, 'rgba(' + MAP_FAC[n.owner].tint + ',0)');
+          c.fillStyle = g;
+          c.beginPath(); c.arc(n.x, Y(n.y), r, 0, TAU); c.fill();
+        });
+        /* thớ giấy */
+        for (var i = 0; i < 650; i++) {
+          var gx = hash(i * 17.3) * 132, gy = hash(i * 9.1 + 7) * 90;
+          c.fillStyle = i % 3 ? 'rgba(122,92,52,0.10)' : 'rgba(255,244,206,0.13)';
+          c.fillRect(gx, Y(gy), 0.34 + hash(i) * 0.5, 0.22);
+        }
+        c.lineCap = 'round';
+        for (var fI = 0; fI < 110; fI++) {
+          var fx = hash(fI * 23.7 + 3) * 130, fy = hash(fI * 11.3 + 19) * 88;
+          c.beginPath(); c.moveTo(fx, Y(fy));
+          c.lineTo(fx + 1.2 + hash(fI) * 1.8, Y(fy) + (hash(fI * 5) - 0.5) * 0.8);
+          c.strokeStyle = 'rgba(130,100,58,0.09)'; c.lineWidth = 0.18; c.stroke();
+        }
+        /* dãy núi mực ở rìa và khe trống, không nằm sau biểu tượng nào */
+        function peak(x, y, s, tone) {
+          c.beginPath();
+          c.moveTo(x - s, y + s * 0.72); c.lineTo(x - s * 0.34, y - s * 0.28);
+          c.lineTo(x, y - s); c.lineTo(x + s * 0.4, y - s * 0.2); c.lineTo(x + s, y + s * 0.72);
+          c.closePath();
+          c.fillStyle = tone; c.fill();
+          c.strokeStyle = 'rgba(52,62,54,0.72)'; c.lineWidth = 0.22; c.lineJoin = 'round'; c.stroke();
+          c.beginPath(); /* mặt sáng + sống núi */
+          c.moveTo(x, y - s); c.lineTo(x + s * 0.4, y - s * 0.2); c.lineTo(x + s, y + s * 0.72);
+          c.lineTo(x + s * 0.12, y + s * 0.72); c.closePath();
+          c.fillStyle = 'rgba(238,230,204,0.42)'; c.fill();
+          c.beginPath();
+          c.moveTo(x - s * 0.3, y - s * 0.42); c.lineTo(x, y - s); c.lineTo(x + s * 0.32, y - s * 0.4);
+          c.lineTo(x + s * 0.08, y - s * 0.52); c.lineTo(x - s * 0.06, y - s * 0.38); c.closePath();
+          c.fillStyle = 'rgba(250,248,238,0.92)'; c.fill();
+        }
+        [[7,13,1],[13,7,0.8],[24,22,0.85],[5,63,0.9],[34,80,1],[47,82,0.85],[59,83,1],
+         [80,84,0.9],[101,81,0.85],[119,62,0.8],[99,9,0.75],[66,4,0.7],[20,84,0.8]].forEach(function (r, ri) {
+          for (var m = 0; m < 4; m++) {
+            var mx = r[0] + (m - 1.5) * 3.1 + hash(ri * 31 + m * 7) * 1.6;
+            var my = Y(r[1]) + (hash(ri * 17 + m * 11) - 0.4) * 2.2 + (m % 2) * 1.1;
+            peak(mx, my, (2.1 + hash(m * 3 + ri) * 1.3) * r[2], m % 2 ? '#66796a' : '#576c60');
+          }
+        });
+        /* cụm rừng */
+        function tree(x, y, s) {
+          c.strokeStyle = '#5a4630'; c.lineWidth = 0.3; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(x, y + s * 0.9); c.lineTo(x, y + s * 0.2); c.stroke();
+          [[0, -0.55, 0.95], [-0.62, 0.05, 0.72], [0.62, 0.05, 0.72]].forEach(function (q, qi) {
+            c.beginPath(); c.arc(x + q[0] * s, y + q[1] * s, q[2] * s, 0, TAU);
+            c.fillStyle = qi ? '#476f4c' : '#557c52'; c.fill();
+            c.strokeStyle = 'rgba(38,64,42,0.65)'; c.lineWidth = 0.18; c.stroke();
+          });
+          c.beginPath(); c.arc(x - s * 0.3, y - s * 0.85, s * 0.34, 0, TAU);
+          c.fillStyle = 'rgba(196,220,170,0.5)'; c.fill();
+        }
+        [[21,43],[46,76],[79,68],[100,72],[65,31],[90,15],[12,84],[117,34]].forEach(function (r, ri) {
+          for (var m = 0; m < 5; m++) {
+            tree(r[0] + (hash(ri * 41 + m * 13) - 0.5) * 7.5,
+                 Y(r[1]) + (hash(ri * 19 + m * 7) - 0.5) * 4.6, 1.05 + hash(m + ri) * 0.55);
+          }
+        });
+        /* cỏ đồng bằng phía bắc và trung nguyên */
+        c.lineCap = 'round';
+        for (var gi = 0; gi < 70; gi++) {
+          var px = 38 + hash(gi * 29.3) * 72, py = 4 + hash(gi * 13.9 + 5) * 34;
+          if (gi % 3 === 0) { px = 16 + hash(gi * 7) * 100; py = 62 + hash(gi * 17) * 22; }
+          c.strokeStyle = 'rgba(146,116,62,0.5)'; c.lineWidth = 0.2;
+          [-0.45, 0, 0.45].forEach(function (d) {
+            c.beginPath(); c.moveTo(px, Y(py));
+            c.quadraticCurveTo(px + d * 0.5, Y(py) - 0.8, px + d, Y(py) - 1.35); c.stroke();
+          });
+        }
+        /* hồ Động Đình, Bà Dương, Thái Hồ */
+        [[64, 59, 4.6, 2.7, -0.3], [98, 49, 4.1, 2.5, 0.35], [112, 52, 2.7, 1.8, -0.2]].forEach(function (L) {
+          c.save(); c.translate(L[0], Y(L[1])); c.rotate(L[4]);
+          c.beginPath(); c.ellipse(0, 0, L[2] + 0.55, L[3] + 0.55, 0, 0, TAU);
+          c.fillStyle = 'rgba(246,232,190,0.85)'; c.fill();
+          c.beginPath(); c.ellipse(0, 0, L[2], L[3], 0, 0, TAU);
+          c.fillStyle = '#2e7d9c'; c.fill();
+          c.strokeStyle = 'rgba(24,74,96,0.8)'; c.lineWidth = 0.3; c.stroke();
+          c.beginPath(); c.ellipse(-L[2] * 0.25, -L[3] * 0.3, L[2] * 0.52, L[3] * 0.34, 0, 0, TAU);
+          c.fillStyle = 'rgba(168,220,236,0.55)'; c.fill();
+          c.restore();
+        });
+        /* sông là dải rộng có bờ sáng: Hoàng Hà vàng cát, Trường Giang xanh */
+        function river(pts, width, deep, mid, hi) {
+          var q = P(pts);
+          c.lineCap = 'round'; c.lineJoin = 'round';
+          smoothPath(c, q, false); c.strokeStyle = 'rgba(248,236,196,0.9)'; c.lineWidth = width + 1.15; c.stroke();
+          smoothPath(c, q, false); c.strokeStyle = deep; c.lineWidth = width; c.stroke();
+          smoothPath(c, q, false); c.strokeStyle = mid; c.lineWidth = width * 0.66; c.stroke();
+          smoothPath(c, q, false); c.strokeStyle = hi; c.lineWidth = width * 0.24; c.stroke();
+        }
+        river([[1,28],[12,19],[24,11],[38,7],[52,6],[66,8],[78,13.5],[90,16.5],[102,14],[114,16],[128,19]],
+              2.5, '#8a5f18', '#bd8430', 'rgba(248,220,160,0.9)');
+        river([[27,34],[36,40],[45,44],[52,50],[55,56]], 1.25, '#256a86', '#3d8cab', 'rgba(178,226,240,0.8)'); /* Hán Thủy */
+        river([[1,61],[11,57],[22,60],[33,63],[44,60],[53,59],[63,55],[74,53],[83,55],[91,56],[100,51],[108,45],[116,42],[129,37]],
+              3.1, '#1a5a78', '#2e83a6', 'rgba(178,226,240,0.85)');
+        c.restore(); /* hết clip lục địa */
+        coastPath(c, land);
+        c.strokeStyle = 'rgba(74,56,38,0.9)'; c.lineWidth = 0.62; c.lineJoin = 'round'; c.stroke();
+        /* đảo Đài Loan + hoa gió trên biển đông nam */
+        c.save(); c.translate(126.5, Y(63)); c.rotate(0.5);
+        c.beginPath(); c.ellipse(0, 0, 1.7, 3.4, 0, 0, TAU);
+        c.fillStyle = '#dcc28e'; c.fill();
+        c.strokeStyle = 'rgba(74,56,38,0.9)'; c.lineWidth = 0.45; c.stroke();
+        c.restore();
+        c.save(); c.translate(119, Y(83));
+        c.strokeStyle = 'rgba(242,220,170,0.75)'; c.fillStyle = 'rgba(242,220,170,0.8)';
+        c.beginPath(); c.arc(0, 0, 4.6, 0, TAU); c.lineWidth = 0.35; c.stroke();
+        c.beginPath(); c.arc(0, 0, 3.4, 0, TAU); c.lineWidth = 0.22; c.stroke();
+        for (var ci = 0; ci < 8; ci++) {
+          var ca = ci * Math.PI / 4, cl = ci % 2 ? 3.1 : 4.4;
+          c.beginPath();
+          c.moveTo(Math.cos(ca + 0.16) * 0.7, Math.sin(ca + 0.16) * 0.7);
+          c.lineTo(Math.cos(ca) * cl, Math.sin(ca) * cl);
+          c.lineTo(Math.cos(ca - 0.16) * 0.7, Math.sin(ca - 0.16) * 0.7);
+          c.closePath(); c.fill();
+        }
+        c.beginPath(); c.arc(0, 0, 0.75, 0, TAU); c.fill();
+        c.restore();
+        var vg = c.createRadialGradient(64.5, Y(45), 52, 64.5, Y(45), 102);
+        vg.addColorStop(0, 'rgba(52,36,14,0)'); vg.addColorStop(1, 'rgba(30,22,10,0.26)');
+        c.fillStyle = vg; c.fillRect(x0, Y(y0), W, H);
+        /* đường hành quân nâu đậm trên nền kem, thấy rõ mà không rối */
+        c.lineCap = 'round';
+        EDGES.forEach(function (e) {
+          var a = NODE[e[0]], b = NODE[e[1]];
+          c.beginPath(); c.moveTo(a.x, Y(a.y)); c.lineTo(b.x, Y(b.y));
+          c.strokeStyle = 'rgba(252,240,204,0.62)'; c.lineWidth = 1.25; c.stroke();
+        });
+        EDGES.forEach(function (e) {
+          var a = NODE[e[0]], b = NODE[e[1]];
+          c.beginPath(); c.moveTo(a.x, Y(a.y)); c.lineTo(b.x, Y(b.y));
+          c.strokeStyle = 'rgba(104,72,40,0.92)'; c.lineWidth = 0.68;
+          c.setLineDash([1.75, 1.15]); c.stroke(); c.setLineDash([]);
+        });
+        var out = { cv: bg, x0: x0, y0: y0 * k, w: W, h: H };
+        mapBgCache.key = key; mapBgCache.canvas = out;
+        return out;
       }
       /* Sáng vòng các điểm kề 1 ô khi chưa có tướng nào sát bên để điều tới */
       var highlightAdj = null; /* { id, until } */
@@ -16111,65 +16291,77 @@
         ADJ[t.id].forEach(function (id) {
           var n = NODE[id];
           if (!rings) {
-            c.beginPath(); c.moveTo(t.x * T.sx, t.y * T.sy); c.lineTo(n.x * T.sx, n.y * T.sy);
-            c.strokeStyle = 'rgba(242,184,33,' + (0.45 + pulse * 0.4) + ')';
-            c.lineWidth = 1.1 * T.s; c.lineCap = 'round';
-            c.setLineDash([2.2 * T.s, 1.4 * T.s]); c.stroke(); c.setLineDash([]);
+            [[ 'rgba(58,42,18,0.85)', 1.7 ], [ 'rgba(255,198,40,' + (0.75 + pulse * 0.25) + ')', 1.05 ]].forEach(function (q) {
+              c.beginPath(); c.moveTo(t.x * T.sx, t.y * T.sy); c.lineTo(n.x * T.sx, n.y * T.sy);
+              c.strokeStyle = q[0]; c.lineWidth = q[1] * T.s; c.lineCap = 'round';
+              c.setLineDash([2.4 * T.s, 1.5 * T.s]); c.stroke(); c.setLineDash([]);
+            });
             return;
           }
           c.save(); c.translate(n.x * T.sx, n.y * T.sy); c.scale(T.s, T.s);
-          [0, 1].forEach(function (i) {
-            c.beginPath();
-            c.arc(0, 0, nodeR(n) + 1.6 + i * 1.9 + pulse * (i ? 1.6 : 0.7), 0, TAU);
-            c.strokeStyle = i ? 'rgba(255,233,168,' + (0.35 + pulse * 0.45) + ')' : '#f2b821';
-            c.lineWidth = i ? 0.7 : 1.05; c.stroke();
-          });
+          c.beginPath(); c.arc(0, 0, nodeR(n) + 2.2 + pulse * 1.1, 0, TAU);
+          c.strokeStyle = 'rgba(58,42,18,0.9)'; c.lineWidth = 1.6; c.stroke();
+          c.beginPath(); c.arc(0, 0, nodeR(n) + 2.2 + pulse * 1.1, 0, TAU);
+          c.strokeStyle = '#ffc628'; c.lineWidth = 1.0; c.stroke();
+          c.beginPath(); c.arc(0, 0, nodeR(n) + 4.6 + pulse * 2.0, 0, TAU);
+          c.strokeStyle = 'rgba(255,214,90,' + (0.65 - pulse * 0.35) + ')'; c.lineWidth = 0.7; c.stroke();
           c.restore();
         });
       }
-      function drawMap(c) {
-        var w = CV.w, h = CV.h, T = mapT();
-        var seaKey = String(Math.round(h));
-        if (mapBgCache.seaKey !== seaKey) {
-          var sea = c.createLinearGradient(0, 0, 0, h);
-          sea.addColorStop(0, '#1d6d8d'); sea.addColorStop(0.55, '#185870'); sea.addColorStop(1, '#13435b');
-          mapBgCache.sea = sea; mapBgCache.seaKey = seaKey;
+      /* Lộ trình đội đang chọn: dải xanh Thục viền kem, mũi tên vàng chạy về đích */
+      function drawRoute(c, T, sel) {
+        var pts = [[sel.x, sel.y]].concat(sel.path.map(function (id) { return [NODE[id].x, NODE[id].y]; }))
+          .map(function (q) { return [q[0] * T.sx, q[1] * T.sy]; });
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        [[ 'rgba(252,240,204,0.95)', 2.1 ], [ '#14663c', 1.35 ], [ '#1f9d5c', 0.8 ]].forEach(function (q) {
+          c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+          pts.slice(1).forEach(function (p) { c.lineTo(p[0], p[1]); });
+          c.strokeStyle = q[0]; c.lineWidth = q[1] * T.s; c.stroke();
+        });
+        var segs = [], total = 0;
+        for (var i = 1; i < pts.length; i++) {
+          var dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1];
+          var len = Math.sqrt(dx * dx + dy * dy);
+          if (len > 0.5) { segs.push({ a: pts[i - 1], dx: dx / len, dy: dy / len, len: len, at: total }); total += len; }
         }
-        c.fillStyle = mapBgCache.sea; c.fillRect(0, 0, w, h);
-        c.save();
-        c.translate(T.ox, T.oy);
-        /* nền lục địa + đường giãn theo hai trục; điểm/tướng đặt theo hai trục
-           nhưng vẽ tròn bằng T.s ở drawNode/drawSquadMarker */
-        c.save(); c.scale(T.sx, T.sy);
-        c.drawImage(mapBackground(), -5, -5, MAP_W + 10, MAP_H + 10);
-        c.restore();
-        /* lộ trình đội đang chọn + mũi tên ở đích */
-        var sel = playerSquads()[G.sel];
-        if (sel && sel.mode === 'move' && sel.path.length) {
-          var pts = [[sel.x, sel.y]].concat(sel.path.map(function (id) { return [NODE[id].x, NODE[id].y]; }))
-            .map(function (q) { return [q[0] * T.sx, q[1] * T.sy]; });
-          c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
-          pts.slice(1).forEach(function (q) { c.lineTo(q[0], q[1]); });
-          c.strokeStyle = 'rgba(90,60,8,0.65)'; c.lineWidth = 1.5 * T.s; c.stroke();
-          c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
-          pts.slice(1).forEach(function (q) { c.lineTo(q[0], q[1]); });
-          c.strokeStyle = '#f2b821'; c.lineWidth = 0.95 * T.s;
-          c.setLineDash([2.2 * T.s, 1.5 * T.s]); c.lineDashOffset = -G.time * 7 * T.s; c.stroke(); c.setLineDash([]);
-          var d = pts[pts.length - 1], pv = pts[pts.length - 2];
-          var ang = Math.atan2(d[1] - pv[1], d[0] - pv[0]);
-          var ax = d[0] - Math.cos(ang) * 6.4 * T.s, ay = d[1] - Math.sin(ang) * 6.4 * T.s;
-          c.save(); c.translate(ax, ay); c.rotate(ang); c.scale(T.s, T.s);
-          c.beginPath(); c.moveTo(2.6, 0); c.lineTo(-1.6, -1.9); c.lineTo(-0.6, 0); c.lineTo(-1.6, 1.9); c.closePath();
-          c.fillStyle = '#f2b821'; c.strokeStyle = 'rgba(90,60,8,0.9)'; c.lineWidth = 0.3; c.fill(); c.stroke();
+        var gap = 8.5 * T.s, off = (G.time * 15 * T.s) % gap;
+        for (var d = off; d < total - 3 * T.s; d += gap) {
+          var sg = null;
+          segs.forEach(function (q) { if (d >= q.at && d <= q.at + q.len) sg = q; });
+          if (!sg) continue;
+          var t = d - sg.at;
+          c.save();
+          c.translate(sg.a[0] + sg.dx * t, sg.a[1] + sg.dy * t);
+          c.rotate(Math.atan2(sg.dy, sg.dx)); c.scale(T.s, T.s);
+          c.beginPath();
+          c.moveTo(1.9, 0); c.lineTo(-1.1, -1.55); c.lineTo(-0.25, 0); c.lineTo(-1.1, 1.55); c.closePath();
+          c.fillStyle = '#ffd23e'; c.strokeStyle = 'rgba(58,42,18,0.95)'; c.lineWidth = 0.34;
+          c.lineJoin = 'round'; c.fill(); c.stroke();
           c.restore();
         }
+      }
+      function drawMap(c) {
+        var w = CV.w, h = CV.h, T = mapT();
+        c.fillStyle = '#0e3a4f'; c.fillRect(0, 0, w, h);
+        c.save();
+        c.translate(T.ox, T.oy);
+        /* nền địa hình đệm sẵn đã gồm tỉ lệ giãn dọc; dán một tỉ lệ sx duy nhất */
+        var bg = mapBackground(T);
+        c.save(); c.scale(T.sx, T.sx);
+        c.drawImage(bg.cv, bg.x0, bg.y0, bg.w, bg.h);
+        c.restore();
+        var sel = playerSquads()[G.sel];
+        if (sel && sel.mode === 'move' && sel.path.length) drawRoute(c, T, sel);
         drawAdjHighlight(c, T, false);
         var stationedByNode = {};
         G.squads.forEach(function (s) {
           if (!stationedAt(s)) return;
           (stationedByNode[s.node] = stationedByNode[s.node] || []).push(s);
         });
-        NODES.forEach(function (n) { drawNode(c, n, stationedByNode[n.id] || [], T); });
+        /* mỏ/ruộng trước, thành sau, nhãn tên trên cùng của lớp điểm */
+        NODES.forEach(function (n) { if (n.type !== 'city') drawNode(c, n, stationedByNode[n.id] || [], T); });
+        NODES.forEach(function (n) { if (n.type === 'city') drawNode(c, n, stationedByNode[n.id] || [], T); });
+        NODES.forEach(function (n) { if (n.type === 'city') drawCityLabel(c, n, T); });
         drawAdjHighlight(c, T, true);
         /* Chỉ đội đang trên đường mới có hình tướng; đội đóng quân nằm trong điểm. */
         var order = G.squads.filter(function (s) { return s.alive && !stationedAt(s); })
@@ -16177,168 +16369,306 @@
         var seen = {};
         order.forEach(function (s) {
           var key = Math.round(s.x) + ',' + Math.round(s.y);
-          var k = seen[key] || 0; seen[key] = k + 1;
-          drawSquadMarker(c, s, k * 6.5 - (k ? 3.25 : 0), k * 1.8, T);
+          var kk = seen[key] || 0; seen[key] = kk + 1;
+          drawSquadMarker(c, s, kk * 6.5 - (kk ? 3.25 : 0), kk * 1.8, T);
         });
         /* Vòng sáng lên cấp hiện cả khi tướng đang ẩn trong thành/mỏ. */
         G.squads.forEach(function (s) {
           if (!s.alive || !(s.levelFlashT > 0)) return;
           var q = clamp(s.levelFlashT / 1.6, 0, 1), grow = 1 - q;
           c.save(); c.translate(s.x * T.sx, (s.y - 2.5) * T.sy); c.scale(T.s, T.s); c.globalAlpha = q;
-          c.globalCompositeOperation = 'lighter';
           [0, 1].forEach(function (i) {
             c.beginPath();
-            c.ellipse(0, 3.2, 5.5 + grow * 7 + i * 2.4, 2 + grow * 2.4 + i * 0.8, 0, 0, TAU);
-            c.strokeStyle = i ? 'rgba(255,233,168,0.85)' : 'rgba(242,184,33,0.95)';
-            c.lineWidth = 0.9 - i * 0.25; c.stroke();
+            c.ellipse(0, 3.2, 6.5 + grow * 7 + i * 2.4, 2.4 + grow * 2.4 + i * 0.8, 0, 0, TAU);
+            c.strokeStyle = i ? 'rgba(255,233,168,0.9)' : '#e8a80c';
+            c.lineWidth = 1.0 - i * 0.25; c.stroke();
           });
           for (var i = 0; i < 8; i++) {
             var a = i / 8 * TAU + grow * 1.2;
-            var r = 5 + grow * 6;
+            var r = 6 + grow * 6;
             c.beginPath();
-            c.arc(Math.cos(a) * r, -3 + Math.sin(a) * r * 0.72 - grow * 3, 0.62, 0, TAU);
-            c.fillStyle = '#ffe9a8'; c.fill();
+            c.arc(Math.cos(a) * r, -3 + Math.sin(a) * r * 0.72 - grow * 3, 0.72, 0, TAU);
+            c.fillStyle = '#ffd23e'; c.fill();
+            c.strokeStyle = 'rgba(90,60,8,0.8)'; c.lineWidth = 0.2; c.stroke();
           }
           c.restore();
         });
         c.restore();
       }
+      /* Cỡ trên điện thoại 375px: thành 34,7px, kinh đô 38,6px, mỏ/ruộng 24,6px */
       function nodeR(n) {
-        return n.type === 'city' ? (n.capital ? 5.6 : 5.0) + (upLevel(n, 'city') - 1) * 0.22
-                                  : 3.6 + (upLevel(n, 'yield') - 1) * 0.12;
+        return n.type === 'city' ? (n.capital ? 6.9 : 6.2) + (upLevel(n, 'city') - 1) * 0.18
+                                  : 4.4 + (upLevel(n, 'yield') - 1) * 0.1;
       }
-      function drawNodeArt(c, n, R, f) {
-        c.beginPath(); c.ellipse(0, R * 0.86, R * 0.92, R * 0.26, 0, 0, TAU);
-        c.fillStyle = 'rgba(20,30,18,0.30)'; c.fill();
-        /* đĩa nền + vòng màu phe */
-        c.beginPath(); c.arc(0, 0, R, 0, TAU);
-        c.fillStyle = n.owner === 'none' ? '#e9e2d2' : '#f6efdb'; c.fill();
-        c.lineWidth = n.capital ? 1.05 : 0.85;
-        c.strokeStyle = n.owner === 'none' ? '#7d8590' : f.color; c.stroke();
-        c.beginPath(); c.arc(0, 0, R - 0.85, 0, TAU);
-        c.fillStyle = 'rgba(' + f.tint + ',' + (n.owner === 'none' ? '0.10' : '0.16') + ')'; c.fill();
+      function roofArt(c, x, y, w, h, f, gold) {
+        /* mái ngói cong hai đầu đao, mặt dưới tối, sống mái rõ */
+        c.beginPath();
+        c.moveTo(x - w / 2, y);
+        c.quadraticCurveTo(x - w * 0.30, y - h * 0.42, x - w * 0.16, y - h);
+        c.lineTo(x + w * 0.16, y - h);
+        c.quadraticCurveTo(x + w * 0.30, y - h * 0.42, x + w / 2, y);
+        c.quadraticCurveTo(x + w * 0.26, y + h * 0.16, x, y + h * 0.10);
+        c.quadraticCurveTo(x - w * 0.26, y + h * 0.16, x - w / 2, y);
+        c.closePath();
+        c.fillStyle = f.main; c.fill();
+        c.strokeStyle = MAP_INK; c.lineWidth = 0.5; c.lineJoin = 'round'; c.stroke();
+        c.beginPath(); /* vệt sáng trên mái */
+        c.moveTo(x - w * 0.36, y - h * 0.16);
+        c.quadraticCurveTo(x - w * 0.22, y - h * 0.52, x - w * 0.10, y - h * 0.88);
+        c.lineTo(x + w * 0.02, y - h * 0.88);
+        c.quadraticCurveTo(x - w * 0.06, y - h * 0.4, x - w * 0.12, y - h * 0.08);
+        c.closePath();
+        c.fillStyle = 'rgba(255,255,255,0.30)'; c.fill();
+        c.strokeStyle = 'rgba(30,20,10,0.45)'; c.lineWidth = 0.2;
+        [-0.28, -0.1, 0.1, 0.28].forEach(function (d) {
+          c.beginPath(); c.moveTo(x + w * d * 0.55, y - h * 0.92);
+          c.quadraticCurveTo(x + w * d, y - h * 0.45, x + w * d * 1.22, y + h * 0.02); c.stroke();
+        });
+        rr(c, x - w * 0.20, y - h - 0.55, w * 0.40, 0.72, 0.34);
+        c.fillStyle = gold ? '#f2b821' : f.dark; c.fill();
+        c.strokeStyle = MAP_INK; c.lineWidth = 0.32; c.stroke();
+      }
+      function drawNodeArt(c, n, R) {
+        var f = MAP_FAC[n.owner];
         if (n.type === 'city') {
-          /* lâu đài màu phe */
-          var u = R / 5;
+          var u = R / 6.2;
           c.scale(u, u);
-          c.fillStyle = f.color;
+          /* bóng + đế đất viền màu phe */
+          c.beginPath(); c.ellipse(0.4, 5.9, 7.1, 1.95, 0, 0, TAU);
+          c.fillStyle = 'rgba(62,44,20,0.40)'; c.fill();
+          c.beginPath(); c.ellipse(0, 5.1, 6.9, 2.05, 0, 0, TAU);
+          c.fillStyle = '#e9d5a6'; c.fill();
+          c.strokeStyle = MAP_INK; c.lineWidth = 1.5; c.stroke();
+          c.beginPath(); c.ellipse(0, 5.1, 6.9, 2.05, 0, 0, TAU);
+          c.strokeStyle = f.main; c.lineWidth = 0.95; c.stroke();
+          /* hai tháp góc sau tường */
+          [-4.9, 4.9].forEach(function (tx) {
+            c.beginPath(); c.rect(tx - 1.55, -2.4, 3.1, 7.2);
+            c.fillStyle = '#e4cfa2'; c.fill();
+            c.strokeStyle = MAP_INK; c.lineWidth = 0.5; c.stroke();
+            c.fillStyle = f.dark;
+            rr(c, tx - 0.55, -1.5, 1.1, 1.7, 0.5); c.fill();
+            roofArt(c, tx, -2.3, 4.6, 1.9, f, false);
+          });
+          /* tường thành đá, chân loe, mạch gạch */
           c.beginPath();
-          c.rect(-3.4, -1.4, 1.7, 4.4); c.rect(1.7, -1.4, 1.7, 4.4);   /* hai tháp */
-          c.rect(-1.9, -0.2, 3.8, 3.2);                                  /* tường giữa */
-          c.fill();
-          for (var i = 0; i < 3; i++) {
-            c.beginPath();
-            c.rect(-3.4 + i * 0.62, -2.35, 0.42, 1.0);
-            c.rect(1.7 + i * 0.62, -2.35, 0.42, 1.0);
-            c.fill();
+          c.moveTo(-6.2, 5.2); c.lineTo(-5.6, 0.4); c.lineTo(5.6, 0.4); c.lineTo(6.2, 5.2);
+          c.closePath();
+          var wg = c.createLinearGradient(0, 0, 0, 5.4);
+          wg.addColorStop(0, '#e6d0a2'); wg.addColorStop(1, '#bd9c6c');
+          c.fillStyle = wg; c.fill();
+          c.strokeStyle = MAP_INK; c.lineWidth = 0.58; c.lineJoin = 'round'; c.stroke();
+          c.strokeStyle = 'rgba(110,84,50,0.55)'; c.lineWidth = 0.24;
+          [2.0, 3.6].forEach(function (yy) {
+            c.beginPath(); c.moveTo(-5.9 + yy * 0.06, yy); c.lineTo(5.9 - yy * 0.06, yy); c.stroke();
+          });
+          [-4.2, -2.4, 2.4, 4.2].forEach(function (xx) {
+            c.beginPath(); c.moveTo(xx, 0.7); c.lineTo(xx * 1.06, 2.0);
+            c.moveTo(xx * 0.82, 2.0); c.lineTo(xx * 0.88, 3.6);
+            c.moveTo(xx, 3.6); c.lineTo(xx * 1.05, 5.1); c.stroke();
+          });
+          /* lỗ châu mai */
+          for (var mi = 0; mi < 7; mi++) {
+            var mx = -5.4 + mi * 1.8;
+            if (Math.abs(mx) < 2.6) continue;
+            c.beginPath(); c.rect(mx - 0.62, -0.55, 1.24, 1.15);
+            c.fillStyle = '#e6d0a2'; c.fill();
+            c.strokeStyle = MAP_INK; c.lineWidth = 0.42; c.stroke();
           }
-          for (var j = 0; j < 4; j++) { c.beginPath(); c.rect(-1.75 + j * 0.98, -1.05, 0.58, 0.9); c.fill(); }
-          /* tháp giữa + mái */
-          c.beginPath(); c.rect(-0.85, -2.5, 1.7, 2.4); c.fill();
-          c.fillStyle = f.dark;
-          c.beginPath(); c.moveTo(-1.35, -2.5); c.lineTo(0, -3.9); c.lineTo(1.35, -2.5); c.closePath(); c.fill();
-          /* cổng + cửa sổ sáng */
-          c.fillStyle = '#f6efdb';
+          /* cổng vòm tối, cánh cửa màu phe */
           c.beginPath();
-          c.moveTo(-0.72, 3.0); c.lineTo(-0.72, 1.2); c.quadraticCurveTo(0, 0.3, 0.72, 1.2); c.lineTo(0.72, 3.0);
-          c.closePath(); c.fill();
-          c.beginPath(); c.rect(-2.85, -0.5, 0.6, 1.0); c.rect(2.25, -0.5, 0.6, 1.0); c.fill();
-          c.scale(1 / u, 1 / u);
+          c.moveTo(-1.55, 5.2); c.lineTo(-1.55, 2.5);
+          c.quadraticCurveTo(0, 1.15, 1.55, 2.5); c.lineTo(1.55, 5.2); c.closePath();
+          c.fillStyle = '#2e2114'; c.fill();
+          c.strokeStyle = MAP_INK; c.lineWidth = 0.45; c.stroke();
+          c.beginPath();
+          c.moveTo(-1.18, 5.2); c.lineTo(-1.18, 2.7);
+          c.quadraticCurveTo(0, 1.65, 1.18, 2.7); c.lineTo(1.18, 5.2); c.closePath();
+          c.fillStyle = f.dark; c.fill();
+          c.strokeStyle = 'rgba(242,205,106,0.9)'; c.lineWidth = 0.26;
+          c.beginPath(); c.moveTo(0, 1.9); c.lineTo(0, 5.2); c.stroke();
+          [-0.42, 0.42].forEach(function (dx) {
+            c.beginPath(); c.arc(dx, 3.7, 0.3, 0, TAU); c.fillStyle = '#f2b821'; c.fill();
+          });
+          /* lầu cổng kem, cột màu phe, mái lớn */
+          c.beginPath(); c.rect(-3.0, -3.7, 6.0, 4.5);
+          c.fillStyle = '#f7ecd2'; c.fill();
+          c.strokeStyle = MAP_INK; c.lineWidth = 0.55; c.stroke();
+          c.fillStyle = f.main;
+          [-3.0, 2.25].forEach(function (px) { c.fillRect(px, -3.7, 0.75, 4.5); });
+          c.beginPath(); /* cửa lầu */
+          c.moveTo(-1.05, 0.8); c.lineTo(-1.05, -1.9);
+          c.quadraticCurveTo(0, -2.85, 1.05, -1.9); c.lineTo(1.05, 0.8); c.closePath();
+          c.fillStyle = '#33261a'; c.fill();
+          c.fillStyle = '#f2cd6a'; c.fillRect(-0.14, -2.2, 0.28, 3.0);
+          [-1.85, 1.85].forEach(function (lx) { /* đèn lồng */
+            c.beginPath(); c.ellipse(lx, -2.5, 0.52, 0.68, 0, 0, TAU);
+            c.fillStyle = '#d8402a'; c.fill();
+            c.strokeStyle = MAP_INK; c.lineWidth = 0.24; c.stroke();
+            c.fillStyle = '#ffd23e'; c.fillRect(lx - 0.3, -3.35, 0.6, 0.3);
+          });
+          roofArt(c, 0, -3.55, 8.8, 2.5, f, !!n.capital);
           if (n.capital) {
-            /* vương miện vàng trên kinh đô */
-            c.save(); c.translate(0, -R - 0.4);
+            /* vương miện vàng to trên kinh đô */
+            c.save(); c.translate(0, -7.6);
             c.beginPath();
-            c.moveTo(-2.5, 1.1); c.lineTo(-2.9, -1.5); c.lineTo(-1.1, -0.2); c.lineTo(0, -2.3);
-            c.lineTo(1.1, -0.2); c.lineTo(2.9, -1.5); c.lineTo(2.5, 1.1); c.closePath();
-            c.fillStyle = '#f2b821'; c.strokeStyle = '#8a5f10'; c.lineWidth = 0.32;
+            c.moveTo(-2.7, 1.5); c.lineTo(-3.1, -1.7); c.lineTo(-1.15, -0.25); c.lineTo(0, -2.6);
+            c.lineTo(1.15, -0.25); c.lineTo(3.1, -1.7); c.lineTo(2.7, 1.5); c.closePath();
+            c.fillStyle = '#f2b821'; c.strokeStyle = '#6a4a08'; c.lineWidth = 0.45;
             c.lineJoin = 'round'; c.fill(); c.stroke();
-            c.fillStyle = '#8a5f10'; c.fillRect(-2.5, 1.35, 5, 0.55);
+            rr(c, -2.75, 1.55, 5.5, 0.85, 0.4);
+            c.fillStyle = '#d99a1e'; c.fill(); c.stroke();
+            [-1.5, 0, 1.5].forEach(function (jx, ji) {
+              c.beginPath(); c.arc(jx, 0.75, 0.42, 0, TAU);
+              c.fillStyle = ji === 1 ? '#d8402a' : '#2e7d9c'; c.fill();
+              c.strokeStyle = 'rgba(106,74,8,0.9)'; c.lineWidth = 0.2; c.stroke();
+            });
             c.restore();
+          } else {
+            /* cờ phe trên nóc */
+            c.strokeStyle = '#4a3826'; c.lineWidth = 0.42; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(0, -6.2); c.lineTo(0, -9.3); c.stroke();
+            c.beginPath();
+            c.moveTo(0, -9.3);
+            c.quadraticCurveTo(2.2, -10.1, 4.3, -9.0);
+            c.quadraticCurveTo(2.2, -7.9, 0, -7.2);
+            c.closePath();
+            c.fillStyle = f.main; c.fill();
+            c.strokeStyle = MAP_INK; c.lineWidth = 0.36; c.lineJoin = 'round'; c.stroke();
+            c.beginPath(); c.arc(1.25, -8.45, 0.62, 0, TAU);
+            c.fillStyle = 'rgba(252,246,226,0.95)'; c.fill();
           }
           var cityLv = upLevel(n, 'city');
-          if (cityLv >= 4 && !n.capital) {
-            c.strokeStyle = '#6a4d20'; c.lineWidth = 0.38; c.lineCap = 'round';
-            c.beginPath(); c.moveTo(0, -R - 0.2); c.lineTo(0, -R - 3.2); c.stroke();
-            c.beginPath(); c.moveTo(0, -R - 3.2); c.lineTo(2.7, -R - 2.45); c.lineTo(0, -R - 1.7); c.closePath();
-            c.fillStyle = f.color; c.fill();
-          }
-          if (cityLv > 1) {
-            for (var pi = 0; pi < cityLv - 1; pi++) {
-              c.beginPath(); c.arc((pi - (cityLv - 2) / 2) * 1.55, R + 1.15, 0.55, 0, TAU);
-              c.fillStyle = '#f2b821'; c.fill();
-              c.strokeStyle = 'rgba(90,60,8,0.8)'; c.lineWidth = 0.2; c.stroke();
-            }
-          }
-        } else if (n.type === 'gold') {
-          /* cuốc chim + thỏi vàng */
-          c.strokeStyle = '#7a5326'; c.lineWidth = 0.62; c.lineCap = 'round';
-          c.beginPath(); c.moveTo(-1.5, 1.6); c.lineTo(1.7, -1.7); c.stroke();
-          c.strokeStyle = '#5d6670'; c.lineWidth = 0.8;
-          c.beginPath(); c.arc(0.6, -0.6, 2.5, -2.35, -0.35); c.stroke();
-          [[-1.9, 2.2, 1.25], [0.5, 2.5, 1.45], [2.2, 2.0, 1.05], [-0.6, 1.1, 1.0]].forEach(function (q) {
-            c.beginPath(); c.ellipse(q[0], q[1], q[2], q[2] * 0.78, 0, 0, TAU);
+          if (cityLv > 1) levelBadgeArt(c, -6.4, -5.4, cityLv);
+          c.scale(1 / u, 1 / u);
+          return;
+        }
+        /* mỏ/ruộng: huy hiệu tròn viền màu chủ, hình to khác dáng hẳn nhau */
+        c.beginPath(); c.ellipse(0.3, R * 0.94, R * 0.96, R * 0.3, 0, 0, TAU);
+        c.fillStyle = 'rgba(62,44,20,0.40)'; c.fill();
+        c.beginPath(); c.arc(0, 0, R, 0, TAU);
+        c.fillStyle = n.type === 'gold' ? '#f6e3b4' : '#e9efc6'; c.fill();
+        c.strokeStyle = MAP_INK; c.lineWidth = 1.35; c.stroke();
+        c.beginPath(); c.arc(0, 0, R, 0, TAU);
+        c.strokeStyle = n.owner === 'none' ? (n.type === 'gold' ? '#a9760a' : '#5d7a34') : f.main;
+        c.lineWidth = 0.85; c.stroke();
+        c.save();
+        c.beginPath(); c.arc(0, 0, R - 0.55, 0, TAU); c.clip();
+        if (n.type === 'gold') {
+          c.beginPath(); /* núi đá */
+          c.moveTo(-4.4, 3.4); c.lineTo(-2.6, -0.6); c.lineTo(-0.9, -2.9);
+          c.lineTo(0.8, -1.2); c.lineTo(2.2, -2.4); c.lineTo(4.4, 3.4); c.closePath();
+          c.fillStyle = '#7a6a58'; c.fill();
+          c.strokeStyle = MAP_INK; c.lineWidth = 0.42; c.lineJoin = 'round'; c.stroke();
+          c.beginPath();
+          c.moveTo(-0.9, -2.9); c.lineTo(0.8, -1.2); c.lineTo(0.2, 3.4); c.lineTo(-1.6, 3.4); c.closePath();
+          c.fillStyle = 'rgba(240,230,208,0.4)'; c.fill();
+          c.beginPath(); /* cửa hầm */
+          c.moveTo(-1.15, 3.4); c.lineTo(-1.15, 0.9);
+          c.quadraticCurveTo(0, 0.05, 1.15, 0.9); c.lineTo(1.15, 3.4); c.closePath();
+          c.fillStyle = '#2e2114'; c.fill();
+          c.strokeStyle = '#6a4d20'; c.lineWidth = 0.55; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(-1.45, 3.4); c.lineTo(-1.45, 0.6); c.moveTo(1.45, 3.4); c.lineTo(1.45, 0.6);
+          c.moveTo(-1.7, 0.55); c.lineTo(1.7, 0.55); c.stroke();
+          [[-2.9, 2.9, 1.25], [2.8, 3.0, 1.4], [1.9, 1.7, 0.95], [-2.0, 1.5, 0.85]].forEach(function (q) {
+            c.beginPath(); c.ellipse(q[0], q[1], q[2], q[2] * 0.8, 0, 0, TAU);
             c.fillStyle = '#f2b821'; c.fill();
-            c.strokeStyle = '#a9760a'; c.lineWidth = 0.28; c.stroke();
-            c.beginPath(); c.ellipse(q[0] - q[2] * 0.3, q[1] - q[2] * 0.3, q[2] * 0.38, q[2] * 0.24, -0.5, 0, TAU);
+            c.strokeStyle = '#7a5606'; c.lineWidth = 0.36; c.stroke();
+            c.beginPath(); c.ellipse(q[0] - q[2] * 0.3, q[1] - q[2] * 0.32, q[2] * 0.4, q[2] * 0.24, -0.5, 0, TAU);
             c.fillStyle = '#ffe9a8'; c.fill();
           });
+          c.strokeStyle = '#6a4d20'; c.lineWidth = 0.62; c.lineCap = 'round'; /* cuốc */
+          c.beginPath(); c.moveTo(0.6, 0.4); c.lineTo(3.1, -3.2); c.stroke();
+          c.strokeStyle = '#4c565e'; c.lineWidth = 0.85;
+          c.beginPath(); c.arc(1.7, -1.9, 2.6, -2.5, -0.45); c.stroke();
         } else {
-          /* ba bông lúa */
-          [-1.7, 0, 1.7].forEach(function (x, i) {
-            var lean = (i - 1) * 0.55, top = i === 1 ? -3.1 : -2.5;
-            c.strokeStyle = '#b8892a'; c.lineWidth = 0.45; c.lineCap = 'round';
-            c.beginPath(); c.moveTo(x * 0.55, 3.0);
-            c.quadraticCurveTo(x * 0.8, 0.4, x + lean * 0.4, top + 1.2); c.stroke();
-            for (var k = 0; k < 4; k++) {
-              var gy = top + k * 0.85, gx = x + lean * 0.4 - lean * k * 0.06;
+          c.beginPath(); c.ellipse(0, 4.6, 5.2, 2.6, 0, 0, TAU); /* ruộng xanh */
+          c.fillStyle = '#6d9a52'; c.fill();
+          c.strokeStyle = 'rgba(62,96,52,0.8)'; c.lineWidth = 0.3;
+          [2.6, 3.5].forEach(function (yy) {
+            c.beginPath(); c.ellipse(0, 4.6, 5.2 - (yy - 2.6) * 1.4, 2.6 - (yy - 2.6), 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+          });
+          [-2.1, 0, 2.1].forEach(function (x, i) { /* ba bông lúa to */
+            var lean = (i - 1) * 0.7, top = i === 1 ? -3.9 : -3.2;
+            c.strokeStyle = '#9a7220'; c.lineWidth = 0.55; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(x * 0.5, 3.6);
+            c.quadraticCurveTo(x * 0.75, 0.4, x + lean * 0.4, top + 1.4); c.stroke();
+            for (var kk = 0; kk < 4; kk++) {
+              var gy = top + kk * 1.0, gx = x + lean * 0.4 - lean * kk * 0.07;
               [-1, 1].forEach(function (sd) {
-                c.save(); c.translate(gx + sd * 0.62, gy); c.rotate(sd * 0.62);
-                c.beginPath(); c.ellipse(0, 0, 0.42, 0.95, 0, 0, TAU);
-                c.fillStyle = k % 2 ? '#e8c05a' : '#dcab3c'; c.fill();
+                c.save(); c.translate(gx + sd * 0.72, gy); c.rotate(sd * 0.6);
+                c.beginPath(); c.ellipse(0, 0, 0.52, 1.12, 0, 0, TAU);
+                c.fillStyle = kk % 2 ? '#eec25e' : '#dda93a'; c.fill();
+                c.strokeStyle = 'rgba(122,86,18,0.85)'; c.lineWidth = 0.22; c.stroke();
                 c.restore();
               });
             }
           });
+          rr(c, -1.15, 2.5, 2.3, 0.85, 0.4); /* dây bó lúa */
+          c.fillStyle = '#b3271e'; c.fill();
+          c.strokeStyle = MAP_INK; c.lineWidth = 0.26; c.stroke();
         }
+        c.restore();
+        c.beginPath(); c.arc(-R * 0.34, -R * 0.42, R * 0.4, 0, TAU);
+        c.fillStyle = 'rgba(255,255,255,0.22)'; c.fill();
+        var yieldLv = upLevel(n, 'yield');
+        if (yieldLv > 1) levelBadgeArt(c, -R - 0.4, -R + 0.4, yieldLv);
       }
-      /* Biểu tượng thành/mỏ/ruộng đệm sẵn theo phe + cấp; vòng chọn, huy
-         hiệu đóng quân và vòng chiếm đất vẫn vẽ động phía trên. */
+      function levelBadgeArt(c, x, y, lv) {
+        c.beginPath(); c.arc(x, y, 1.95, 0, TAU);
+        c.fillStyle = '#f2b821'; c.fill();
+        c.strokeStyle = MAP_INK; c.lineWidth = 0.42; c.stroke();
+        c.fillStyle = '#3a2a08';
+        c.font = '900 2.9px "Be Vietnam Pro", system-ui, sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(String(lv), x, y + 0.12);
+      }
+      /* Biểu tượng đệm sẵn theo phe + cấp; vòng chọn, huy hiệu, nhãn vẽ động */
       function nodeSprite(n, R) {
         var key = [n.type, n.owner, n.capital ? 1 : 0,
                    n.type === 'city' ? upLevel(n, 'city') : upLevel(n, 'yield'),
                    R.toFixed(2)].join('|');
         var spr = NODE_SPRITES.get(key);
         if (spr) return spr;
-        var res = perfCfg().node, x0 = -9.5, y0 = -11, w = 19, h = 20.5;
+        var res = perfCfg().node, x0 = -11, y0 = -13.5, w = 22, h = 23;
         var cvS = document.createElement('canvas');
         cvS.width = Math.ceil(w * res); cvS.height = Math.ceil(h * res);
         var cS = cvS.getContext('2d');
         cS.setTransform(res, 0, 0, res, -x0 * res, -y0 * res);
-        drawNodeArt(cS, n, R, FAC[n.owner]);
+        drawNodeArt(cS, n, R);
         spr = { cv: cvS, x0: x0, y0: y0, w: w, h: h };
         NODE_SPRITES.set(key, spr);
         return spr;
       }
       function drawNode(c, n, stationed, T) {
-        var f = FAC[n.owner], R = nodeR(n);
+        var R = nodeR(n);
         var sel = playerSquads()[G.sel];
         var isDest = sel && sel.mode === 'move' && sel.path.length && sel.path[sel.path.length - 1] === n.id;
         var selectedHere = sel && stationedAt(sel) === n;
+        var active = isDest || infoNode === n || selectedHere;
         c.save(); c.translate(n.x * T.sx, n.y * T.sy); c.scale(T.s, T.s);
-        /* đích đến / điểm đang xem / đội ẩn đang chọn: vòng vàng nhấp nháy */
-        if (isDest || infoNode === n || selectedHere) {
-          c.beginPath(); c.arc(0, 0, R + 1.6 + Math.sin(G.time * 5) * 0.55, 0, TAU);
-          c.strokeStyle = '#f2b821'; c.lineWidth = 0.85; c.stroke();
+        if (active) {
+          /* vòng vàng đập nhịp + biểu tượng nảy to hơn một nấc */
+          var pulse = (Math.sin(G.time * 5.2) + 1) / 2;
+          c.beginPath(); c.arc(0, 0, R + 2.6 + pulse * 1.3, 0, TAU);
+          c.strokeStyle = 'rgba(58,42,18,0.92)'; c.lineWidth = 1.8; c.stroke();
+          c.beginPath(); c.arc(0, 0, R + 2.6 + pulse * 1.3, 0, TAU);
+          c.strokeStyle = '#ffc628'; c.lineWidth = 1.1; c.stroke();
+          c.beginPath(); c.arc(0, 0, R + 5.2 + pulse * 2.6, 0, TAU);
+          c.strokeStyle = 'rgba(255,214,90,' + (0.7 - pulse * 0.4) + ')'; c.lineWidth = 0.8; c.stroke();
         } else if (n.capital && n.capital !== 'shu' && n.owner !== 'shu') {
-          /* hai kinh đô cần lấy: hào quang vàng nhẹ */
-          c.beginPath(); c.arc(0, 0, R + 1.3 + Math.sin(G.time * 2.6) * 0.4, 0, TAU);
-          c.strokeStyle = 'rgba(242,184,33,0.75)'; c.lineWidth = 0.55; c.stroke();
+          /* hai kinh đô cần lấy: vòng vàng đứt quay chậm */
+          c.beginPath(); c.arc(0, 0, R + 2.2, 0, TAU);
+          c.strokeStyle = 'rgba(58,42,18,0.75)'; c.lineWidth = 1.25;
+          c.setLineDash([2.6, 1.8]); c.lineDashOffset = -G.time * 3; c.stroke();
+          c.beginPath(); c.arc(0, 0, R + 2.2, 0, TAU);
+          c.strokeStyle = '#f2b821'; c.lineWidth = 0.75; c.stroke(); c.setLineDash([]);
         }
         var ns = nodeSprite(n, R);
+        if (active) c.scale(1.13, 1.13);
         c.drawImage(ns.cv, ns.x0, ns.y0, ns.w, ns.h);
+        if (active) c.scale(1 / 1.13, 1 / 1.13);
         if (stationed.length) {
-          /* Huy hiệu đóng quân: vòng màu từng phe + một chấm cho mỗi đội,
-             không hình tướng và không chữ trên bản đồ. */
           var groups = [];
           stationed.forEach(function (s) {
             var g = null;
@@ -16350,71 +16680,120 @@
           var capturing = null;
           stationed.forEach(function (s) { if (s.mode === 'capture') capturing = s; });
           if (capturing) {
+            var frac = clamp(1 - capturing.capT / 2.4, 0, 1);
+            c.beginPath(); c.arc(0, 0, R + 1.5, 0, TAU);
+            c.strokeStyle = 'rgba(58,42,18,0.55)'; c.lineWidth = 1.5; c.stroke();
             c.beginPath();
-            c.arc(0, 0, R + 1.15, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - capturing.capT / 2.4, 0, 1));
-            c.strokeStyle = '#f2b821'; c.lineWidth = 0.9; c.lineCap = 'round'; c.stroke();
+            c.arc(0, 0, R + 1.5, -Math.PI / 2, -Math.PI / 2 + TAU * frac);
+            c.strokeStyle = '#ffc628'; c.lineWidth = 1.15; c.lineCap = 'round'; c.stroke();
           }
+          /* huy hiệu số đội đóng trong điểm: số trắng to trên màu phe */
           groups.forEach(function (g, gi) {
-            var bx = R * 0.78 - gi * 4.7, by = R * 0.78 + gi * 0.5, br = 2.55;
-            c.beginPath(); c.arc(bx, by, br + 0.55, 0, TAU);
-            c.fillStyle = 'rgba(12,22,30,0.88)'; c.fill();
+            var bx = R * 0.92 - gi * 5.6, by = -R * 0.82 + gi * 0.6, br = 2.85;
+            c.beginPath(); c.arc(bx + 0.3, by + 0.4, br, 0, TAU);
+            c.fillStyle = 'rgba(62,44,20,0.45)'; c.fill();
             c.beginPath(); c.arc(bx, by, br, 0, TAU);
-            c.fillStyle = FAC[g.fac].color; c.fill();
-            c.strokeStyle = '#fff6dd'; c.lineWidth = 0.55; c.stroke();
-            var dots = Math.min(3, g.squads.length);
-            for (var di = 0; di < dots; di++) {
-              var dx = dots === 1 ? 0 : (di - (dots - 1) / 2) * 1.35;
-              var dy = dots === 3 && di === 1 ? -0.55 : dots === 3 ? 0.55 : 0;
-              c.beginPath(); c.arc(bx + dx, by + dy, 0.52, 0, TAU);
-              c.fillStyle = '#fff6dd'; c.fill();
-            }
+            c.fillStyle = MAP_FAC[g.fac].main; c.fill();
+            c.strokeStyle = MAP_INK; c.lineWidth = 1.0; c.stroke();
+            c.beginPath(); c.arc(bx, by, br - 0.5, 0, TAU);
+            c.strokeStyle = 'rgba(252,246,226,0.95)'; c.lineWidth = 0.5; c.stroke();
+            c.fillStyle = '#ffffff';
+            c.font = '900 3.9px "Be Vietnam Pro", system-ui, sans-serif';
+            c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(String(g.squads.length), bx, by + 0.15);
           });
         }
         c.restore();
       }
+      /* Nhãn tên thành: chữ mực đậm trên thẻ kem viền màu phe, đệm sprite
+         theo chủ đất; 10,2px ở 375px, 10,6px ở 390px; mỏ/ruộng chỉ hình */
+      var LABEL_SPRITES = new Map();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+        LABEL_SPRITES.clear(); NODE_SPRITES.clear(); mapDirty = true; /* vẽ lại nhãn bằng font thật */
+      });
+      function drawCityLabel(c, n, T) {
+        var key = n.id + '|' + n.owner;
+        var spr = LABEL_SPRITES.get(key);
+        if (!spr) {
+          var f = MAP_FAC[n.owner], res = 8, h = 5.2;
+          var probe = document.createElement('canvas').getContext('2d');
+          probe.font = '800 3.65px "Be Vietnam Pro", system-ui, sans-serif';
+          var w = probe.measureText(n.name).width + 3.4;
+          var cvL = document.createElement('canvas');
+          cvL.width = Math.ceil((w + 1.6) * res); cvL.height = Math.ceil((h + 1.6) * res);
+          var q = cvL.getContext('2d');
+          q.setTransform(res, 0, 0, res, 0.8 * res, 0.8 * res);
+          rr(q, 0.3, 0.45, w, h, h / 2);
+          q.fillStyle = 'rgba(62,44,20,0.42)'; q.fill();
+          rr(q, 0, 0, w, h, h / 2);
+          q.fillStyle = 'rgba(252,246,226,0.97)'; q.fill();
+          q.strokeStyle = MAP_INK; q.lineWidth = 0.85; q.stroke();
+          rr(q, 0, 0, w, h, h / 2);
+          q.strokeStyle = n.capital ? '#d99a1e' : f.main; q.lineWidth = 0.5; q.stroke();
+          q.fillStyle = '#2f2113';
+          q.font = probe.font;
+          q.textAlign = 'center'; q.textBaseline = 'middle';
+          q.fillText(n.name, w / 2, h / 2 + 0.14);
+          spr = { cv: cvL, w: w, h: h };
+          LABEL_SPRITES.set(key, spr);
+        }
+        c.save(); c.translate(n.x * T.sx, n.y * T.sy); c.scale(T.s, T.s);
+        c.drawImage(spr.cv, (LABEL_OFF[n.id] || 0) - spr.w / 2 - 0.8,
+                    nodeR(n) + 2.4 - spr.h / 2 - 0.8, spr.w + 1.6, spr.h + 1.6);
+        c.restore();
+      }
       function drawSquadMarker(c, s, offX, offY, T) {
-        var u = unitById(s.gen), f = FAC[s.fac];
+        var u = unitById(s.gen), f = MAP_FAC[s.fac];
         var isSel = s.fac === 'shu' && playerSquads()[G.sel] === s;
         c.save(); c.translate((s.x + offX) * T.sx, (s.y + offY) * T.sy); c.scale(T.s, T.s);
-        /* vòng chân màu phe; đội đang chọn vòng vàng sáng nhấp nháy */
-        c.beginPath(); c.ellipse(0, 2.4, 4.4, 1.55, 0, 0, TAU);
-        c.fillStyle = 'rgba(' + f.tint + ',0.38)'; c.fill();
-        c.strokeStyle = f.color; c.lineWidth = 0.6; c.stroke();
+        /* thẻ kem viền phe sau tướng: rig tối màu nổi hẳn trên giấy da */
+        c.beginPath(); c.ellipse(0.4, 5.6, 7.2, 2.1, 0, 0, TAU);
+        c.fillStyle = 'rgba(62,44,20,0.42)'; c.fill();
+        c.beginPath(); c.arc(0, -2.6, 7.4, 0, TAU);
+        c.fillStyle = 'rgba(252,246,226,0.96)'; c.fill();
+        c.strokeStyle = MAP_INK; c.lineWidth = 1.6; c.stroke();
+        c.beginPath(); c.arc(0, -2.6, 7.4, 0, TAU);
+        c.strokeStyle = f.main; c.lineWidth = 1.0; c.stroke();
+        c.beginPath(); c.arc(0, -2.6, 6.3, 0, TAU);
+        c.fillStyle = 'rgba(' + f.tint + ',0.16)'; c.fill();
         if (isSel) {
-          c.beginPath(); c.ellipse(0, 2.4, 5.6 + Math.sin(G.time * 5) * 0.6, 2.0, 0, 0, TAU);
-          c.strokeStyle = '#f2b821'; c.lineWidth = 0.95; c.stroke();
-          /* mũi tên nhỏ chỉ xuống đội đang chọn */
-          var by = -13.6 + Math.sin(G.time * 5) * 0.7;
-          c.beginPath(); c.moveTo(0, by + 2.2); c.lineTo(-1.7, by); c.lineTo(1.7, by); c.closePath();
-          c.fillStyle = '#f2b821'; c.strokeStyle = 'rgba(90,60,8,0.9)'; c.lineWidth = 0.3; c.fill(); c.stroke();
+          var pulse = (Math.sin(G.time * 5.2) + 1) / 2;
+          c.beginPath(); c.arc(0, -2.6, 9.4 + pulse * 1.4, 0, TAU);
+          c.strokeStyle = 'rgba(58,42,18,0.92)'; c.lineWidth = 1.7; c.stroke();
+          c.beginPath(); c.arc(0, -2.6, 9.4 + pulse * 1.4, 0, TAU);
+          c.strokeStyle = '#ffc628'; c.lineWidth = 1.05; c.stroke();
+          var by = -16.4 + Math.sin(G.time * 5.2) * 0.8;
+          c.beginPath(); c.moveTo(0, by + 2.8); c.lineTo(-2.1, by); c.lineTo(2.1, by); c.closePath();
+          c.fillStyle = '#ffc628'; c.strokeStyle = MAP_INK; c.lineWidth = 0.45;
+          c.lineJoin = 'round'; c.fill(); c.stroke();
         }
         if (s.mode === 'capture') {
-          c.beginPath(); c.arc(0, -3.4, 7.2, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - s.capT / 2.4));
-          c.strokeStyle = '#f2b821'; c.lineWidth = 0.95; c.lineCap = 'round'; c.stroke();
+          c.beginPath(); c.arc(0, -2.6, 9.2, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - s.capT / 2.4, 0, 1));
+          c.strokeStyle = '#ffc628'; c.lineWidth = 1.2; c.lineCap = 'round'; c.stroke();
         }
-        /* tướng rig thật, chạy khi hành quân */
-        var H = 12.6 * (u.scale / 1.25);
+        /* tướng rig thật to hơn, chạy khi hành quân */
+        var H = 14.6 * (u.scale / 1.25);
         c.save();
-        c.translate(0, 2.4);
+        c.translate(0, 3.6);
         c.scale(s.facing * H, H);
         drawUnitSprite(c, u, s.fac, s.mode === 'move' ? 'run' : 'idle', s.animT, false);
         c.restore();
-        /* máu mảnh + chấm quân số dưới chân, không chữ */
+        /* thanh máu + thẻ quân số đọc được */
         var frac = clamp(s.genHp / genMax(s), 0, 1);
-        c.fillStyle = 'rgba(10,18,26,0.72)';
-        c.beginPath();
-        if (c.roundRect) c.roundRect(-3.9, 4.5, 7.8, 1.35, 0.68); else c.rect(-3.9, 4.5, 7.8, 1.35);
-        c.fill();
-        c.fillStyle = frac < 0.35 ? '#e5482e' : '#57d982';
-        c.beginPath();
-        if (c.roundRect) c.roundRect(-3.65, 4.75, Math.max(0.7, 7.3 * frac), 0.85, 0.42); else c.rect(-3.65, 4.75, 7.3 * frac, 0.85);
-        c.fill();
-        var pips = clamp(Math.round(s.troops / 38), 1, 5);
-        for (var i = 0; i < pips; i++) {
-          c.beginPath(); c.arc((i - (pips - 1) / 2) * 1.55, 7.1, 0.52, 0, TAU);
-          c.fillStyle = '#f6efdb'; c.fill();
-          c.strokeStyle = 'rgba(20,30,18,0.65)'; c.lineWidth = 0.2; c.stroke();
-        }
+        rr(c, -5.2, 5.3, 10.4, 1.9, 0.95);
+        c.fillStyle = 'rgba(46,33,20,0.92)'; c.fill();
+        rr(c, -4.85, 5.65, Math.max(0.9, 9.7 * frac), 1.2, 0.6);
+        c.fillStyle = frac < 0.35 ? '#e5482e' : '#2fa365'; c.fill();
+        c.font = '900 3.7px "Be Vietnam Pro", system-ui, sans-serif';
+        var label = String(s.troops), w = c.measureText(label).width + 3.6;
+        rr(c, -w / 2 + 0.25, 7.9, w, 5.0, 2.5);
+        c.fillStyle = 'rgba(62,44,20,0.45)'; c.fill();
+        rr(c, -w / 2, 7.6, w, 5.0, 2.5);
+        c.fillStyle = f.dark; c.fill();
+        c.strokeStyle = 'rgba(252,246,226,0.95)'; c.lineWidth = 0.55; c.stroke();
+        c.fillStyle = '#ffffff';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(label, 0, 10.25);
         c.restore();
       }
 
