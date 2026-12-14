@@ -14767,6 +14767,14 @@
 
       var G = null;         /* ván chơi */
       var B = null;         /* trận đấu đang chạy */
+      /* Nút tốc độ dùng chung bản đồ/trận: một chỗ duy nhất đồng bộ
+         nhãn ×1/×2 với G.speed thật đang chạy. */
+      function syncSpeedBtn() {
+        if (!G) return;
+        var b = $('rtk-speed');
+        b.textContent = '×' + G.speed;
+        b.setAttribute('aria-pressed', String(G.speed === 2));
+      }
       var gameOn = true;    /* mode Game RTK đang hiện */
       var overlayOpen = false;
       var moveArmed = false; /* đã chọn tướng: lần chạm điểm tiếp theo là lệnh hành quân */
@@ -15593,6 +15601,8 @@
           wallSide: node && node.type === 'city' ? (node.owner === 'shu' ? 0 : node.owner === o.enemyFac ? 1 : -1) : -1,
           wallHp: node ? defenseHp(node) : 0, wallMax: node ? defenseHp(node) : 0,
           retreatSide: -1,
+          /* tốc độ bản đồ trước trận, trả lại nguyên khi ra trận */
+          mapSpeed: G.speed === 2 ? 2 : 1,
           title: node ? (node.type === 'city' ? 'Trận ' + node.name : 'Tranh ' + node.name) : 'Chạm trán trên đường hành quân'
         };
         G.battles++;
@@ -15628,6 +15638,10 @@
           else spawnTroopVisuals(q.side, node.owner, node.gar, q.count,
                                  q.side === 0 ? 210 : WORLD_W - 210, 78, null, null, 571);
         });
+        /* Mặc định vào trận là ×2, mỗi trận đều vậy. Người chơi vẫn
+           bấm nút đổi ×1/×2 trong trận này; lựa chọn đó không mang
+           sang trận sau và không đổi tốc độ bản đồ (B.mapSpeed). */
+        G.speed = 2; syncSpeedBtn();
         $('rtk-hint').hidden = true; G.hintT = 0;
         $('rtk-map-ui').hidden = true;
         $('rtk-battle-ui').hidden = false;
@@ -16098,7 +16112,9 @@
         finishBattle(1);
       }
       function closeBattle() {
+        if (B && G) G.speed = B.mapSpeed === 2 ? 2 : 1; /* về bản đồ đúng tốc độ cũ */
         B = null;
+        syncSpeedBtn();
         $('rtk-battle-ui').hidden = true;
         $('rtk-map-ui').hidden = false;
         $('rtk-sound').hidden = false; $('rtk-menu').hidden = false;
@@ -18119,8 +18135,7 @@
       });
       $('rtk-speed').addEventListener('click', function () {
         ensureAudio(); G.speed = G.speed === 1 ? 2 : 1;
-        this.textContent = '×' + G.speed;
-        this.setAttribute('aria-pressed', String(G.speed === 2));
+        syncSpeedBtn();
       });
       $('rtk-sound').addEventListener('click', function () {
         ensureAudio(); state.sound = !state.sound;
