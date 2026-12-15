@@ -548,11 +548,6 @@
       .rtk-chip-gen b { display: block; font-size: 12.5px; line-height: 1.15; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
       .rtk-chip-gen small { display: flex; align-items: center; justify-content: center; gap: 3px; max-width: 100%; overflow: hidden; color: #93a9bd; font-size: 11px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
       .rtk-chip-gen small .rtk-ico { width: 14px; height: 14px; }
-      .rtk-fac-line { display: flex; align-items: center; gap: 6px; margin-top: 0; padding: 5px 10px;
-        border: 1.5px solid #2c4258; border-radius: 12px; background: rgba(255,255,255,.045);
-        font-size: 12px; font-weight: 800; color: #c4d5e4; font-variant-numeric: tabular-nums; }
-      .rtk-fac-line b { color: #fff; }
-      .rtk-fac-line .sp { flex: 1; }
       /* Quân đội: thẻ tướng cuộn ngang + 3 nút + chợ 3 cột trong một cột cuộn */
       .rtk-army { display: flex; flex-direction: column; gap: 6px; }
       .rtk-gen-cards { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px;
@@ -926,12 +921,10 @@
       .rtk-march-dest .rtk-ico { width: 20px; height: 20px; }
       .rtk-march-btns { gap: 6px; }
       .rtk-march-btns button { min-height: 44px; border-radius: 10px; font-size: 14px; }
-      /* Idle: dải số liệu + mục tiêu mỏng + danh sách tướng + đếm phe */
+      /* Idle: dải số liệu + mục tiêu mỏng + danh sách tướng chiếm hết chỗ còn lại */
       .rtk-home { overflow: hidden; padding: 7px 8px; gap: 5px; }
       .rtk-home .rtk-goal { padding: 4px 9px; font-size: 11.5px; border-radius: 9px; border-width: 1px; flex: none; }
       .rtk-home-gens { flex: 1; min-height: 0; }
-      .rtk-fac-line { padding: 4px 10px; font-size: 11.5px; border-radius: 9px; border-width: 1px; flex: none; }
-      .rtk-fac-line .rtk-dot { width: 10px; height: 10px; }
       .rtk-ctx-note { margin: 7px 2px 0; font-size: 11.5px; }
       .rtk-gen-detail .cap { flex: none; color: #c4d5e4; font-variant-numeric: tabular-nums; }
       /* ===== MENU 2 TẦNG KIỂU RTK =====
@@ -1051,7 +1044,7 @@
       .rtk-ctx.dispatch .rtk-all-btn, .rtk-ctx.dispatch .rtk-dispatch-show { min-height: 42px; }
       .rtk-home { padding: 6px 8px; gap: 4px; }
       .rtk-home .rtk-pill { min-height: 24px; }
-      .rtk-home .rtk-goal, .rtk-fac-line { padding-top: 3px; padding-bottom: 3px; }
+      .rtk-home .rtk-goal { padding-top: 3px; padding-bottom: 3px; }
       .rtk-home .rtk-gen-row { min-height: 44px; }
       .rtk-march { gap: 5px; }
       .rtk-march-dest { padding: 6px 10px; }
@@ -4839,21 +4832,48 @@
        playWarHorn/playMetal/playNoise + giai điệu BGM đàn tranh), không
        nhúng file MP3 nên game không phình và không tải thêm gì. Nhạc nền
        chỉ bắt đầu sau lần chạm đầu tiên, tôn trọng nút tắt tiếng. */
-    var AU_BUS = null, AU_REVERB = null, AU_DRIVE = null;
-    var AU_BATTLE = false;   /* đang trong trận: nhạc dồn nhịp trống */
+    var AU_BUS = null, AU_REVERB = null, AU_DRIVE = null, AU_CHANNELS = null;
+    var AU_REVERB_RETURN = null, AU_LIMITER = null, AU_MASTER = null;
+    var AU_BATTLE = false;   /* đang trong trận: nhạc thưa, trầm và lùi sau hiệu ứng */
     var AU_MARCHING = false; /* quân ta đang hành quân: trống hành quân nhỏ */
     var AU_LOG = [];         /* nhật ký tiếng đã phát (QA kiểm chứng) */
+    /* ===== BÀN TRỘN TRẬN ĐẤU =====
+       Trận đông không còn để mọi đòn tự kêu. Ba kênh riêng (nhạc nền /
+       hiệu ứng / ULT) đi vào nén + giới hạn đỉnh; mỗi tiếng là một
+       "voice" có gain riêng nên tiếng quan trọng có thể tắt êm tiếng
+       phụ khi đủ ngân sách. Tối đa 6 voice hiệu ứng cùng lúc trong
+       trận, ưu tiên ULT > skill tướng > đòn tướng > leng keng lính >
+       tên > tiếng nền. ULT tự dìm nhạc và các hiệu ứng khác khoảng
+       0,45 giây rồi trả lại, nên khoảnh khắc tuyệt chiêu luôn nổi mà
+       không cần vặn nó to tới chói. */
+    var AU_ROUTE_CHANNEL = 'sfx', AU_CURRENT_VOICE = null, AU_DELAY = 0, AU_LOWPASS = 0;
+    var AU_VOICES = [], AU_VOICE_ID = 0;
+    function auFreshStats() {
+      return { played: {}, dropped: {}, playedByName: {}, droppedByName: {},
+               maxVoices: 0, steals: 0, ducks: 0, triggers: [] };
+    }
+    var AU_STATS = auFreshStats();
+    function auCount(map, key) { map[key] = (map[key] || 0) + 1; }
+    function auMakeDrive() {
+      var drive = AC.createWaveShaper(), curve = new Float32Array(2048);
+      /* bão hòa nhẹ hơn bản cũ (2,17 -> 1,38): thép vẫn ấm nhưng nhiều
+         đòn gần nhau không bị ép thành tiếng rát */
+      for (var i = 0; i < 2048; i++) { var x = i * 2 / 2048 - 1; curve[i] = Math.tanh(x * 1.38); }
+      drive.curve = curve; drive.oversample = '2x';
+      return drive;
+    }
     function auInitBus() {
       if (AU_BUS || !AC) return;
-      var drive = AC.createWaveShaper(), curve = new Float32Array(2048);
-      for (var i = 0; i < 2048; i++) { var x = i * 2 / 2048 - 1; curve[i] = Math.tanh(x * 2.17); }
-      drive.curve = curve; drive.oversample = '2x';
       var comp = AC.createDynamicsCompressor();
-      comp.threshold.value = -10; comp.knee.value = 14; comp.ratio.value = 8;
-      comp.attack.value = 0.003; comp.release.value = 0.16;
-      var out = AC.createGain(); out.gain.value = 0.96;
-      drive.connect(comp); comp.connect(out); out.connect(AC.destination);
-      AU_BUS = comp; AU_DRIVE = drive;
+      comp.threshold.value = -15; comp.knee.value = 18; comp.ratio.value = 5;
+      comp.attack.value = 0.004; comp.release.value = 0.22;
+      var limiter = AC.createDynamicsCompressor();
+      limiter.threshold.value = -3.5; limiter.knee.value = 0; limiter.ratio.value = 20;
+      limiter.attack.value = 0.0015; limiter.release.value = 0.09;
+      var out = AC.createGain();
+      out.gain.value = (typeof state !== 'undefined' && state && !state.sound) ? 0 : 0.88;
+      comp.connect(limiter); limiter.connect(out); out.connect(AC.destination);
+      AU_BUS = comp; AU_LIMITER = limiter; AU_MASTER = out;
       var sr = AC.sampleRate, len = Math.floor(sr * 1.8);
       var ir = AC.createBuffer(2, len, sr);
       for (var ch = 0; ch < 2; ch++) {
@@ -4861,17 +4881,82 @@
         for (var j = 0; j < len; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / len, 2.3) * 0.55;
       }
       var conv = AC.createConvolver(); conv.buffer = ir;
-      var rf = AC.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 2800;
+      var rf = AC.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 2600;
       var rg = AC.createGain(); rg.gain.value = 0.42;
       conv.connect(rf); rf.connect(rg); rg.connect(AU_BUS);
-      AU_REVERB = conv;
+      AU_REVERB = conv; AU_REVERB_RETURN = rg;
+      AU_CHANNELS = {};
+      ['bgm', 'sfx', 'ult'].forEach(function (name) {
+        var input = AC.createGain(), drive = auMakeDrive(), wet = AC.createGain();
+        drive.connect(input); wet.connect(conv);
+        var channel = { name: name, input: input, drive: drive, wet: wet, base: 1, filter: null };
+        if (name === 'bgm') {
+          var lp = AC.createBiquadFilter(); lp.type = 'lowpass';
+          lp.frequency.value = 7200; lp.Q.value = 0.4;
+          input.connect(lp); lp.connect(comp); channel.filter = lp;
+        } else input.connect(comp);
+        AU_CHANNELS[name] = channel;
+      });
+      AU_DRIVE = AU_CHANNELS.sfx.drive;
+      auApplyBattleMix();
+    }
+    function auRampGain(param, value, seconds) {
+      if (!AC) return;
+      var t = AC.currentTime;
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(param.value, t);
+      param.linearRampToValueAtTime(value, t + Math.max(0.01, seconds || 0.08));
+    }
+    function auApplyBattleMix() {
+      if (!AC || !AU_CHANNELS) return;
+      AU_CHANNELS.bgm.base = AU_BATTLE ? 0.62 : 1;
+      AU_CHANNELS.sfx.base = 1; AU_CHANNELS.ult.base = 1;
+      ['bgm', 'sfx', 'ult'].forEach(function (name) {
+        auRampGain(AU_CHANNELS[name].input.gain, AU_CHANNELS[name].base, 0.12);
+        auRampGain(AU_CHANNELS[name].wet.gain, 1, 0.12);
+      });
+      /* Trong trận nhạc bị lọc trầm và vang hội trường giảm hơn nửa,
+         để thép/skill có khoảng trống; ra bản đồ trả lại độ sáng cũ. */
+      AU_CHANNELS.bgm.filter.frequency.setTargetAtTime(AU_BATTLE ? 2400 : 7200, AC.currentTime, 0.08);
+      auRampGain(AU_REVERB_RETURN.gain, AU_BATTLE ? 0.20 : 0.42, 0.12);
+    }
+    function auSetBattleAudio(on) { AU_BATTLE = !!on; auApplyBattleMix(); }
+    function auApplyMute() {
+      if (AC && AU_MASTER) auRampGain(AU_MASTER.gain, state.sound ? 0.88 : 0, 0.035);
+    }
+    function auDuckForUlt(delay) {
+      if (!AC || !AU_CHANNELS) return;
+      AU_STATS.ducks++;
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
+      [['bgm', 0.32], ['sfx', 0.42]].forEach(function (q) {
+        var ch = AU_CHANNELS[q[0]];
+        [[ch.input.gain, ch.base], [ch.wet.gain, 1]].forEach(function (r) {
+          var p = r[0], base = r[1], low = base * q[1];
+          p.cancelScheduledValues(t);
+          p.setValueAtTime(p.value, t);
+          p.linearRampToValueAtTime(low, t + 0.035);
+          p.setValueAtTime(low, t + 0.45);
+          p.linearRampToValueAtTime(base, t + 0.84);
+        });
+      });
     }
     function auRoute(node, wet, useDrive) {
-      node.connect(useDrive && AU_DRIVE ? AU_DRIVE : (AU_BUS || AC.destination));
-      if (wet > 0 && AU_REVERB) {
-        var wg = AC.createGain(); wg.gain.value = wet;
-        node.connect(wg); wg.connect(AU_REVERB);
+      var src = node;
+      if (AU_LOWPASS) {
+        var f = AC.createBiquadFilter(); f.type = 'lowpass';
+        f.frequency.value = AU_LOWPASS; f.Q.value = 0.45;
+        node.connect(f); src = f;
       }
+      var voice = AU_CURRENT_VOICE;
+      if (voice) {
+        src.connect(useDrive ? voice.drive : voice.clean);
+        if (wet > 0) { var wg = AC.createGain(); wg.gain.value = wet; src.connect(wg); wg.connect(voice.wet); }
+        return;
+      }
+      var ch = AU_CHANNELS && (AU_CHANNELS[AU_ROUTE_CHANNEL] || AU_CHANNELS.sfx);
+      if (!ch) { src.connect(AU_BUS || AC.destination); return; }
+      src.connect(useDrive ? ch.drive : ch.input);
+      if (wet > 0) { var wg2 = AC.createGain(); wg2.gain.value = wet; src.connect(wg2); wg2.connect(ch.wet); }
     }
     function ensureAudio() {
       if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
@@ -4880,7 +4965,7 @@
     }
     function tone(f0, f1, dur, type, gain) {
       if (!AC) return;
-      var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+      var t = AC.currentTime + AU_DELAY, o = AC.createOscillator(), g = AC.createGain();
       o.type = type; o.frequency.setValueAtTime(f0, t);
       o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
       g.gain.setValueAtTime(gain, t);
@@ -4900,7 +4985,7 @@
     /* Đàn tranh / ngọc cầm (playPluck của 2v2) */
     function auPluck(freq, dur, vol, delay, wet) {
       if (!AC) return;
-      var t = AC.currentTime + (delay || 0);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
       var o1 = AC.createOscillator(), o2 = AC.createOscillator();
       o1.type = 'sine'; o2.type = 'triangle';
       o1.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 2, t);
@@ -4919,7 +5004,7 @@
     /* Trống taiko trầm + tiếng búng mặt trống (playDrum của 2v2) */
     function auDrum(f0, f1, dur, vol, delay, wet) {
       if (!AC) return;
-      var t = AC.currentTime + (delay || 0);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
       var o = AC.createOscillator(), g = AC.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(f0, t);
@@ -4934,7 +5019,7 @@
     /* Kèn chiến đồng trầm, 4 giọng lệch (playWarHorn của 2v2) */
     function auHorn(base, dur, vol, delay) {
       if (!AC) return;
-      var t = AC.currentTime + (delay || 0);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
       var flt = AC.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 1.6;
       flt.frequency.setValueAtTime(220, t);
       flt.frequency.exponentialRampToValueAtTime(1150, t + dur * 0.35);
@@ -4955,7 +5040,7 @@
     /* Gió / lửa / vụ nổ lọc tần (playNoise của 2v2) */
     function auNoise(dur, type, f0, f1, vol, q, delay, wet, useDrive) {
       if (!AC) return;
-      var t = AC.currentTime + (delay || 0);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
       var src = AC.createBufferSource(); src.buffer = auNoiseBuf(); src.loop = true;
       var flt = AC.createBiquadFilter(); flt.type = type; flt.Q.value = q || 1.5;
       flt.frequency.setValueAtTime(f0, t);
@@ -4970,7 +5055,7 @@
     /* Kiếm reo / chuông chùa (playMetal của 2v2) */
     function auMetal(base, dur, vol, delay, wet) {
       if (!AC) return;
-      var t = AC.currentTime + (delay || 0);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
       [1.0, 2.756, 4.12, 5.40].forEach(function (ratio, idx) {
         var o = AC.createOscillator(), g = AC.createGain();
         o.type = 'sine';
@@ -5001,21 +5086,27 @@
       (function tick() {
         setTimeout(tick, AU_BATTLE ? 272 : 368);
         if (!AC || !state.sound || document.hidden) return;
+        AU_ROUTE_CHANNEL = 'bgm'; AU_CURRENT_VOICE = null; AU_DELAY = 0;
         try {
           var i = AU_BGM_STEP % AU_MELODY.length;
-          if (AU_MELODY[i]) auPluck(AU_MELODY[i], 0.72, AU_BATTLE ? 0.052 : 0.058, 0, 0.62);
-          if (AU_BASS[i]) auPluck(AU_BASS[i], 0.95, 0.050, 0, 0.5);
           if (AU_BATTLE) {
-            if (AU_BGM_STEP % 4 === 0) auDrum(96, 36, 0.34, 0.15, 0, 0.35);
-            if (AU_BGM_STEP % 8 === 6) auDrum(128, 52, 0.18, 0.085, 0, 0.3);
-            if (AU_BGM_STEP % 32 === 0) auHorn(73.42, 1.6, 0.055, 0);
+            /* Một mạch trống rõ, không dàn nhạc đánh nhau với hiệu ứng:
+               đàn tranh còn nửa số nốt, bè trầm mỗi 8 bước, một trống
+               taiko thấp mỗi 4 bước; bỏ trống phụ và kèn nền. Kênh nhạc
+               còn bị hạ gain + lọc 2,4 kHz trong auApplyBattleMix(). */
+            if (i % 2 === 0 && AU_MELODY[i]) auPluck(AU_MELODY[i], 0.62, 0.036, 0, 0.38);
+            if (i % 8 === 0 && AU_BASS[i]) auPluck(AU_BASS[i], 0.9, 0.034, 0, 0.32);
+            if (AU_BGM_STEP % 4 === 0) auDrum(94, 36, 0.32, 0.105, 0, 0.22);
           } else {
+            if (AU_MELODY[i]) auPluck(AU_MELODY[i], 0.72, 0.058, 0, 0.62);
+            if (AU_BASS[i]) auPluck(AU_BASS[i], 0.95, 0.050, 0, 0.5);
             if (AU_BGM_STEP % 8 === 0) auDrum(92, 38, 0.36, 0.075, 0, 0.4);
             if (AU_MARCHING && AU_BGM_STEP % 2 === 0) auDrum(118, 58, 0.14, 0.055, 0, 0.22);
             if (AU_BGM_STEP % 32 === 16) auMetal(392, 1.4, 0.035, 0, 0.7);
           }
           AU_BGM_STEP++;
         } catch (e) { /* nhạc nền không bao giờ làm sập game */ }
+        AU_ROUTE_CHANNEL = 'sfx';
       })();
     }
     /* Bộ tiếng giàu lớp theo công thức 2v2; trả true nếu đã phát.
@@ -5032,7 +5123,7 @@
        ghìm nhịp trong sfx() để trận đông không thành nồi cháo tiếng. */
     function auPartial(freq, dur, vol, delay, wet) {
       if (!AC) return;
-      var t = AC.currentTime + (delay || 0);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
       var o = AC.createOscillator(), g = AC.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(freq, t);
@@ -5043,32 +5134,38 @@
       o.connect(g); auRoute(g, wet == null ? 0.5 : wet, false);
       o.start(t); o.stop(t + dur + 0.04);
     }
-    function auClang(kind, v) {
+    function auClang(kind, v, mix) {
       var r = 0.92 + Math.random() * 0.18; /* mỗi đòn một cao độ */
+      var decay = mix && mix.category === 'troopClang' ? 0.52 : AU_BATTLE ? 0.72 : 1;
       var sets = {
-        sword:  { p: [[2730, .58, .16], [4120, .40, .12], [5890, .24, .085], [8210, .13, .05], [1490, .30, .07]],
-                  scrape: [2200, 7200, .10, .16], thock: [210, 70, .16, .20] },
-        spear:  { p: [[1960, .42, .14], [3170, .30, .10], [4740, .18, .07], [1120, .26, .08]],
-                  scrape: [1400, 5200, .08, .13], thock: [180, 62, .18, .24] },
-        heavy:  { p: [[618, .85, .18], [1184, .62, .13], [1872, .42, .10], [2690, .26, .07], [3920, .15, .045]],
-                  scrape: [700, 2600, .09, .12], thock: [120, 40, .34, .42] },
-        shield: { p: [[411, 1.15, .17], [1083, .85, .12], [1694, .60, .09], [2417, .40, .065], [3470, .22, .04]],
-                  scrape: [900, 3400, .07, .10], thock: [140, 48, .30, .36] },
-        arrow:  { p: [[3240, .20, .06], [4980, .12, .04]],
-                  scrape: [3200, 1100, .06, .10], thock: [165, 58, .20, .30] }
+        sword:  { p: [[2730, .58, .135], [4120, .40, .09], [5890, .24, .052], [8210, .13, .024], [1490, .30, .065]],
+                  scrape: [2200, 6200, .09, .11], thock: [210, 70, .15, .18] },
+        spear:  { p: [[1960, .42, .125], [3170, .30, .082], [4740, .18, .045], [1120, .26, .075]],
+                  scrape: [1400, 4600, .075, .09], thock: [180, 62, .17, .22] },
+        heavy:  { p: [[618, .85, .17], [1184, .62, .12], [1872, .42, .09], [2690, .26, .058], [3920, .15, .03]],
+                  scrape: [700, 2400, .085, .09], thock: [120, 40, .32, .40] },
+        shield: { p: [[411, 1.15, .16], [1083, .85, .11], [1694, .60, .08], [2417, .40, .052], [3470, .22, .028]],
+                  scrape: [900, 3000, .07, .075], thock: [140, 48, .28, .34] },
+        arrow:  { p: [[3240, .18, .045], [4980, .11, .026]],
+                  scrape: [2800, 1100, .055, .07], thock: [165, 58, .18, .27] }
       };
       var s = sets[kind] || sets.sword;
-      auNoise(s.scrape[2], 'bandpass', s.scrape[0] * r, s.scrape[1] * r, s.scrape[3] * v, 2.6, 0, 0.32, true);
-      s.p.forEach(function (q) { auPartial(q[0] * r, q[1], q[2] * v, 0.008, 0.55); });
-      auDrum(s.thock[0] * r, s.thock[1], s.thock[2], s.thock[3] * v, 0.006, 0.28);
-      auNoise(0.045, 'highpass', 6500, 2400, 0.13 * v, 0.8, 0.004, 0.22, true); /* tia lửa kim loại */
-      if (Math.random() < 0.30) auPartial(7400 * r, 0.34, 0.045 * v, 0.03, 0.7); /* reo sáng thỉnh thoảng */
-      if (Math.random() < 0.22) /* lưỡi trượt nhau leng keng lần hai */
-        s.p.slice(0, 3).forEach(function (q) { auPartial(q[0] * r * 1.06, q[1] * 0.7, q[2] * 0.55 * v, 0.075 + Math.random() * 0.05, 0.55); });
+      /* Toàn bộ va chạm qua lọc thấp 6,8 kHz trong trận: còn leng keng
+         nhưng không còn tia cao chói tai trên loa điện thoại. */
+      AU_LOWPASS = AU_BATTLE ? 6800 : 7800;
+      try {
+        auNoise(s.scrape[2], 'bandpass', s.scrape[0] * r, s.scrape[1] * r, s.scrape[3] * v, 2.6, 0, 0.24, true);
+        s.p.forEach(function (q) { auPartial(q[0] * r, q[1] * decay, q[2] * v, 0.008, 0.42); });
+        auDrum(s.thock[0] * r, s.thock[1], s.thock[2], s.thock[3] * v, 0.006, 0.22);
+        auNoise(0.035, 'bandpass', 5200, 2400, 0.05 * v, 0.8, 0.004, 0.16, true); /* tia lửa ngắn, đã hạ gain */
+        if (Math.random() < (AU_BATTLE ? 0.12 : 0.30)) auPartial(6800 * r, 0.24 * decay, 0.026 * v, 0.03, 0.5);
+        if (Math.random() < (AU_BATTLE ? 0.10 : 0.22)) /* lưỡi trượt nhau, hiếm trong trận */
+          s.p.slice(0, 3).forEach(function (q) { auPartial(q[0] * r * 1.06, q[1] * decay * 0.7, q[2] * 0.42 * v, 0.075 + Math.random() * 0.05, 0.42); });
+      } finally { AU_LOWPASS = 0; }
     }
     function auRiser(dur, v, delay) { /* tụ khí dâng lên trước khi tung chiêu */
       if (!AC) return;
-      var t = AC.currentTime + (delay || 0);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
       var flt = AC.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 2.2;
       flt.frequency.setValueAtTime(240, t);
       flt.frequency.exponentialRampToValueAtTime(3600, t + dur);
@@ -5089,7 +5186,7 @@
     }
     function auPad(v, delay, dur) { /* bè trầm kiểu hợp xướng cho ULT */
       if (!AC) return;
-      var t = AC.currentTime + (delay || 0);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
       [146.83, 220, 293.66, 440].forEach(function (f, i) {
         [-5, 4].forEach(function (cents) {
           var o = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter();
@@ -5109,9 +5206,9 @@
       if (el === 'fire') { /* lửa gầm + tàn lửa nổ lách tách */
         auNoise(0.85 * m, 'bandpass', 360, 2100, 0.30 * v * m, 0.9, d, 0.45, true);
         auNoise(0.6 * m, 'lowpass', 900, 120, 0.22 * v * m, 0.8, d + 0.03, 0.4, true);
-        for (var i = 0; i < 5; i++) auNoise(0.05, 'highpass', 5200, 1800, 0.07 * v, 1, d + 0.08 + Math.random() * 0.45, 0.3, true);
+        for (var i = 0; i < 5; i++) auNoise(0.05, 'highpass', 5200, 1800, 0.045 * v, 1, d + 0.08 + Math.random() * 0.45, 0.3, true);
       } else if (el === 'bolt') { /* sét xé + sấm trầm */
-        auNoise(0.09, 'highpass', 8000, 1600, 0.30 * v * m, 0.7, d, 0.4, true);
+        auNoise(0.09, 'highpass', 7200, 1600, 0.20 * v * m, 0.7, d, 0.4, true);
         auNoise(0.16, 'bandpass', 3400, 700, 0.18 * v, 1.4, d + 0.05, 0.45, true);
         auDrum(72, 26, 1.0 * m, 0.50 * v * m, d + 0.04, 0.55);
         auNoise(0.8 * m, 'lowpass', 800, 65, 0.24 * v * m, 0.8, d + 0.05, 0.55, true);
@@ -5135,9 +5232,9 @@
         auDrum(76, 24, 1.15, 0.62 * v, 0.55, 0.55);           /* vụ nổ chính */
         auNoise(0.95, 'lowpass', 3200, 70, 0.32 * v, 0.8, 0.55, 0.55, true);
         auElement(el, v, 0.55, true);
-        auArp([293.66, 440, 587.33, 880, 1174.66, 1760], 0.055, 0.10 * v, 1.1, 0.30); /* vuốt đàn tranh */
-        auMetal(392, 2.0, 0.14 * v, 0.58, 0.8);
-        auClang('shield', 0.8 * v);
+        auArp([293.66, 440, 587.33, 880, 1174.66, 1760], 0.055, 0.085 * v, 1.1, 0.30); /* vuốt đàn tranh */
+        auMetal(392, 2.0, 0.11 * v, 0.58, 0.7);
+        auClang('shield', 0.62 * v);
       } else {
         auRiser(0.30, 0.11 * v, 0);
         auDrum(92, 32, 0.65, 0.44 * v, 0.28, 0.45);
@@ -5164,17 +5261,17 @@
       if (w === 'shield') return 'shield';
       return 'sword';
     }
-    function auRich(name, vol) {
+    function auRich(name, vol, mix) {
       var v = vol, r = 0.94 + Math.random() * 0.12; /* lệch cao độ nhẹ, đánh lâu không máy móc */
       switch (name) {
-        case 'clangSword': auClang('sword', v); return true;
-        case 'clangSpear': auClang('spear', v); return true;
-        case 'clangHeavy': auClang('heavy', v); return true;
-        case 'clangShield': auClang('shield', v); return true;
-        case 'arrowHit': auClang('arrow', v); return true;
+        case 'clangSword': auClang('sword', v, mix); return true;
+        case 'clangSpear': auClang('spear', v, mix); return true;
+        case 'clangHeavy': auClang('heavy', v, mix); return true;
+        case 'clangShield': auClang('shield', v, mix); return true;
+        case 'arrowHit': auClang('arrow', v, mix); return true;
         case 'swing': /* lưỡi xé gió trước khi chạm thép */
-          auNoise(0.17, 'bandpass', 650 * r, 4600 * r, 0.15 * v, 1.9, 0, 0.32, true);
-          auPartial(5200 * r, 0.16, 0.028 * v, 0.05, 0.5); return true;
+          auNoise(0.15, 'bandpass', 650 * r, 3800 * r, 0.10 * v, 1.9, 0, 0.24, true);
+          auPartial(4600 * r, 0.13, 0.018 * v, 0.05, 0.4); return true;
         case 'skillFire': auSkillSound('fire', v, false); return true;
         case 'skillWater': auSkillSound('water', v, false); return true;
         case 'skillBolt': auSkillSound('bolt', v, false); return true;
@@ -5185,10 +5282,10 @@
         case 'ultWind': auSkillSound('wind', v, true); return true;
         case 'skillImpact':
           auDrum(88, 30, 0.7, 0.50 * v); auNoise(0.5, 'lowpass', 2800, 90, 0.26 * v, 0.8, 0, 0.5, true);
-          auClang('heavy', 0.75 * v); auMetal(523, 1.0, 0.10 * v, 0.03, 0.7); return true;
+          auClang('heavy', 0.62 * v, mix); auMetal(523, 1.0, 0.08 * v, 0.03, 0.6); return true;
         case 'ultImpact':
           auDrum(72, 23, 1.2, 0.68 * v); auNoise(1.0, 'lowpass', 3600, 65, 0.36 * v, 0.8, 0, 0.6, true);
-          auClang('shield', 1.0 * v); auHorn(73.42, 1.0, 0.18 * v, 0.04);
+          auClang('shield', 0.8 * v, mix); auHorn(73.42, 1.0, 0.16 * v, 0.04);
           auMetal(392, 1.8, 0.13 * v, 0.05, 0.8); return true;
         case 'artifact': /* thần khí xuất thế: chuông + vuốt đàn + kèn */
           auHorn(98, 1.1, 0.18 * v, 0); auDrum(88, 30, 0.7, 0.42 * v, 0.02);
@@ -5219,6 +5316,7 @@
           auHorn(98, 0.85, 0.19 * v, 0); auDrum(104, 40, 0.36, 0.34 * v, 0);
           auDrum(118, 48, 0.28, 0.28 * v, 0.17); auDrum(96, 36, 0.44, 0.36 * v, 0.34);
           auNoise(0.5, 'lowpass', 620, 150, 0.10 * v, 0.9, 0.12, 0.3, true); return true;
+        case 'horn': auHorn(98, 1.0, 0.18 * v, 0); auDrum(96, 36, 0.5, 0.30 * v, 0.02); return true;
         case 'battleStart': auHorn(73.42, 1.3, 0.24 * v, 0); auDrum(88, 30, 0.65, 0.46 * v, 0);
           auDrum(112, 44, 0.4, 0.34 * v, 0.20); auDrum(88, 30, 0.7, 0.44 * v, 0.40);
           auMetal(330, 1.2, 0.10 * v, 0.05, 0.65); return true;
@@ -5289,27 +5387,209 @@
       }
       return false;
     }
-    var SFX_LAST = {};
-    function sfx(name, vol) {
-      if (!state.sound || !AC) return;
-      /* trận đông quân: mỗi loại tiếng tối đa ~14 lần/giây, tránh chồng
-         hàng chục oscillator/filter trong cùng một khung hình */
-      var nowMs = performance.now();
-      /* Ghìm theo NHÓM: leng keng tối đa ~17 đòn/giây dù bao nhiêu quân
-         đang chém nhau, skill hoành tráng không chồng lên nhau thành
-         cháo, ULT luôn có khoảng lặng để nghe rõ. */
-      var grp = /^clang/.test(name) ? 'clang' : /^skill(Fire|Water|Bolt|Wind)$/.test(name) ? 'skillGrand'
-              : /^ult(Fire|Water|Bolt|Wind)$/.test(name) ? 'ultGrand' : name;
-      var gap = grp === 'clang' ? 58 : grp === 'swing' ? 85 : grp === 'arrowHit' ? 70
-              : grp === 'skillGrand' ? 340 : grp === 'ultGrand' ? 850
-              : grp === 'skillImpact' ? 180 : grp === 'ultImpact' ? 500
-              : (name === 'invalid' || name === 'coin') ? 180 : name === 'click' ? 55 : 78;
-      if (nowMs - (SFX_LAST[grp] || 0) < gap) return;
-      SFX_LAST[grp] = nowMs;
-      vol = vol == null ? 1 : vol;
+    /* ===== Ưu tiên, thưa tiếng và ngân sách voice trong trận =====
+       Số liệu trộn: tối đa 6 voice; leng keng mọi nguồn tối đa 8 lần
+       trong 1 giây trượt (lính chỉ 20% đòn được kêu, cách nhau ít nhất
+       120 ms và chừa 2 suất cho tướng; tướng cách 82 ms, mỗi tướng
+       460 ms); tên 18% và 300 ms; cue phụ của skill tướng 850 ms,
+       cue lính và vung vũ khí lính im hẳn; skill lớn tối đa 2 cùng lúc,
+       cái thứ hai lùi 420 ms và giảm còn 50% (chiêu 1 hồi 3 giây và
+       trận chạy x2 nên không thưa nữa là skill nối skill). Ngoài trận giữ nguyên
+       cách kêu giàu lớp của màn xem nhân vật/bản đồ. */
+    var SFX_LAST = {}, AU_CLANG_TIMES = [];
+    function auUnitOpts(u, kind) {
+      return { source: u && u.isGen ? 'general' : 'troop', kind: kind,
+               actor: u ? u.side + ':' + (u.u && u.u.id) : '' };
+    }
+    function auBattleMix(name, opts) {
+      opts = opts || {};
+      var src = opts.source || '', kind = opts.kind || '';
+      var ultGrand = /^ult(Fire|Water|Bolt|Wind)$/.test(name);
+      var skillGrand = /^skill(Fire|Water|Bolt|Wind)$/.test(name);
+      /* Cue phụ trong hoạt ảnh không bao giờ được thăng hạng theo tên
+         (ultBoom/bow/heal trong cue vẫn chỉ là tiếng nền thưa). */
+      if (kind === 'cue')
+        return src === 'general'
+          ? { category: 'ambient', priority: 0, channel: 'sfx', duration: 480, volume: 0.36,
+              delayMs: 0, gate: 'skillCue', gap: 850, maxActive: 1 }
+          : { category: 'ambient', priority: 0, channel: 'sfx', duration: 200, volume: 0,
+              delayMs: 0, chance: 0, maxActive: 1 };
+      if (kind === 'event' || ['battleStart', 'victory', 'defeat', 'capture', 'artifact', 'horn'].indexOf(name) >= 0)
+        return { category: 'event', priority: 5, channel: name === 'ultBoom' ? 'ult' : 'sfx', duration: 1300,
+                 volume: 0.92, delayMs: 0, gate: 'event:' + name, gap: 500, maxActive: 2 };
+      if (ultGrand || name === 'ultImpact' || name === 'ultBoom')
+        return { category: 'ult', priority: 5, channel: 'ult', duration: ultGrand ? 1750 : 1050,
+                 volume: ultGrand ? 0.96 : 0.88, delayMs: 0, duck: true, maxActive: 3,
+                 grand: ultGrand ? 'ult' : '', gate: ultGrand ? '' : 'ultImpact', gap: 720 };
+      if (skillGrand)
+        return { category: 'skill', priority: 4, channel: 'sfx', duration: 1350, volume: 0.90,
+                 delayMs: 0, grand: 'skill', maxActive: 3 };
+      if (kind === 'skillCast' && src === 'general')
+        return { category: 'skill', priority: 4, channel: 'sfx', duration: 720, volume: 0.72,
+                 delayMs: 0, gate: 'skillCast', gap: 420, maxActive: 3 };
+      if (kind === 'skillImpact' && src === 'general')
+        return { category: 'skill', priority: 4, channel: 'sfx', duration: 620, volume: 0.62,
+                 delayMs: 0, gate: 'skillImpact', gap: 650, maxActive: 3 };
+      if (name === 'heal' && src === 'general')
+        return { category: 'skill', priority: 4, channel: 'sfx', duration: 700, volume: 0.66,
+                 delayMs: 0, gate: 'heal', gap: 650, maxActive: 3 };
+      if (/^clang/.test(name) && src === 'general')
+        return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 420, volume: 0.84,
+                 delayMs: 0, clang: true, maxActive: 3 };
+      if (kind === 'swing' && src === 'general')
+        return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 190, volume: 0.58,
+                 delayMs: 0, gate: 'generalSwing', gap: 240, actorGate: 'swing', actorGap: 520, maxActive: 3 };
+      if (kind === 'arrowLaunch' && src === 'general')
+        return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 260, volume: 0.72,
+                 delayMs: 0, gate: 'generalBow', gap: 220, actorGate: 'bow', actorGap: 520, maxActive: 3 };
+      if (kind === 'arrowHit' && src === 'general')
+        return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 240, volume: 0.68,
+                 delayMs: 0, gate: 'generalArrowHit', gap: 220, maxActive: 3 };
+      if (/^clang/.test(name))
+        return { category: 'troopClang', priority: 2, channel: 'sfx', duration: 300, volume: 0.46,
+                 delayMs: 0, clang: true, chance: 0.20, maxActive: 2 };
+      if (kind === 'arrowLaunch' || kind === 'arrowHit' || name === 'arrowHit' || name === 'bow' || name === 'crossbow')
+        return { category: 'arrow', priority: 1, channel: 'sfx', duration: 230, volume: 0.48,
+                 delayMs: 0, gate: 'arrow', gap: 300, chance: 0.18, maxActive: 1 };
+      if (kind === 'swing')
+        return { category: 'ambient', priority: 0, channel: 'sfx', duration: 200, volume: 0,
+                 delayMs: 0, chance: 0, maxActive: 1 };
+      if (kind === 'skillCast' || kind === 'skillImpact' || name === 'heal')
+        return { category: 'ambient', priority: 0, channel: 'sfx', duration: 420, volume: 0.34,
+                 delayMs: 0, gate: 'troopSkill', gap: 950, chance: 0.25, maxActive: 1 };
+      return { category: 'ambient', priority: 0, channel: 'sfx', duration: 520, volume: 0.55,
+               delayMs: 0, gate: 'ambient:' + name, gap: 700, maxActive: 1 };
+    }
+    function auActiveVoices(now) {
+      return AU_VOICES.filter(function (v) { return !v.faded && v.end > now; });
+    }
+    function auGateBattleMix(mix, opts, now) {
+      opts = opts || {};
+      if (mix.chance != null && Math.random() >= mix.chance) return false;
+      if (mix.grand) {
+        var grands = auActiveVoices(now).filter(function (v) { return v.grand === mix.grand; });
+        if (grands.length >= 2) return false;
+        if (grands.length === 1) {
+          var spacing = mix.grand === 'ult' ? 480 : 420;
+          mix.delayMs = Math.max(0, grands[0].start + spacing - now);
+          mix.volume *= mix.grand === 'ult' ? 0.68 : 0.50;
+        }
+        return true;
+      }
+      if (mix.clang) {
+        AU_CLANG_TIMES = AU_CLANG_TIMES.filter(function (t) { return t > now - 1000; });
+        var last = AU_CLANG_TIMES.length ? Math.max.apply(null, AU_CLANG_TIMES) : -1e9;
+        if (mix.category === 'generalHit') {
+          var actorKey = opts.actor ? 'generalHit:' + opts.actor : '';
+          if (actorKey && now - (SFX_LAST[actorKey] || 0) < 460) return false;
+          var start = Math.max(now, last + 82);
+          if (start - now > 260) return false;
+          if (AU_CLANG_TIMES.filter(function (t) { return t > start - 1000 && t <= start; }).length >= 8) return false;
+          mix.delayMs = start - now;
+          AU_CLANG_TIMES.push(start);
+          if (actorKey) SFX_LAST[actorKey] = start;
+          return true;
+        }
+        if (now < last + 120) return false;
+        if (AU_CLANG_TIMES.filter(function (t) { return t > now - 1000 && t <= now; }).length >= 6) return false;
+        AU_CLANG_TIMES.push(now);
+        return true;
+      }
+      if (mix.actorGate && opts.actor) {
+        var aKey = mix.actorGate + ':' + opts.actor;
+        if (now - (SFX_LAST[aKey] || 0) < mix.actorGap) return false;
+        SFX_LAST[aKey] = now;
+      }
+      if (mix.gate) {
+        if (now - (SFX_LAST[mix.gate] || 0) < mix.gap) return false;
+        SFX_LAST[mix.gate] = now;
+      }
+      return true;
+    }
+    function auFadeVoice(v, seconds) {
+      if (!v || v.faded || !AC) return;
+      v.faded = true; v.fadeAt = performance.now();
+      var t = AC.currentTime;
+      [v.clean.gain, v.drive.gain, v.wet.gain].forEach(function (p) {
+        p.cancelScheduledValues(t); p.setValueAtTime(p.value, t);
+        p.linearRampToValueAtTime(0.0001, t + seconds);
+      });
+    }
+    function auPruneVoices(now) {
+      for (var i = AU_VOICES.length - 1; i >= 0; i--) {
+        var v = AU_VOICES[i];
+        if (now > v.cleanupAt || (v.faded && now > v.fadeAt + 160)) {
+          try { v.clean.disconnect(); v.drive.disconnect(); v.wet.disconnect(); } catch (e) {}
+          AU_VOICES.splice(i, 1);
+        }
+      }
+    }
+    function auAdmitVoice(mix, now) {
+      auPruneVoices(now);
+      var active = auActiveVoices(now);
+      if (AU_BATTLE && mix.maxActive &&
+          active.filter(function (v) { return v.category === mix.category; }).length >= mix.maxActive) return false;
+      var cap = AU_BATTLE ? 6 : 14;
+      if (active.length >= cap) {
+        active.sort(function (a, b) { return a.priority - b.priority || a.start - b.start; });
+        if (mix.priority <= active[0].priority) return false;
+        auFadeVoice(active[0], 0.035); AU_STATS.steals++;
+      }
+      return true;
+    }
+    function auMakeVoice(name, mix, now) {
+      var ch = AU_CHANNELS[mix.channel] || AU_CHANNELS.sfx;
+      var clean = AC.createGain(), drive = AC.createGain(), wet = AC.createGain();
+      clean.connect(ch.input); drive.connect(ch.drive); wet.connect(ch.wet);
+      var start = now + (mix.delayMs || 0);
+      return { id: ++AU_VOICE_ID, name: name, category: mix.category, priority: mix.priority,
+               grand: mix.grand || '', start: start, end: start + mix.duration,
+               cleanupAt: start + mix.duration + 1600, faded: false, fadeAt: 0,
+               clean: clean, drive: drive, wet: wet };
+    }
+    function sfx(name, vol, opts) {
+      if (!state.sound || !AC || !AU_CHANNELS) return false;
+      var nowMs = performance.now(), mix;
+      opts = opts || {};
+      if (AU_BATTLE) {
+        mix = auBattleMix(name, opts);
+        if (!auGateBattleMix(mix, opts, nowMs)) {
+          auCount(AU_STATS.dropped, mix.category); auCount(AU_STATS.droppedByName, name);
+          return false;
+        }
+      } else {
+        /* Ngoài trận chỉ chống chồng node trong cùng một khung hình;
+           màn xem nhân vật vẫn nghe đủ cue riêng của từng skill. */
+        var grp = /^clang/.test(name) ? 'clang' : /^skill(Fire|Water|Bolt|Wind)$/.test(name) ? 'skillGrand'
+                : /^ult(Fire|Water|Bolt|Wind)$/.test(name) ? 'ultGrand' : name;
+        var gap = grp === 'clang' ? 58 : grp === 'swing' ? 85 : grp === 'arrowHit' ? 70
+                : grp === 'skillGrand' ? 340 : grp === 'ultGrand' ? 850
+                : grp === 'skillImpact' ? 180 : grp === 'ultImpact' ? 500
+                : (name === 'invalid' || name === 'coin') ? 180 : name === 'click' ? 55 : 78;
+        if (nowMs - (SFX_LAST[grp] || 0) < gap) return false;
+        SFX_LAST[grp] = nowMs;
+        var isUlt = /^ult(Fire|Water|Bolt|Wind|Impact|Boom)$/.test(name);
+        mix = { category: isUlt ? 'ult' : 'ui', priority: isUlt ? 5 : 3,
+                channel: isUlt ? 'ult' : 'sfx', duration: 1300, volume: 1,
+                delayMs: 0, duck: isUlt };
+      }
+      if (!auAdmitVoice(mix, nowMs)) {
+        auCount(AU_STATS.dropped, mix.category); auCount(AU_STATS.droppedByName, name);
+        return false;
+      }
+      vol = (vol == null ? 1 : vol) * mix.volume;
+      var voice = auMakeVoice(name, mix, nowMs);
+      AU_VOICES.push(voice);
+      AU_STATS.maxVoices = Math.max(AU_STATS.maxVoices, auActiveVoices(nowMs).length);
+      auCount(AU_STATS.played, mix.category); auCount(AU_STATS.playedByName, name);
+      AU_STATS.triggers.push({ t: voice.start, name: name, category: mix.category, priority: mix.priority });
+      if (AU_STATS.triggers.length > 1600) AU_STATS.triggers.splice(0, AU_STATS.triggers.length - 1600);
       AU_LOG.push(name); if (AU_LOG.length > 400) AU_LOG.splice(0, AU_LOG.length - 400);
+      if (mix.duck) auDuckForUlt((mix.delayMs || 0) / 1000);
+      var prevVoice = AU_CURRENT_VOICE, prevDelay = AU_DELAY, prevChannel = AU_ROUTE_CHANNEL;
+      AU_CURRENT_VOICE = voice; AU_DELAY = (mix.delayMs || 0) / 1000; AU_ROUTE_CHANNEL = mix.channel;
       try {
-        if (auRich(name, vol)) return;
+        if (auRich(name, vol, mix)) return true;
         if (name === 'mine') { tone(1950, 1500, 0.09, 'square', 0.05 * vol); tone(2650, 2100, 0.07, 'triangle', 0.07 * vol); noiseBurst(0.08, 4000, 1200, 0.10 * vol, 'highpass'); }
         else if (name === 'slash') { noiseBurst(0.16, 900, 4200, 0.14 * vol); }
         else if (name === 'thrust') { noiseBurst(0.13, 600, 2400, 0.10 * vol); }
@@ -5355,6 +5635,8 @@
         else if (name === 'drumBig') { tone(65, 34, 0.62, 'sine', 0.44 * vol); noiseBurst(0.42, 650, 80, 0.22 * vol, 'lowpass'); tone(147, 82, 0.30, 'triangle', 0.10 * vol); }
         else if (name === 'whip') { noiseBurst(0.12, 900, 6500, 0.20 * vol); tone(1568, 392, 0.10, 'square', 0.045 * vol); }
       } catch (e) { /* âm thanh không bao giờ làm sập game */ }
+      finally { AU_CURRENT_VOICE = prevVoice; AU_DELAY = prevDelay; AU_ROUTE_CHANNEL = prevChannel; AU_LOWPASS = 0; }
+      return true;
     }
 
     /* =====================================================================
@@ -14942,6 +15224,7 @@
       b.addEventListener('click', function () {
         ensureAudio();
         state[key] = !state[key];
+        if (key === 'sound') auApplyMute();
         b.setAttribute('aria-pressed', String(state[key]));
       });
     }
@@ -16293,7 +16576,7 @@
         toastT = setTimeout(function () { el.classList.remove('show'); }, ms || 2600);
       }
       function drum() { sfx('drum', 0.85); }
-      function horn() { if (state.sound && AC) { AU_LOG.push('horn'); auHorn(98, 1.0, 0.20, 0); auDrum(96, 36, 0.5, 0.34, 0.02); } }
+      function horn() { sfx('horn', 1, { kind: 'event' }); }
 
       /* ---------- Điều quân trên bản đồ ---------- */
       function nearestNode(x, y) {
@@ -17116,7 +17399,7 @@
         $('rtk-sound').hidden = true; $('rtk-menu').hidden = true;
         sizeCanvas();
         buildBattleUI();
-        AU_BATTLE = true; sfx('battleStart', 1);
+        auSetBattleAudio(true); sfx('battleStart', 1);
         var vs = [0, 1].map(function (side) {
           var names = B.squads[side].map(squadName);
           if (o.garrisonSide === side) names.push('đồn trú ' + garMen);
@@ -17218,14 +17501,14 @@
           u.st = 'rout'; u.skill = -1; u.atkT = -1;
           addFloatB(u.x, u.y, u.u.name + ' rút lui!', '#f2cd6a', true);
           B.units.forEach(function (q) { if (q.gen === u && aliveUnit(q)) { q.st = 'flee'; q.skill = -1; q.atkT = -1; } });
-          sfx('roar', 0.6);
+          sfx('roar', 0.6, { source: 'general', kind: 'event', actor: u.side + ':' + u.u.id });
         } else if (u.hp <= 0) {
           defeated = true;
           u.hp = 0; u.st = 'dead'; u.deathT = 0; u.skill = -1; u.atkT = -1;
           if (u.isGen) {
             addFloatB(u.x, u.y, u.u.name + ' ngã xuống!', '#ffd23e', true);
             B.units.forEach(function (q) { if (q.gen === u && aliveUnit(q)) { q.st = 'flee'; q.skill = -1; q.atkT = -1; } });
-            B.shake = Math.max(B.shake, 7); sfx('ultBoom', 0.7);
+            B.shake = Math.max(B.shake, 7); sfx('ultBoom', 0.7, { source: 'general', kind: 'event', actor: u.side + ':' + u.u.id });
           }
         }
         if (crit && dealt > 0) addFloatB(u.x, u.y, 'BẠO KÍCH', '#ffd23e', true, u.isGen ? 252 : 168);
@@ -17274,8 +17557,8 @@
           /* skill hoành tráng theo hệ khí: tụ khí, trống trầm, nguyên tố,
              vuốt đàn tranh; ULT thêm kèn, trống dồn và bè trầm */
           var el = auElementOf(u.u);
-          sfx((idx === 3 ? 'ult' : 'skill') + el.charAt(0).toUpperCase() + el.slice(1), idx === 3 ? 1 : 0.92);
-        } else sfx(idx === 2 ? 'shield' : 'qiSlash', 0.8);
+          sfx((idx === 3 ? 'ult' : 'skill') + el.charAt(0).toUpperCase() + el.slice(1), idx === 3 ? 1 : 0.92, auUnitOpts(u, 'skillCast'));
+        } else sfx(idx === 2 ? 'shield' : 'qiSlash', 0.8, auUnitOpts(u, 'skillCast'));
         return true;
       }
 
@@ -17297,8 +17580,8 @@
           hurt(e, hit[1] * mul * (e.isGen ? 0.92 : 0.52), idx === 3 || hit[1] > 200, u);
         });
         var n = targets.length;
-        if (n && idx === 3) { B.shake = Math.max(B.shake, 9); sfx('ultImpact', 0.95); }
-        else if (n) sfx(u.isGen ? 'skillImpact' : 'qiBoom', u.isGen ? 0.8 : 0.45);
+        if (n && idx === 3) { B.shake = Math.max(B.shake, 9); sfx('ultImpact', 0.95, auUnitOpts(u, 'skillImpact')); }
+        else if (n) sfx(u.isGen ? 'skillImpact' : 'qiBoom', u.isGen ? 0.8 : 0.45, auUnitOpts(u, 'skillImpact'));
         return n;
       }
       function genThink(u) {
@@ -17351,7 +17634,7 @@
         for (var pi = B.projs.length - 1; pi >= 0; pi--) {
           var prj = B.projs[pi];
           prj.t += dt / prj.dur;
-          if (prj.t >= 1 && !prj.hit) { prj.hit = true; if (aliveUnit(prj.target)) { hurt(prj.target, prj.dmg, false, prj.source); sfx('arrowHit', 0.85); } }
+          if (prj.t >= 1 && !prj.hit) { prj.hit = true; if (aliveUnit(prj.target)) { hurt(prj.target, prj.dmg, false, prj.source); sfx('arrowHit', 0.85, auUnitOpts(prj.source, 'arrowHit')); } }
           if (prj.t >= 1.05) { B.projs.splice(pi, 1); prj.target = null; prj.source = null; B.projPool.push(prj); }
         }
 
@@ -17376,7 +17659,7 @@
             u.skillT += dt;
             var spec = skillSpec(u.u, idx);
             if (spec && spec.cues) spec.cues.forEach(function (cue, ci) {
-              if (before < cue[0] && u.skillT >= cue[0] && ['dust', 'crack', 'shake'].indexOf(cue[1]) < 0) sfx(cue[1], 0.75);
+              if (before < cue[0] && u.skillT >= cue[0] && ['dust', 'crack', 'shake'].indexOf(cue[1]) < 0) sfx(cue[1], 0.75, auUnitOpts(u, 'cue'));
             });
             skillHits(u, idx).forEach(function (hit, hi) {
               if (before < hit[0] && u.skillT >= hit[0] && !u.fired[hi]) { u.fired[hi] = 1; fireSkillHit(u, idx, hit); }
@@ -17388,13 +17671,13 @@
                 }
               });
               addFloatB(u.x, u.y, 'Hộ thể · hồi máu', '#8fe8ae', false);
-              sfx('heal', 0.8);
+              sfx('heal', 0.8, auUnitOpts(u, 'skillImpact'));
             }
             if (u.u.isTroop && u.u.id === 'yBinh' && idx === 1 && before < 0.5 && u.skillT >= 0.5) {
               B.units.forEach(function (q) {
                 if (q.side === u.side && aliveUnit(q) && Math.abs(q.x - u.x) < 300) q.hp = Math.min(q.max, q.hp + q.max * 0.16);
               });
-              sfx('heal', 0.7);
+              sfx('heal', 0.7, auUnitOpts(u, 'skillImpact'));
             }
             if (u.skillT >= dur) { u.skill = -1; u.atkCd = Math.max(u.atkCd, 0.25); }
             return;
@@ -17426,7 +17709,7 @@
                   shot.dmg = dmg; shot.fire = /hoa|Hoa/.test(u.u.id) || u.u.id === 'giacat' || u.u.id === 'lucton' || u.u.id === 'chudu';
                   B.projs.push(shot);
                 } else hurt(e, dmg, false, u);
-                sfx(u.u.weapon === 'crossbow' || u.u.id === 'noBinh' ? 'crossbow' : 'bow', u.isGen ? 0.9 : 0.55);
+                sfx(u.u.weapon === 'crossbow' || u.u.id === 'noBinh' ? 'crossbow' : 'bow', u.isGen ? 0.9 : 0.55, auUnitOpts(u, 'arrowLaunch'));
               } else if (Math.abs(e.x - u.x) < u.range + 46) {
                 hurt(e, dmg * (e.isGen ? 0.85 : 1), false, u);
                 /* leng keng đúng vũ khí: khiên đỡ vang chiêng, phủ/chùy
@@ -17437,7 +17720,7 @@
                          : auWeaponKind(u.u) === 'heavy' ? 'Heavy'
                          : auWeaponKind(u.u) === 'spear' ? 'Spear'
                          : auWeaponKind(u.u) === 'shield' ? 'Shield' : 'Sword';
-                sfx('clang' + kind, u.isGen ? 1 : 0.72);
+                sfx('clang' + kind, u.isGen ? 1 : 0.72, auUnitOpts(u, 'hit'));
               }
             }
             if (u.atkT >= u.atkDur) { u.atkT = -1; u.atkCd = u.isGen ? 0.32 : 0.42 + Math.random() * 0.3; }
@@ -17449,7 +17732,7 @@
             if (Math.abs(dy) > 10) u.y += clamp(dy, -10 * dt, 10 * dt);
             if (u.atkCd <= 0) {
               u.atkT = 0; u.atkHit = false;
-              if (!u.ranged) sfx('swing', u.isGen ? 0.9 : 0.55);
+              if (!u.ranged) sfx('swing', u.isGen ? 0.9 : 0.55, auUnitOpts(u, 'swing'));
               u.atkDur = u.isGen ? 0.95 : clamp(skillDuration(u.u, 0), 0.7, 1.25);
             }
           } else {
@@ -17623,7 +17906,7 @@
         saveGame();
       }
       function closeBattle() {
-        AU_BATTLE = false;
+        auSetBattleAudio(false);
         if (B && G) G.speed = B.mapSpeed === 2 ? 2 : 1; /* về bản đồ đúng tốc độ cũ */
         B = null;
         syncSpeedBtn();
@@ -19586,7 +19869,6 @@
           var inc = nodeIncome(n); incG += inc.gold; incF += inc.food;
         });
         var men = playerSquads().reduce(function (a, q) { return a + q.troops; }, 0);
-        var free = NODES.filter(function (n) { return n.type === 'city' && n.owner === 'none'; }).length;
         return '<div class="rtk-home">' +
           '<div class="rtk-pill-row">' +
           pillHtml('gold', null, '+' + incG, '/5s') +
@@ -19612,14 +19894,7 @@
               '<span class="men">' + ico('troops', '#57d982') + q.troops + ' · ' + hp + '%</span></span>' +
               '<span class="rtk-gen-place">' + squadPlaceLabel(q) + '</span></span>' +
               ico('arrow', '#f2cd6a') + '</button>';
-          }).join('') + '</div>' +
-          '<div class="rtk-fac-line">' +
-          ['shu', 'wei', 'wu'].map(function (f) {
-            return '<span class="rtk-dot" style="background:' + FAC[f].color + '"></span>' +
-              FAC[f].name + ' <b>' + citiesOf(f).length + '</b>';
-          }).join('<span class="sp"></span>') +
-          '<span class="sp"></span><span class="rtk-dot" style="background:' + FAC.none.color + '"></span>' +
-          'Tự do <b>' + free + '</b></div></div>';
+          }).join('') + '</div></div>';
       }
       function refreshInfo() {
         if (!G) return;
@@ -20034,7 +20309,7 @@
         syncSpeedBtn();
       });
       $('rtk-sound').addEventListener('click', function () {
-        ensureAudio(); state.sound = !state.sound;
+        ensureAudio(); state.sound = !state.sound; auApplyMute();
         this.setAttribute('aria-pressed', String(state.sound));
         var t = $('tog-sound'); if (t) t.setAttribute('aria-pressed', String(state.sound));
         if (state.sound) drum();
@@ -20270,7 +20545,18 @@
         spriteKeys: function () { return Array.from(SPRITES.keys()); }, get CV() { return CV; },
         audio: { sfx: sfx, ensureAudio: ensureAudio, log: AU_LOG, state: state,
                  get battle() { return AU_BATTLE; }, get marching() { return AU_MARCHING; },
-                 get ctx() { return AC; }, get bgmStep() { return AU_BGM_STEP; } }
+                 get ctx() { return AC; }, get master() { return AU_MASTER; }, get bgmStep() { return AU_BGM_STEP; },
+                 setBattleAudio: auSetBattleAudio, applyMute: auApplyMute,
+                 mixStats: function () { return AU_STATS; },
+                 resetMixStats: function () { AU_STATS = auFreshStats(); AU_CLANG_TIMES = []; SFX_LAST = {}; AU_VOICES = []; return AU_STATS; },
+                 voices: function () { return auActiveVoices(performance.now()).map(function (v) {
+                   return { name: v.name, category: v.category, priority: v.priority, start: v.start, end: v.end }; }); },
+                 mix: function () { return !AU_CHANNELS ? null : {
+                   battle: AU_BATTLE, bgmGain: AU_CHANNELS.bgm.input.gain.value,
+                   bgmLowpass: AU_CHANNELS.bgm.filter.frequency.value,
+                   sfxGain: AU_CHANNELS.sfx.input.gain.value, ultGain: AU_CHANNELS.ult.input.gain.value,
+                   reverb: AU_REVERB_RETURN.gain.value, master: AU_MASTER.gain.value,
+                   compThreshold: AU_BUS.threshold.value, limiterThreshold: AU_LIMITER.threshold.value }; } }
       };
     })();
     </script>
