@@ -5611,57 +5611,209 @@
     }
     /* Bộ tiếng giàu lớp theo công thức 2v2; trả true nếu đã phát.
        Tiếng lạ còn lại rơi xuống bảng tổng hợp cũ bên dưới. */
-    /* ===== LENG KENG VŨ KHÍ + SKILL HOÀNH TRÁNG =====
-       Thép thật không reo theo quãng tám: mỗi va chạm là chùm bồi âm
-       lệch chuẩn (2,7 / 4,1 / 5,9 kHz...) tắt dần khác nhau, cộng tiếng
-       lưỡi cọ "xoẹt", tiếng "cốp" thân vũ khí và lệch cao độ ngẫu nhiên
-       từng đòn. Kiếm sáng chói, thương đâm gọn, phủ/chùy trầm nặng,
-       khiên đỡ vang như chiêng, tên cắm "phập". Skill có tiếng tụ khí
-       dâng lên, trống trầm, lớp nguyên tố theo màu khí của tướng và
-       vuốt đàn tranh; ULT thêm kèn chiến, trống taiko dồn, bè trầm và
-       vụ nổ lớn. Mọi lớp qua bus nén + vang hội trường sẵn có, và bị
-       ghìm nhịp trong sfx() để trận đông không thành nồi cháo tiếng. */
-    function auPartial(freq, dur, vol, delay, wet) {
+    /* ===== TIẾNG VŨ KHÍ: VA CHẠM THẬT, KHÔNG CHUÔNG =====
+       Nghiên cứu nguồn (2026-12-15): Frontier Oath (supply) chỉ có beep()
+       oscillator cho roar/card/win/lose/coin, không có tiếng vũ khí. Tam
+       Quốc Linh Hồn 2v2 nghe thật vì playWeaponSfx/playHitSfx phát MP3
+       nhúng REAL_SFX (129 file, ghi "âm thanh thật, chỉ nội bộ"), không
+       phải công thức tổng hợp; còn playMetal của nó là 4 sine reo dài
+       0,65 giây kiểu chuông chùa. Bản RTK cũ bắt chước đúng playMetal đó
+       (sine 0,3-1,15 giây + vang 0,42) nên đánh nhau nghe như gõ chuông.
+       Không chép MP3 của game khác; dựng lại vật lý va chạm bằng WebAudio:
+       (1) transient "tách" băng rộng dưới 1 ms, (2) nhiễu cọ thép 3-6 kHz
+       làm lớp to nhất, (3) mode kim loại lệch chuẩn chỉ là lớp phụ nhỏ,
+       tắt trong 45-150 ms và tụt cao độ 4-7%, (4) thân trầm 90-200 Hz,
+       (5) thỉnh thoảng một tiếng lạch cạch phụ khi lưỡi trượt. Trúng người
+       là "thụp" đục không mode thép; chạm giáp/khiên mới leng keng. Vang
+       của lớp vũ khí hạ còn 0,08-0,16 để tiếng khô và gần. Bàn trộn trận
+       (trần voice, ưu tiên, thưa tiếng lính, dìm nhạc khi ULT) giữ nguyên. */
+    function auBurst(dur, type, f0, f1, vol, q, delay, wet) {
+      /* Nhiễu va chạm: attack 0,8 ms (auNoise cũ attack tới 50 ms nên
+         mềm như gió, không có cạnh "tách" của thép chạm nhau). */
+      if (!AC) return;
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
+      var src = AC.createBufferSource(); src.buffer = auNoiseBuf(); src.loop = true;
+      var flt = AC.createBiquadFilter(); flt.type = type; flt.Q.value = q || 1;
+      flt.frequency.setValueAtTime(Math.max(40, f0), t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.0006, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.0008);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+      src.connect(flt); flt.connect(g); auRoute(g, wet == null ? 0.12 : wet, true);
+      src.start(t, Math.random() * 1.6); src.stop(t + dur + 0.03);
+    }
+    function auWhoosh(dur, f0, f1, vol, q, delay, wet) {
+      /* Lưỡi xé gió: nhiễu bandpass quét xuống, phồng ở giữa rồi tắt. */
+      if (!AC) return;
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
+      var src = AC.createBufferSource(); src.buffer = auNoiseBuf(); src.loop = true;
+      var flt = AC.createBiquadFilter(); flt.type = 'bandpass'; flt.Q.value = q || 1.3;
+      flt.frequency.setValueAtTime(f0, t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t + dur);
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.0006, t);
+      g.gain.linearRampToValueAtTime(vol, t + dur * 0.38);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+      src.connect(flt); flt.connect(g); auRoute(g, wet == null ? 0.14 : wet, true);
+      src.start(t, Math.random() * 1.6); src.stop(t + dur + 0.03);
+    }
+    function auMode(freq, dur, vol, delay, drop, type) {
+      /* Một mode cộng hưởng: nhỏ, tắt nhanh, tụt cao độ — thép bị tay
+         cầm ghìm, không reo tự do như chuông. */
+      if (!AC) return;
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(freq * (drop || 0.95), t + dur);
+      g.gain.setValueAtTime(0.0006, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.0015);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+      o.connect(g); auRoute(g, 0.10, false);
+      o.start(t); o.stop(t + dur + 0.03);
+    }
+    function auBody(f0, f1, dur, vol, delay) {
+      /* Thân vũ khí / ngực giáp rung trầm, khô và ngắn. */
       if (!AC) return;
       var t = AC.currentTime + AU_DELAY + (delay || 0);
       var o = AC.createOscillator(), g = AC.createGain();
       o.type = 'sine';
-      o.frequency.setValueAtTime(freq, t);
-      o.frequency.exponentialRampToValueAtTime(freq * 0.982, t + dur);
-      g.gain.setValueAtTime(0.0008, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-      o.connect(g); auRoute(g, wet == null ? 0.5 : wet, false);
-      o.start(t); o.stop(t + dur + 0.04);
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+      g.gain.setValueAtTime(0.0006, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+      o.connect(g); auRoute(g, 0.10, true);
+      o.start(t); o.stop(t + dur + 0.03);
     }
-    function auClang(kind, v, mix) {
-      var r = 0.92 + Math.random() * 0.18; /* mỗi đòn một cao độ */
-      var decay = mix && mix.category === 'troopClang' ? 0.52 : AU_BATTLE ? 0.72 : 1;
-      var sets = {
-        sword:  { p: [[2730, .58, .135], [4120, .40, .09], [5890, .24, .052], [8210, .13, .024], [1490, .30, .065]],
-                  scrape: [2200, 6200, .09, .11], thock: [210, 70, .15, .18] },
-        spear:  { p: [[1960, .42, .125], [3170, .30, .082], [4740, .18, .045], [1120, .26, .075]],
-                  scrape: [1400, 4600, .075, .09], thock: [180, 62, .17, .22] },
-        heavy:  { p: [[618, .85, .17], [1184, .62, .12], [1872, .42, .09], [2690, .26, .058], [3920, .15, .03]],
-                  scrape: [700, 2400, .085, .09], thock: [120, 40, .32, .40] },
-        shield: { p: [[411, 1.15, .16], [1083, .85, .11], [1694, .60, .08], [2417, .40, .052], [3470, .22, .028]],
-                  scrape: [900, 3000, .07, .075], thock: [140, 48, .28, .34] },
-        arrow:  { p: [[3240, .18, .045], [4980, .11, .026]],
-                  scrape: [2800, 1100, .055, .07], thock: [165, 58, .18, .27] }
-      };
-      var s = sets[kind] || sets.sword;
-      /* Toàn bộ va chạm qua lọc thấp 6,8 kHz trong trận: còn leng keng
-         nhưng không còn tia cao chói tai trên loa điện thoại. */
-      AU_LOWPASS = AU_BATTLE ? 6800 : 7800;
+    /* Bảng vật liệu: modes [Hz, giây, gain] đều tắt <= 0,15 s và nhỏ hơn
+       hẳn lớp nhiễu; click [Hz, giây, gain]; scrape [f0, f1, giây, gain, Q];
+       body [f0, f1, giây, gain]; slice là tiếng lưỡi ăn vào người. */
+    var AU_WEAPON = {
+      sword:  { modes: [[2090,.130,.050],[3170,.100,.042],[4710,.075,.028],[6830,.050,.014],[1320,.090,.034]],
+                click: [2800,.012,.34], scrape: [4800,2900,.075,.30,.9], scrape2: [1900,1150,.050,.15,1.2],
+                body: [168,82,.110,.17], slice: [2600,850,.085,.13], thock: [950,320,.090,.30], fleshBody: [138,70,.120,.22] },
+      dagger: { modes: [[2680,.090,.042],[4210,.070,.034],[6400,.045,.016]],
+                click: [3400,.009,.30], scrape: [5600,3400,.055,.24,1.0], scrape2: [2300,1400,.038,.11,1.2],
+                body: [190,95,.080,.12], slice: [3200,1100,.065,.11], thock: [850,300,.075,.24], fleshBody: [145,78,.095,.17] },
+      spear:  { modes: [[1760,.090,.044],[2890,.070,.034],[4380,.050,.018]],
+                click: [2400,.010,.30], scrape: [3900,2300,.055,.22,1.1], scrape2: [1500,900,.045,.13,1.2],
+                body: [152,76,.100,.18], slice: [2100,700,.070,.10], thock: [800,280,.085,.28], fleshBody: [128,66,.110,.21],
+                shaft: [238,.070,.075] },
+      heavy:  { modes: [[486,.150,.070],[1030,.120,.055],[1710,.090,.038],[2630,.060,.020]],
+                click: [1500,.014,.32], scrape: [2600,1300,.080,.24,.8], scrape2: [950,520,.070,.20,1.0],
+                body: [112,52,.170,.34], slice: [1300,420,.090,.12], thock: [650,190,.130,.38], fleshBody: [104,50,.170,.34],
+                crunch: 1 },
+      shield: { modes: [[372,.150,.066],[813,.130,.050],[1390,.100,.036],[2210,.070,.020],[3310,.045,.010]],
+                click: [1700,.013,.33], scrape: [3000,1600,.070,.25,.8], scrape2: [820,470,.075,.21,1.0],
+                body: [126,58,.160,.30], slice: [1100,400,.080,.10], thock: [600,200,.120,.34], fleshBody: [112,56,.150,.30],
+                shaft: [208,.080,.085] }
+    };
+    function auWeaponHit(kind, surface, v, mix, delay) {
+      var d = delay || 0, r = 0.94 + Math.random() * 0.13; /* mỗi đòn lệch cao độ nhẹ */
+      var dcy = mix && mix.category === 'troopClang' ? 0.8 : 1;
+      AU_LOWPASS = AU_BATTLE ? 7200 : 8500;
       try {
-        auNoise(s.scrape[2], 'bandpass', s.scrape[0] * r, s.scrape[1] * r, s.scrape[3] * v, 2.6, 0, 0.24, true);
-        s.p.forEach(function (q) { auPartial(q[0] * r, q[1] * decay, q[2] * v, 0.008, 0.42); });
-        auDrum(s.thock[0] * r, s.thock[1], s.thock[2], s.thock[3] * v, 0.006, 0.22);
-        auNoise(0.035, 'bandpass', 5200, 2400, 0.05 * v, 0.8, 0.004, 0.16, true); /* tia lửa ngắn, đã hạ gain */
-        if (Math.random() < (AU_BATTLE ? 0.12 : 0.30)) auPartial(6800 * r, 0.24 * decay, 0.026 * v, 0.03, 0.5);
-        if (Math.random() < (AU_BATTLE ? 0.10 : 0.22)) /* lưỡi trượt nhau, hiếm trong trận */
-          s.p.slice(0, 3).forEach(function (q) { auPartial(q[0] * r * 1.06, q[1] * decay * 0.7, q[2] * 0.42 * v, 0.075 + Math.random() * 0.05, 0.42); });
+        if (kind === 'fan') { /* quạt: gió mềm + giấy phấp phới, không kim loại */
+          auWhoosh(0.20, 1700 * r, 480, 0.20 * v, 0.7, d, 0.16);
+          auBurst(0.05, 'bandpass', 2400 * r, 1200, 0.07 * v, 0.8, d + 0.055, 0.10);
+          auBurst(0.07, 'lowpass', 700, 260, 0.13 * v, 0.8, d + 0.075, 0.10);
+          auBody(132, 74, 0.09, 0.10 * v, d + 0.075);
+          return;
+        }
+        if (kind === 'staff') { /* trượng gỗ: cốp khô, mode gỗ tắt ngay */
+          auBurst(0.010, 'highpass', 1200, 900, 0.20 * v, 0.7, d, 0.08);
+          auBurst(0.060, 'bandpass', 920 * r, 480, 0.24 * v, 1.1, d, 0.10);
+          [[196,.090,.105],[438,.060,.062],[782,.040,.030]].forEach(function (q) {
+            auMode(q[0] * r, q[1] * dcy, q[2] * v, d + 0.001, 0.93, 'triangle');
+          });
+          auBody(118, 62, 0.11, 0.16 * v, d);
+          return;
+        }
+        if (kind === 'whip') { /* roi sắt: nổ "chát" rồi xích lạch cạch */
+          auBurst(0.020, 'highpass', 2200, 1600, 0.40 * v, 0.7, d, 0.10);
+          auBurst(0.045, 'bandpass', 3600 * r, 1700, 0.20 * v, 0.9, d + 0.004, 0.10);
+          auBurst(0.070, 'lowpass', 800, 280, 0.16 * v, 0.8, d + 0.006, 0.10);
+          [0.035, 0.062, 0.095].forEach(function (off, i) {
+            auBurst(0.012, 'bandpass', (4200 - i * 700) * r, 2400, (0.10 - i * 0.025) * v, 1.6, d + off, 0.10);
+          });
+          return;
+        }
+        var s = AU_WEAPON[kind] || AU_WEAPON.sword;
+        if (surface === 'flesh') {
+          /* Trúng người: lưỡi xé ngắn + "thụp" đục, tuyệt đối không mode
+             thép — đây là nửa còn lại làm trận nghe như đánh nhau thật. */
+          auBurst(s.slice[2], 'bandpass', s.slice[0] * r, s.slice[1], s.slice[3] * v, 1.0, d, 0.10);
+          auBurst(s.thock[2], 'lowpass', s.thock[0], s.thock[1], s.thock[3] * v, 0.8, d + 0.008, 0.10);
+          auBody(s.fleshBody[0] * r, s.fleshBody[1], s.fleshBody[2], s.fleshBody[3] * v, d + 0.008);
+          if (s.crunch) [0.02, 0.045].forEach(function (off, i) {
+            auBurst(0.05, 'lowpass', 520 - i * 140, 170, (0.20 - i * 0.06) * v, 0.8, d + off, 0.10);
+          });
+          if (s.shaft) auMode(s.shaft[0] * r, s.shaft[1], s.shaft[2] * 0.7 * v, d + 0.01, 0.93, 'triangle');
+          return;
+        }
+        /* Chạm thép/giáp/khiên: tách + cọ + mode ngắn + thân trầm. */
+        auBurst(s.click[1], 'highpass', s.click[0] * r, s.click[0] * 0.7, s.click[2] * v, 0.7, d, 0.08);
+        auBurst(s.scrape[2], 'bandpass', s.scrape[0] * r, s.scrape[1] * r, s.scrape[3] * v, s.scrape[4], d + 0.002, 0.12);
+        auBurst(s.scrape2[2], 'bandpass', s.scrape2[0] * r, s.scrape2[1], s.scrape2[3] * v, s.scrape2[4], d + 0.004, 0.10);
+        s.modes.forEach(function (q) { auMode(q[0] * r, q[1] * dcy, q[2] * v, d + 0.001, 0.95); });
+        if (s.shaft) auMode(s.shaft[0] * r, s.shaft[1], s.shaft[2] * v, d + 0.002, 0.93, 'triangle');
+        auBody(s.body[0] * r, s.body[1], s.body[2], s.body[3] * v, d + 0.002);
+        if (s.crunch) [0.018, 0.042, 0.072].forEach(function (off, i) { /* phủ/chùy nghiền giáp */
+          auBurst(0.045, 'lowpass', 700 - i * 150, 190, (0.22 - i * 0.055) * v, 0.8, d + off, 0.10);
+        });
+        if (Math.random() < 0.5) /* lưỡi trượt nhau một nhịp phụ rất nhỏ */
+          auBurst(0.016, 'bandpass', s.scrape[0] * 0.82 * r, s.scrape[1] * 0.8, 0.10 * v, 1.4,
+                  d + 0.022 + Math.random() * 0.028, 0.10);
       } finally { AU_LOWPASS = 0; }
+    }
+    function auClang(kind, v, mix, delay) { auWeaponHit(kind, 'metal', v, mix, delay); }
+    function auWeaponSwing(kind, v) {
+      var r = 0.94 + Math.random() * 0.13;
+      if (kind === 'heavy') { auWhoosh(0.22, 1900 * r, 430, 0.30 * v, 1.1, 0); auWhoosh(0.18, 720, 240, 0.15 * v, 0.9, 0.01); }
+      else if (kind === 'spear') auWhoosh(0.13, 3000 * r, 1050, 0.20 * v, 1.7, 0);
+      else if (kind === 'dagger') auWhoosh(0.10, 4300 * r, 1500, 0.18 * v, 1.6, 0);
+      else if (kind === 'staff') auWhoosh(0.18, 1350 * r, 420, 0.22 * v, 1.0, 0);
+      else if (kind === 'fan') { auWhoosh(0.24, 1800 * r, 500, 0.24 * v, 0.7, 0, 0.18);
+        auBurst(0.04, 'bandpass', 2600 * r, 1400, 0.05 * v, 0.8, 0.07, 0.12); }
+      else if (kind === 'whip') { auWhoosh(0.16, 2600 * r, 700, 0.20 * v, 1.3, 0);
+        auBurst(0.014, 'highpass', 2600, 1800, 0.16 * v, 0.7, 0.13, 0.10); }
+      else if (kind === 'shield') auWhoosh(0.17, 1100 * r, 380, 0.20 * v, 0.9, 0);
+      else { auWhoosh(0.16, 3700 * r, 920, 0.26 * v, 1.4, 0); auWhoosh(0.13, 1500 * r, 620, 0.12 * v, 1.0, 0.008); }
+    }
+    function auBowShot(crossbow, v) {
+      var r = 0.95 + Math.random() * 0.1;
+      if (crossbow) { /* lẫy nỏ bật + thân gỗ thịch + bu lông vút ngắn */
+        auBurst(0.010, 'highpass', 1800, 1200, 0.26 * v, 0.7, 0, 0.08);
+        auMode(214 * r, 0.07, 0.09 * v, 0.002, 0.92, 'triangle');
+        auBody(124, 64, 0.10, 0.20 * v, 0.002);
+        auWhoosh(0.14, 3200 * r, 1300, 0.11 * v, 1.8, 0.012);
+        return;
+      }
+      /* Dây cung búng: cơ bản + bồi âm tắt nhanh, không phải đàn tranh. */
+      [[132,.150,.19],[264,.100,.085],[397,.065,.042]].forEach(function (q) {
+        auMode(q[0] * r, q[1], q[2] * v, 0.001, 0.94, 'triangle');
+      });
+      auBurst(0.012, 'bandpass', 1900 * r, 1100, 0.14 * v, 1.0, 0, 0.08);
+      auBody(108, 62, 0.09, 0.12 * v, 0);
+      auWhoosh(0.19, 3400 * r, 1150, 0.18 * v, 1.9, 0.010);
+    }
+    function auArrowHit(metal, v) {
+      var r = 0.94 + Math.random() * 0.13;
+      if (metal) { /* đầu tên bật khỏi khiên/giáp: tick khô, không reo */
+        auBurst(0.010, 'highpass', 2600 * r, 1800, 0.28 * v, 0.7, 0, 0.08);
+        auBurst(0.045, 'bandpass', 3800 * r, 2100, 0.16 * v, 1.1, 0.002, 0.10);
+        auMode(2310 * r, 0.060, 0.032 * v, 0.001, 0.95);
+        auMode(3740 * r, 0.040, 0.018 * v, 0.001, 0.95);
+        auBody(142, 74, 0.09, 0.14 * v, 0.002);
+        return;
+      }
+      /* Cắm vào người: phập đục + thân tên rung gỗ rất ngắn. */
+      auBurst(0.075, 'lowpass', 820, 260, 0.30 * v, 0.8, 0, 0.10);
+      auBurst(0.045, 'bandpass', 1500 * r, 650, 0.09 * v, 1.0, 0, 0.08);
+      auBody(136 * r, 68, 0.11, 0.22 * v, 0.004);
+      auMode(286 * r, 0.055, 0.035 * v, 0.008, 0.93, 'triangle');
     }
     function auRiser(dur, v, delay) { /* tụ khí dâng lên trước khi tung chiêu */
       if (!AC) return;
@@ -5719,7 +5871,7 @@
       } else { /* gió / khí: xoáy gió + kiếm reo */
         auNoise(0.8 * m, 'bandpass', 420, 4600, 0.26 * v * m, 1.7, d, 0.5, true);
         auNoise(0.6 * m, 'bandpass', 3800, 600, 0.14 * v, 2.2, d + 0.18, 0.5, true);
-        auMetal(880, 0.8, 0.10 * v, d + 0.05, 0.65);
+        auWhoosh(0.34, 4200, 900, 0.13 * v, 1.5, d + 0.05, 0.3);
       }
     }
     function auSkillSound(el, v, ult) {
@@ -5733,15 +5885,14 @@
         auNoise(0.95, 'lowpass', 3200, 70, 0.32 * v, 0.8, 0.55, 0.55, true);
         auElement(el, v, 0.55, true);
         auArp([293.66, 440, 587.33, 880, 1174.66, 1760], 0.055, 0.085 * v, 1.1, 0.30); /* vuốt đàn tranh */
-        auMetal(392, 2.0, 0.11 * v, 0.58, 0.7);
-        auClang('shield', 0.62 * v);
+        auClang('shield', 0.85 * v, null, 0.55); /* thép khô đúng nhịp nổ, không chuông 2 giây */
       } else {
         auRiser(0.30, 0.11 * v, 0);
         auDrum(92, 32, 0.65, 0.44 * v, 0.28, 0.45);
         auNoise(0.55, 'lowpass', 2400, 100, 0.22 * v, 0.85, 0.28, 0.45, true);
         auElement(el, v, 0.28, false);
         auArp([440, 587.33, 880, 1174.66], 0.05, 0.085 * v, 0.85, 0.12);
-        auMetal(784, 1.0, 0.09 * v, 0.32, 0.7);
+        auClang('sword', 0.55 * v, null, 0.30);
       }
     }
     function auElementOf(u) { /* hệ skill theo màu khí của tướng */
@@ -5758,20 +5909,27 @@
       var w = u && u.artifact ? u.artifact.shape : u && u.weapon;
       if (['axe', 'hammer', 'mace', 'mallet'].indexOf(w) >= 0) return 'heavy';
       if (['spear', 'snake', 'pike', 'halberd', 'shieldSpear', 'dualJi'].indexOf(w) >= 0) return 'spear';
+      if (['dagger', 'short', 'dual', 'dualDao'].indexOf(w) >= 0) return 'dagger';
+      if (['staff', 'fireStaff', 'medicStaff', 'sticks', 'orb'].indexOf(w) >= 0) return 'staff';
+      if (w === 'fan' || w === 'flowerFan') return 'fan';
+      if (w === 'whip') return 'whip';
       if (w === 'shield') return 'shield';
       return 'sword';
     }
+    function auWeaponName(kind) { return kind.charAt(0).toUpperCase() + kind.slice(1); }
     function auRich(name, vol, mix) {
       var v = vol, r = 0.94 + Math.random() * 0.12; /* lệch cao độ nhẹ, đánh lâu không máy móc */
+      var wm = /^clang(Sword|Dagger|Spear|Heavy|Shield|Staff|Fan|Whip)(Flesh)?$/.exec(name);
+      if (wm) { auWeaponHit(wm[1].toLowerCase(), wm[2] ? 'flesh' : 'metal', v, mix); return true; }
+      var sm = /^swing(Sword|Dagger|Spear|Heavy|Shield|Staff|Fan|Whip)?$/.exec(name);
+      if (sm) { auWeaponSwing(sm[1] ? sm[1].toLowerCase() : 'sword', v); return true; }
       switch (name) {
-        case 'clangSword': auClang('sword', v, mix); return true;
-        case 'clangSpear': auClang('spear', v, mix); return true;
-        case 'clangHeavy': auClang('heavy', v, mix); return true;
-        case 'clangShield': auClang('shield', v, mix); return true;
-        case 'arrowHit': auClang('arrow', v, mix); return true;
-        case 'swing': /* lưỡi xé gió trước khi chạm thép */
-          auNoise(0.15, 'bandpass', 650 * r, 3800 * r, 0.10 * v, 1.9, 0, 0.24, true);
-          auPartial(4600 * r, 0.13, 0.018 * v, 0.05, 0.4); return true;
+        case 'arrowHit': auArrowHit(false, v); return true;
+        case 'arrowHitMetal': auArrowHit(true, v); return true;
+        case 'magicHit': /* cầu khí/lửa của quạt-trượng, không giả tiếng tên */
+          auBurst(0.16, 'lowpass', 1600, 160, 0.22 * v, 0.8, 0, 0.3);
+          auBody(122, 56, 0.16, 0.20 * v, 0.004);
+          auBurst(0.10, 'bandpass', 2400 * r, 800, 0.08 * v, 1.2, 0.01, 0.3); return true;
         case 'skillFire': auSkillSound('fire', v, false); return true;
         case 'skillWater': auSkillSound('water', v, false); return true;
         case 'skillBolt': auSkillSound('bolt', v, false); return true;
@@ -5782,11 +5940,11 @@
         case 'ultWind': auSkillSound('wind', v, true); return true;
         case 'skillImpact':
           auDrum(88, 30, 0.7, 0.50 * v); auNoise(0.5, 'lowpass', 2800, 90, 0.26 * v, 0.8, 0, 0.5, true);
-          auClang('heavy', 0.62 * v, mix); auMetal(523, 1.0, 0.08 * v, 0.03, 0.6); return true;
+          auClang('heavy', 0.80 * v, mix); return true;
         case 'ultImpact':
           auDrum(72, 23, 1.2, 0.68 * v); auNoise(1.0, 'lowpass', 3600, 65, 0.36 * v, 0.8, 0, 0.6, true);
-          auClang('shield', 0.8 * v, mix); auHorn(73.42, 1.0, 0.16 * v, 0.04);
-          auMetal(392, 1.8, 0.13 * v, 0.05, 0.8); return true;
+          auClang('shield', 0.95 * v, mix); auHorn(73.42, 1.0, 0.16 * v, 0.04);
+          return true;
         case 'artifact': /* thần khí xuất thế: chuông + vuốt đàn + kèn */
           auHorn(98, 1.1, 0.18 * v, 0); auDrum(88, 30, 0.7, 0.42 * v, 0.02);
           auArp([293.66, 440, 587.33, 880, 1174.66, 1760], 0.07, 0.11 * v, 1.2);
@@ -5822,31 +5980,32 @@
           auMetal(330, 1.2, 0.10 * v, 0.05, 0.65); return true;
         case 'levelup': auArp([523.25, 659.25, 783.99, 1046.5], 0.07, 0.10 * v, 0.8);
           auMetal(1318.5, 0.9, 0.07 * v, 0.22, 0.7); return true;
-        case 'slash': case 'qiSlash':
-          auNoise(0.26, 'highpass', 1500, 5600, 0.20 * v, 1.5, 0, 0.35, true);
-          auMetal((name === 'qiSlash' ? 880 : 760) * r, 0.36, 0.10 * v, 0.02, 0.5); return true;
-        case 'thrust': case 'pierce':
-          auNoise(0.20, 'bandpass', 700, 3400, 0.18 * v, 2.2, 0, 0.3, true);
-          auMetal(1046 * r, 0.24, 0.07 * v, 0.03, 0.45); return true;
-        case 'clank': case 'shield': case 'chain': case 'gear':
-          auMetal((name === 'shield' ? 523 : 680) * r, name === 'shield' ? 0.85 : 0.5, 0.16 * v, 0, 0.6);
-          auNoise(0.07, 'highpass', 4200, 1800, 0.10 * v, 1, 0, 0.25, true);
-          if (name === 'shield') auPluck(659.25, 0.7, 0.07 * v, 0.05, 0.6); return true;
-        case 'bow': case 'crossbow': /* dây cung búng + tên xé gió */
-          auPluck((name === 'bow' ? 146.83 : 110) * r, 0.30, 0.16 * v, 0, 0.3);
-          auNoise(0.22, 'bandpass', 900, 3200, 0.11 * v, 2.6, 0.02, 0.3, true); return true;
+        case 'slash': auWeaponSwing('sword', 1.15 * v); return true;
+        case 'qiSlash': auWeaponSwing('sword', 1.2 * v);
+          auWhoosh(0.30, 4800 * r, 1100, 0.10 * v, 2.2, 0.02, 0.35); return true;
+        case 'thrust': auWeaponSwing('spear', 1.2 * v); return true;
+        case 'pierce': auWeaponSwing('spear', v); auWeaponHit('spear', 'flesh', 0.9 * v, mix, 0.07); return true;
+        case 'shield': auWeaponHit('shield', 'metal', v, mix); return true;
+        case 'clank': case 'chain': case 'gear':
+          auWeaponHit(name === 'gear' ? 'heavy' : 'sword', 'metal', 0.9 * v, mix);
+          if (name === 'chain') [0.04, 0.075, 0.115].forEach(function (off, i) {
+            auBurst(0.014, 'bandpass', (4600 - i * 800) * r, 2600, (0.11 - i * 0.025) * v, 1.6, off, 0.10);
+          });
+          return true;
+        case 'bow': case 'crossbow': auBowShot(name === 'crossbow', v); return true;
         case 'rain': auNoise(0.6, 'highpass', 3800, 1300, 0.13 * v, 0.8, 0, 0.4, true);
           auPluck(880 * r, 0.3, 0.05 * v, 0.08, 0.5); return true;
-        case 'hurt': case 'stick': case 'wood':
-          auDrum(155 * r, 46, 0.26, 0.30 * v, 0, 0.3);
-          auNoise(0.14, 'lowpass', 1500, 240, 0.14 * v, 0.9, 0, 0.25, true); return true;
+        case 'stick': case 'wood': auWeaponHit('staff', 'metal', v, mix); return true;
+        case 'hurt':
+          auBurst(0.10, 'lowpass', 900, 260, 0.26 * v, 0.8, 0, 0.14);
+          auBody(140 * r, 68, 0.13, 0.22 * v, 0.004); return true;
         case 'burst': case 'qiBoom': case 'boom': case 'earth': case 'thud':
           auDrum(name === 'thud' ? 118 : 96, 30, name === 'thud' ? 0.4 : 0.62, 0.46 * v);
           auNoise(0.42, 'lowpass', 1500, 110, 0.24 * v, 0.9, 0, 0.4, true);
-          if (name === 'qiBoom') auMetal(523, 0.7, 0.09 * v, 0.03, 0.6); return true;
+          return true;
         case 'ultBoom': auHorn(73.42, 1.1, 0.20 * v, 0); auDrum(82, 26, 0.85, 0.55 * v, 0.02);
           auNoise(0.7, 'lowpass', 2600, 80, 0.28 * v, 0.8, 0, 0.5, true);
-          auMetal(392, 1.2, 0.12 * v, 0.05, 0.7); return true;
+          auClang('heavy', 0.7 * v, mix, 0.02); return true;
         case 'roar': case 'tiger': case 'wolf':
           auHorn(name === 'wolf' ? 130.81 : 73.42, 0.95, 0.22 * v, 0);
           auNoise(0.6, 'lowpass', 320, 1100, 0.13 * v, 1.2, 0, 0.45, true);
@@ -5875,15 +6034,14 @@
           auNoise(0.34, 'bandpass', 500, 1600, 0.09 * v, 1.4, 0, 0.4, true);
           auPluck(440, 0.6, 0.08 * v, 0.06, 0.55); return true;
         case 'drum': auDrum(104 * r, 40, 0.4, 0.40 * v); return true;
-        case 'drumBig': auDrum(82, 28, 0.75, 0.52 * v); auMetal(294, 1.0, 0.08 * v, 0.03, 0.65); return true;
+        case 'drumBig': auDrum(82, 28, 0.75, 0.52 * v); return true;
         case 'horse': /* vó ngựa dồn */
           [0, 0.09, 0.15, 0.26, 0.35].forEach(function (d, i) { auDrum(i % 2 ? 132 : 112, 52, 0.13, 0.20 * v, d, 0.25); });
           auNoise(0.45, 'lowpass', 700, 180, 0.09 * v, 0.9, 0, 0.3, true); return true;
         case 'dash': auNoise(0.38, 'bandpass', 420, 3800, 0.20 * v, 1.8, 0, 0.4, true);
           auPluck(293.66, 0.35, 0.06 * v, 0, 0.45); return true;
-        case 'mine': auMetal(1174 * r, 0.35, 0.12 * v, 0, 0.45);
-          auNoise(0.07, 'highpass', 3800, 1400, 0.09 * v, 1, 0, 0.2, true); return true;
-        case 'whip': auNoise(0.13, 'bandpass', 800, 6800, 0.22 * v, 1.6, 0, 0.3, true); return true;
+        case 'mine': auWeaponHit('heavy', 'metal', 0.75 * v, mix); return true;
+        case 'whip': auWeaponSwing('whip', v); auWeaponHit('whip', 'flesh', v, mix, 0.12); return true;
       }
       return false;
     }
@@ -18739,7 +18897,9 @@
         for (var pi = B.projs.length - 1; pi >= 0; pi--) {
           var prj = B.projs[pi];
           prj.t += dt / prj.dur;
-          if (prj.t >= 1 && !prj.hit) { prj.hit = true; if (aliveUnit(prj.target)) { hurt(prj.target, prj.dmg, false, prj.source); sfx('arrowHit', 0.85, auUnitOpts(prj.source, 'arrowHit')); } }
+          if (prj.t >= 1 && !prj.hit) { prj.hit = true; if (aliveUnit(prj.target)) { hurt(prj.target, prj.dmg, false, prj.source);
+            var tgtShield = /shield/.test(prj.target.u.weapon || '') || prj.target.u.id === 'thuanBinh';
+            sfx(prj.magic ? 'magicHit' : tgtShield && Math.random() < 0.75 ? 'arrowHitMetal' : 'arrowHit', 0.85, auUnitOpts(prj.source, 'arrowHit')); } }
           if (prj.t >= 1.05) { B.projs.splice(pi, 1); prj.target = null; prj.source = null; B.projPool.push(prj); }
         }
 
@@ -18812,20 +18972,28 @@
                   shot.x = u.x + u.dir * 34; shot.y = u.y; shot.h = u.isGen ? 118 : 62;
                   shot.target = e; shot.source = u; shot.t = 0; shot.hit = false; shot.dur = clamp(dx / 560, 0.22, 0.7);
                   shot.dmg = dmg; shot.fire = /hoa|Hoa/.test(u.u.id) || u.u.id === 'giacat' || u.u.id === 'lucton' || u.u.id === 'chudu';
+                  shot.magic = ['fan', 'flowerFan', 'staff', 'fireStaff', 'medicStaff'].indexOf(u.u.weapon) >= 0 || u.u.id === 'hoaPhap' || u.u.id === 'yBinh';
                   B.projs.push(shot);
                 } else hurt(e, dmg, false, u);
-                sfx(u.u.weapon === 'crossbow' || u.u.id === 'noBinh' ? 'crossbow' : 'bow', u.isGen ? 0.9 : 0.55, auUnitOpts(u, 'arrowLaunch'));
+                var launchKind = auWeaponKind(u.u);
+                sfx(u.u.weapon === 'crossbow' || u.u.id === 'noBinh' ? 'crossbow'
+                    : (launchKind === 'fan' || launchKind === 'staff') && u.u.weapon !== 'bow' ? 'swing' + auWeaponName(launchKind)
+                    : 'bow', u.isGen ? 0.9 : 0.55, auUnitOpts(u, 'arrowLaunch'));
               } else if (Math.abs(e.x - u.x) < u.range + 46) {
                 hurt(e, dmg * (e.isGen ? 0.85 : 1), false, u);
-                /* leng keng đúng vũ khí: khiên đỡ vang chiêng, phủ/chùy
-                   trầm nặng, thương gọn, kiếm đao sáng chói */
+                /* Tiếng theo vật liệu thật: khiên đỡ thì thép khô, tướng
+                   mặc giáp hay leng keng hơn lính, còn lại là "thụp" trúng
+                   người; quạt/trượng/roi không bao giờ kêu kim loại. */
+                var wk = auWeaponKind(u.u);
                 var shielded = /shield/.test(e.u.weapon || '') || e.u.id === 'thuanBinh' ||
                                (e.u.artifact && e.u.artifact.shape === 'shield');
-                var kind = shielded && Math.random() < 0.5 ? 'Shield'
-                         : auWeaponKind(u.u) === 'heavy' ? 'Heavy'
-                         : auWeaponKind(u.u) === 'spear' ? 'Spear'
-                         : auWeaponKind(u.u) === 'shield' ? 'Shield' : 'Sword';
-                sfx('clang' + kind, u.isGen ? 1 : 0.72, auUnitOpts(u, 'hit'));
+                var hitName;
+                if (shielded && wk !== 'fan' && Math.random() < 0.72) hitName = 'clangShield';
+                else {
+                  var metalP = (wk === 'fan' || wk === 'staff' || wk === 'whip') ? 0 : e.isGen ? 0.52 : 0.30;
+                  hitName = 'clang' + auWeaponName(wk) + (Math.random() < metalP ? '' : 'Flesh');
+                }
+                sfx(hitName, u.isGen ? 1 : 0.72, auUnitOpts(u, 'hit'));
               }
             }
             if (u.atkT >= u.atkDur) { u.atkT = -1; u.atkCd = u.isGen ? 0.32 : 0.42 + Math.random() * 0.3; }
@@ -18837,7 +19005,7 @@
             if (Math.abs(dy) > 10) u.y += clamp(dy, -10 * dt, 10 * dt);
             if (u.atkCd <= 0) {
               u.atkT = 0; u.atkHit = false;
-              if (!u.ranged) sfx('swing', u.isGen ? 0.9 : 0.55, auUnitOpts(u, 'swing'));
+              if (!u.ranged) sfx('swing' + auWeaponName(auWeaponKind(u.u)), u.isGen ? 0.9 : 0.55, auUnitOpts(u, 'swing'));
               u.atkDur = u.isGen ? 0.95 : clamp(skillDuration(u.u, 0), 0.7, 1.25);
             }
           } else {
@@ -21878,5 +22046,7 @@
       };
     })();
     </script>
-  </body>
+  
+
+</body>
 </html>
