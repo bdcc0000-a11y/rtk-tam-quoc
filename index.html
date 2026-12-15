@@ -373,6 +373,28 @@
         border: 0; background: linear-gradient(180deg, #f2c94c, #d99a1e); color: #2a1c02;
         font-weight: 900; font-size: 16px;
       }
+      .rtk-buffs { position: absolute; left: 8px; top: 8px; z-index: 6; display: flex;
+        flex-direction: column; gap: 4px; align-items: flex-start; pointer-events: none; }
+      .rtk-buffs span { background: rgba(13,64,39,.92); color: #c9f0d6; border: 1.5px solid #3fae6e;
+        border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 900; line-height: 1.3; }
+      .rtk-buffs span.bad { background: rgba(80,18,12,.92); color: #ffc9bc; border-color: #e5482e; }
+      .rtk-card.rtk-event { text-align: left; max-height: 100%; overflow-y: auto; padding: 16px 15px 14px; }
+      .rtk-ev-head { display: flex; gap: 11px; align-items: center; }
+      .rtk-ev-ic { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+        background: radial-gradient(circle at 38% 32%, #f6efdb, #d9c491); border: 2px solid #c9962a; }
+      .rtk-ev-ic .rtk-ico { width: 32px; height: 32px; }
+      .rtk-ev-head small { display: block; color: #f2cd6a; font-size: 11px; font-weight: 900; letter-spacing: .14em; }
+      .rtk-card.rtk-event h3 { margin: 1px 0 0; font-size: 20px; }
+      .rtk-card.rtk-event > p { margin: 9px 1px 4px; font-size: 14px; line-height: 1.5; }
+      .rtk-ev-choice { display: block; width: 100%; min-height: 54px; margin-top: 8px; text-align: left;
+        border: 1.5px solid #33506c; border-radius: 13px; background: rgba(255,255,255,.06);
+        color: #e8f0f6; padding: 8px 13px; }
+      .rtk-ev-choice b { display: block; font-size: 15px; line-height: 1.2; }
+      .rtk-ev-choice small { display: block; color: #a9c2d8; font-size: 12.5px; font-weight: 700; line-height: 1.35; margin-top: 2px; }
+      .rtk-ev-choice.hot { border-color: #c9962a; background: rgba(242,184,33,.13); }
+      .rtk-ev-choice:disabled { opacity: .42; }
+      .rtk-ev-result { font-size: 15px !important; color: #e8f0f6 !important; }
+      .rtk-ev-log { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: #c4d5e4; text-align: left; }
       .rtk-ghost-btn {
         display: block; width: 100%; min-height: 48px; margin-top: 8px; border-radius: 13px;
         border: 1.5px solid #33506c; background: transparent; color: #dcebf7; font-weight: 800; font-size: 14.5px;
@@ -1725,6 +1747,7 @@
         <button id="rtk-hint-x" aria-label="Ẩn hướng dẫn">✕</button>
       </div>
         <div class="rtk-food-warn" id="rtk-food-warn" role="status" hidden>🌾 Hết lương · Công -30%</div>
+        <div class="rtk-buffs" id="rtk-buffs" aria-label="Hiệu ứng sự kiện đang chạy"></div>
         <div class="rtk-toast" id="rtk-toast" role="status"></div>
         <div class="rtk-overlay" id="rtk-overlay"></div>
       </div>
@@ -3799,7 +3822,7 @@
     var ART_SPECIAL = { crit: 'Bạo', lifesteal: 'Hút máu', shield: 'Giảm ST', cd: 'Hồi chiêu' };
     function artStats(a, genId) {
       if (!a) return null;
-      var r = a.rarity, isDuyen = genId && a.affinity === genId;
+      var r = Math.min(4, a.rarity + (a.forge || 0)), isDuyen = genId && a.affinity === genId;
       return { atk: [4, 7, 11, 16, 22][r] * (isDuyen ? 2 : 1),
                hp: [4, 6, 10, 14, 20][r], skill: [4, 8, 12, 18, 26][r],
                special: { crit: 6 + r * 4, lifesteal: 4 + r * 3, shield: 5 + r * 4, cd: 6 + r * 5 }[a.special],
@@ -3808,7 +3831,7 @@
     function artStatsText(a, genId) {
       var st = artStats(a, genId);
       return 'Công +' + st.atk + '% · Máu +' + st.hp + '% · Skill +' + st.skill + '% · ' +
-             ART_SPECIAL[a.special] + ' ' + st.special + '%';
+             ART_SPECIAL[a.special] + ' ' + st.special + '%' + (a.forge ? ' · đã rèn +' + a.forge + ' bậc' : '');
     }
     /* Vẽ một thần khí trên socket: hào quang theo độ hiếm, thép nhuộm màu
        khí, ngọc/phù văn, vệt sáng khi vung (qi). Không khung, không vuông:
@@ -16369,17 +16392,28 @@
         return path;
       }
 
-      var SQUAD_DEFS = [
-        { gen: 'quanyu', fac: 'shu', node: 'thanhdo', troops: 155, types: ['kiemBinh', 'thuongBinh', 'thuanBinh', 'kiemBinh', 'thuongBinh', 'cungThu'] },
-        { gen: 'trieuvan', fac: 'shu', node: 'thanhdo', troops: 150, types: ['kyBinh', 'cungKy', 'kyBinh', 'cungThu', 'kiemBinh', 'cungKy'] },
-        { gen: 'giacat', fac: 'shu', node: 'thanhdo', troops: 145, types: ['noBinh', 'hoaPhap', 'thuanBinh', 'hoaTien', 'noBinh', 'yBinh'] },
-        { gen: 'truonglieu', fac: 'wei', node: 'lacduong', troops: 118, types: ['daoBinh', 'kyBinh', 'thuongBinh', 'daoBinh', 'cungThu'] },
-        { gen: 'hahoudun', fac: 'wei', node: 'lacduong', troops: 122, types: ['thuongBinh', 'phuBinh', 'thuanBinh', 'thuongBinh', 'noBinh'] },
-        { gen: 'simay', fac: 'wei', node: 'lacduong', troops: 112, types: ['noBinh', 'hoaPhap', 'thichKhach', 'truongThuong', 'noBinh'] },
-        { gen: 'chudu', fac: 'wu', node: 'kiennghiep', troops: 116, types: ['hoaTien', 'thuyBinh', 'noBinh', 'hoaTien', 'kiemBinh'] },
-        { gen: 'camninh', fac: 'wu', node: 'kiennghiep', troops: 120, types: ['songDao', 'thuyBinh', 'kiemBinh', 'songDao', 'cungThu'] },
-        { gen: 'lucton', fac: 'wu', node: 'kiennghiep', troops: 114, types: ['hoaPhap', 'hoaTien', 'cungThu', 'thuanBinh', 'hoaTien'] }
-      ];
+      /* Mở ván mỗi phe chỉ có 3 tướng YẾU NHẤT của mình (xếp theo chỉ số
+         gốc: hệ số sát thương là chính, tầm vóc là phụ), cấp 1-2, không
+         thần khí. Danh tướng mạnh phải chiêu mộ/gặp qua sự kiện về sau. */
+      function basePower(u) {
+        return (u.dmg || 1) * 1000 + (u.scale || 1.2) * 10 + (u.bulk || 1.1) * 5 + (u.runFreq || 2.25);
+      }
+      function weakestGenerals(fac) {
+        return FAC_ROSTER[fac].slice().sort(function (a, b) { return basePower(a) - basePower(b); }).slice(0, 3);
+      }
+      function startingDefs() {
+        var homes = { shu: 'thanhdo', wei: 'lacduong', wu: 'kiennghiep' };
+        var defs = [];
+        ['shu', 'wei', 'wu'].forEach(function (fac) {
+          var pool = CITY_TROOPS[homes[fac]];
+          weakestGenerals(fac).forEach(function (u, i) {
+            defs.push({ gen: u.id, fac: fac, node: homes[fac], level: [1, 1, 2][i],
+                        troops: fac === 'shu' ? [130, 124, 118][i] : [116, 110, 104][i],
+                        types: pool.slice(i).concat(pool.slice(0, i)).concat([pool[i % pool.length]]) });
+          });
+        });
+        return defs;
+      }
       var GEN_MAX = { shu: 1750, wei: 1720, wu: 1720, none: 1650 };
 
       /* Cấp tướng dùng chung cho cả 3 phe. Tướng mới vào cấp 1 chỉ có
@@ -16429,18 +16463,11 @@
         });
       }
       function initArtifacts() {
+        /* Không ai có thần khí lúc mở ván: cả 40 món chỉ xuất hiện qua
+           sự kiện (thương nhân, cổ mộ, đấu tướng, kho thành...). */
         G.artOwner = {}; G.artEquip = {};
-        /* mở ván có 3 thần khí Thục: Quan Vũ và Triệu Vân cầm sẵn của
-           mình, Trượng Bát Xà Mâu nằm trong kho chờ Trương Phi */
-        ['thanhLong', 'xaMau', 'longDam'].forEach(function (id) { G.artOwner[id] = 'shu'; });
-        G.artEquip.quanyu = 'thanhLong'; G.artEquip.trieuvan = 'longDam';
-        /* địch cũng cầm thần khí, thấy hào quang vũ khí ngay trong trận */
-        G.artOwner.nganNguyet = 'wei'; G.artEquip.truonglieu = 'nganNguyet';
-        G.artOwner.hoaAnh = 'wei'; G.artEquip.simay = 'hoaAnh';
-        G.artOwner.canTuong = 'wu'; G.artEquip.chudu = 'canTuong';
-        G.artOwner.linhDang = 'wu'; G.artEquip.camninh = 'linhDang';
+        ARTIFACTS.forEach(function (a) { a.forge = 0; });
         syncArtifactVisuals();
-        G.squads.forEach(function (s) { if (artForSquad(s)) s.genHp = genMax(s); });
       }
       function ownedArtifacts(fac) {
         return ARTIFACTS.filter(function (a) { return G.artOwner[a.id] === fac; });
@@ -16460,13 +16487,6 @@
         }
         return a;
       }
-      function maybeDropArtifact(chance, fac) {
-        fac = fac || 'shu';
-        if (Math.random() >= chance) return null;
-        var free = ARTIFACTS.filter(function (a) { return !G.artOwner[a.id]; });
-        if (!free.length) return null;
-        return grantArtifact(free[Math.floor(Math.random() * free.length)], fac);
-      }
       function equipArtifact(s, artId) {
         if (!s) return false;
         var a = artId ? ART_BY_ID[artId] : null;
@@ -16480,13 +16500,6 @@
         touched.forEach(function (q) { q.genHp = Math.round(genMax(q) * clamp(ratios[q.gen], 0, 1)); });
         mapDirty = true;
         return true;
-      }
-      function bringSignature(s, chance) { /* tướng mới có thể mang theo thần khí duyên của mình */
-        var a = ARTIFACTS.filter(function (q) { return q.affinity === s.gen && !G.artOwner[q.id]; })[0];
-        if (!a || Math.random() >= chance) return null;
-        grantArtifact(a, s.fac);
-        equipArtifact(s, a.id);
-        return a;
       }
       function drawArtifactIcon(canvas, a) {
         if (!canvas || !a) return;
@@ -16520,6 +16533,7 @@
       }
       function gainXp(s, amount, battleUnit) {
         if (!s || !(amount > 0)) return 0;
+        if (s.fac === 'shu' && buffOn('xp')) amount = Math.round(amount * 1.5);
         s.level = clamp(Math.round(s.level || 1), 1, MAX_LEVEL);
         battleUnit = battleUnit || battleUnitForSquad(s);
         if (battleUnit) battleUnit.xpGained = (battleUnit.xpGained || 0) + amount;
@@ -16550,6 +16564,9 @@
         toast(ico('star') + '<b>' + s.level + '</b>' + ico('flag', FAC[s.fac].light) +
               (skills > beforeSkills ? ico('swords', '#8fe8ae') + '<b>' + skills + '</b>' : ''), 2300);
         sfx('levelup', 0.95);
+        if (s.fac === 'shu' && ((before < 10 && s.level >= 10) || (before < 20 && s.level >= 20))) {
+          queueEvent('level', { gen: s.gen, level: s.level >= 20 ? 20 : 10 });
+        }
         return levels;
       }
 
@@ -16691,7 +16708,8 @@
         return n && n.type === 'city' ? (upLevel(n, 'barracks', up) - 1) * 0.06 : 0;
       }
       function troopPrice(type, n) {
-        return Math.max(1, Math.round(TROOP_COST[type] * (1 - barracksDiscount(n))));
+        var fair = n && n.owner === 'shu' && buffOn('discount') ? 0.7 : 1; /* chợ phiên */
+        return Math.max(1, Math.round(TROOP_COST[type] * (1 - barracksDiscount(n)) * fair));
       }
       function applyUpgrade(n, key) {
         var up = ensureUpgrades(n);
@@ -16726,9 +16744,12 @@
       /* Đo bằng mô phỏng trận thật: thành yếu 1 tướng đầu ván lấy gọn,
          Tương Dương 245 quân + tường dày thì 1 tướng đơn độc mất nửa đội
          hoặc thua, điều 2 đội mới chắc ăn. */
-      var NEUTRAL_MEN = { baquan: 72, hantrung: 78, truongan: 82, huxuong: 86,
-                          nghiepthanh: 92, hopphi: 100, truongsa: 128, duchuong: 136,
-                          saitang: 142, kinhchau: 205, giangha: 225, tuongduong: 245,
+      /* Mở ván tướng yếu cấp 1-2 nên thành sát kinh đô nhẹ tay hơn:
+         1 đội đầu ván lấy được Ba Quận/Hán Trung (đo bằng mô phỏng trận
+         thật), trung tâm và thành lớn giữ nguyên độ cứng. */
+      var NEUTRAL_MEN = { baquan: 64, hantrung: 70, truongan: 74, huxuong: 78,
+                          nghiepthanh: 84, hopphi: 92, truongsa: 108, duchuong: 112,
+                          saitang: 118, kinhchau: 205, giangha: 225, tuongduong: 245,
                           tanduong: 232, thoxuan: 248, hoike: 222 };
       /* Thành lớn thỉnh thoảng có một tướng tự do trấn giữ cùng thân binh,
          ngoài đồn trú và tường dày; tướng này không mở đất hay chiêu mộ. */
@@ -16871,21 +16892,23 @@
           n.gar = n.type === 'city' ? garrisonTemplate(n) : null;
         });
         G = {
-          gold: 450, food: 380, time: 0, incomeT: 5, aiT: 18, paused: false, speed: 1,
+          gold: 620, food: 520, time: 0, incomeT: 5, aiT: 18, paused: false, speed: 1,
           sel: -1, over: false, hintT: 65, battles: 0, captures: 0,
           cam: { x: MAP_W / 2, y: MAP_H / 2, z: 1 },
           /* tướng còn lại của cả 3 phe chờ xin gia nhập trong ván */
-          pools: {}, poolCd: {}, offer: null, wanderT: 70,
-          aiGold: { wei: 420, wu: 420 }, aiFood: { wei: 360, wu: 360 },
-          aiRecruitT: { wei: 68, wu: 88 }, aiBuyT: { wei: 11, wu: 15 }, aiUpgradeT: { wei: 52, wu: 72 },
+          pools: {}, poolCd: {}, offer: null, wanderT: 55,
+          eventT: 45, eventQueue: [], eventCount: 0, eventGapT: 0, lastEvent: '',
+          buffs: {}, eventLog: [], treasure: null, aiEventT: 80,
+          aiGold: { wei: 480, wu: 480 }, aiFood: { wei: 420, wu: 420 },
+          aiRecruitT: { wei: 140, wu: 170 }, aiBuyT: { wei: 11, wu: 15 }, aiUpgradeT: { wei: 52, wu: 72 },
           troopJoinT: { shu: 72, wei: 48, wu: 60 }, eliminated: { wei: false, wu: false },
-          squads: SQUAD_DEFS.map(function (d, i) {
+          squads: startingDefs().map(function (d, i) {
             var n = NODE[d.node];
             var s = { i: i, gen: d.gen, fac: d.fac, node: d.node, x: n.x, y: n.y,
                       path: [], mode: 'idle', capT: 0, capNode: null, grace: 0, facing: d.fac === 'shu' ? 1 : -1,
                       animT: i * 0.7, comp: compFromTypes(d.types, d.troops), troops: 0,
-                      level: 5, xp: 0, levelFlashT: 0, genHp: 0, alive: true, thinkT: 6 + i * 2.5 };
-            s.genHp = genMax(s); /* tướng mở đầu cả 3 phe cấp 5, có 2 skill */
+                      level: d.level, xp: 0, levelFlashT: 0, genHp: 0, alive: true, thinkT: 6 + i * 2.5 };
+            s.genHp = genMax(s); /* 3 tướng yếu nhất, cấp 1-2, 1 skill */
             syncTroops(s);
             return s;
           })
@@ -16909,14 +16932,17 @@
         try {
           var savedAt = Date.now();
           MEM_SAVE = JSON.stringify({
-            v: 9, savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
+            v: 10, savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
             incomeT: G.incomeT, aiT: G.aiT, speed: B ? B.mapSpeed : G.speed, sel: G.sel,
             battles: G.battles, captures: G.captures, offer: G.offer,
             owners: NODES.map(function (n) { return n.owner; }),
             gars: NODES.map(function (n) { return n.gar; }), ups: NODES.map(function (n) { return ensureUpgrades(n); }),
             pools: G.pools, poolCd: G.poolCd, aiGold: G.aiGold, aiFood: G.aiFood,
             aiRecruitT: G.aiRecruitT, aiBuyT: G.aiBuyT, aiUpgradeT: G.aiUpgradeT, troopJoinT: G.troopJoinT, wanderT: G.wanderT,
-            eliminated: G.eliminated,
+            eliminated: G.eliminated, eventT: G.eventT, eventQueue: G.eventQueue,
+            eventCount: G.eventCount, lastEvent: G.lastEvent, buffs: G.buffs,
+            eventLog: G.eventLog, treasure: G.treasure, aiEventT: G.aiEventT,
+            artForge: ARTIFACTS.reduce(function (m, a) { if (a.forge) m[a.id] = a.forge; return m; }, {}),
             squads: G.squads.map(function (s) {
               return { gen: s.gen, fac: s.fac, node: s.node, x: s.x, y: s.y,
                        path: (s.path || []).slice(), mode: s.mode, capT: s.capT || 0,
@@ -16936,9 +16962,9 @@
         if (!MEM_SAVE) return false;
         try {
           var d = JSON.parse(MEM_SAVE);
-          /* Bản đồ đã đổi từ 27 lên 40 điểm: bản lưu cũ bị từ chối an toàn,
-             người chơi bắt đầu ván mới thay vì nạp tọa độ/chủ đất lệch. */
-          if (!d || (d.v !== 8 && d.v !== 9) || !Array.isArray(d.owners) ||
+          /* v10: mở ván 3 tướng yếu nhất + thần khí chỉ từ sự kiện. Bản lưu
+             cũ bị từ chối an toàn, người chơi bắt đầu ván mới đúng luật. */
+          if (!d || d.v !== 10 || !Array.isArray(d.owners) ||
               d.owners.length !== NODES.length || !Array.isArray(d.squads)) return false;
           newGame();
           G.gold = Number(d.gold) || 0; G.food = Number(d.food) || 0; G.time = Number(d.time) || 0;
@@ -16952,6 +16978,13 @@
           G.aiUpgradeT = d.aiUpgradeT || G.aiUpgradeT;
           G.troopJoinT = d.troopJoinT || G.troopJoinT; G.wanderT = d.wanderT || 70;
           G.eliminated = d.eliminated || { wei: false, wu: false };
+          G.eventT = d.eventT == null ? 45 : d.eventT;
+          G.eventQueue = Array.isArray(d.eventQueue) ? d.eventQueue : [];
+          G.eventCount = d.eventCount || 0; G.lastEvent = d.lastEvent || '';
+          G.buffs = d.buffs || {}; G.eventLog = Array.isArray(d.eventLog) ? d.eventLog : [];
+          G.treasure = d.treasure && NODE[d.treasure.nodeId] ? d.treasure : null;
+          G.aiEventT = d.aiEventT == null ? 80 : d.aiEventT;
+          ARTIFACTS.forEach(function (a) { a.forge = (d.artForge && d.artForge[a.id]) || 0; });
           NODES.forEach(function (n, i) {
             if (FAC[d.owners[i]]) n.owner = d.owners[i];
             if (d.ups && d.ups[i]) { n.up = d.ups[i]; ensureUpgrades(n); }
@@ -17090,13 +17123,14 @@
           toast(ico('warn') + ico('flag', FAC[s.fac].light) + nodeIco(n));
           sfx('roar', 0.7);
         }
-        if (n.type === 'city' && s.fac === 'shu') {
-          /* thành lớn/kinh đô chắc chắn có thần khí trong kho, thành thường 35% */
-          maybeDropArtifact(n.big || n.capital ? 1 : 0.35, 'shu');
-        } else if (n.type === 'city' && n.big && s.fac !== 'none' && !artForSquad(s)) {
-          var aiDrop = maybeDropArtifact(0.35, s.fac);
-          if (aiDrop) equipArtifact(s, aiDrop.id);
+        if (s.fac === 'shu' && G.treasure && G.treasure.nodeId === n.id) {
+          G.treasure = null; G.gold += 200;
+          var dug = pickArtifact(1);
+          if (dug) grantArtifact(dug, 'shu');
+          toast(ico('gold') + 'Đào được kho báu chôn giấu · +200 vàng' + (dug ? ' · ' + dug.name : ''), 3800);
+          logEvent('Kho báu ở ' + n.name + ': +200 vàng' + (dug ? ', ' + dug.name : ''));
         }
+        if (n.type === 'city' && s.fac === 'shu') queueEvent('capture', { nodeId: n.id });
         gainXp(s, n.type === 'city' ? XP_REWARDS.captureCity : XP_REWARDS.captureNode);
         refreshTop(); refreshInfo(); saveGame();
         checkEnd();
@@ -17273,7 +17307,13 @@
               }
             }
             var inc = nodeIncome(n), gv = inc.gold, fv = inc.food;
-            if (n.owner === 'shu') { g += gv; f += fv; }
+            if (n.owner === 'shu') { /* hiệu ứng sự kiện lên thu nhập Thục */
+              if (buffOn('harvest')) fv = Math.round(fv * 1.6);
+              if (buffOn('drought') || buffOn('flood')) fv = Math.round(fv * 0.5);
+              if (buffOn('goldvein') && n.type === 'gold') gv = Math.round(gv * 1.8) + 4;
+              if (buffOn('minebad') && n.type === 'gold') gv = Math.round(gv * 0.5);
+              g += gv; f += fv;
+            }
             else if (aiG[n.owner] != null) { aiG[n.owner] += gv; aiF[n.owner] += fv; }
           });
           var eat = Math.round(playerSquads().reduce(function (a, s) { return a + s.troops; }, 0) / 28);
@@ -17298,6 +17338,8 @@
           if (ownCities.length) maybeRecruit(0.30, ownCities[Math.floor(Math.random() * ownCities.length)], 'wander');
         }
         tryShowOffer();
+        updateEvents(dt);
+        if (overlayOpen) return; /* thẻ sự kiện đang mở: bản đồ đứng yên */
         AU_MARCHING = !B && G.squads.some(function (q) { return q.alive && q.fac === 'shu' && q.mode === 'move' && q.path.length; });
         updateAiEconomy(dt);
         G.squads.forEach(function (s) {
@@ -17381,7 +17423,9 @@
           /* Bành trướng từ từ: mỏ/ruộng tự do và thành tự do yếu gần nhà
              trước, thành tự do mạnh ở trung tâm để sau khi đủ quân, thành
              phe khác chỉ khi hết đất tự do trong tầm hoặc đã giữa ván. */
-          var targets = NODES.filter(function (n) { return n.owner !== fac; }).map(function (n) {
+          var targets = NODES.filter(function (n) {
+            return n.owner !== fac && !(buffOn('ceasefire') && n.owner === 'shu');
+          }).map(function (n) {
             var score = nodeDist(s, n);
             if (n.owner === 'none' && n.type !== 'city') score -= 30;
             else if (n.owner === 'none') score += compTotal(n.gar || {}) * 0.38 - 14;
@@ -17424,10 +17468,18 @@
       }
 
       /* ---------- Tướng còn lại xin gia nhập ---------- */
+      /* Danh tướng mạnh đến sau: 5 phút đầu chỉ nửa yếu hơn của pool xin
+         gia nhập, 10 phút đầu ba phần tư, sau đó mới đủ mặt anh hùng. */
+      function recruitGate(ids) {
+        var sorted = ids.slice().sort(function (a, b) {
+          return basePower(unitById(a)) - basePower(unitById(b)); });
+        var frac = G.time < 300 ? 0.5 : G.time < 600 ? 0.75 : 1;
+        return sorted.slice(0, Math.max(1, Math.ceil(sorted.length * frac)));
+      }
       function maybeRecruit(chance, node, reason) {
         if (!G || G.over || G.offer || !citiesOf('shu').length ||
             playerSquads().length >= PLAYER_SQUAD_CAP) return false;
-        var avail = G.pools.shu.filter(function (id) { return (G.poolCd[id] || 0) <= G.time; });
+        var avail = recruitGate(G.pools.shu.filter(function (id) { return (G.poolCd[id] || 0) <= G.time; }));
         if (!avail.length || Math.random() >= chance) return false;
         var id = avail[Math.floor(Math.random() * avail.length)];
         G.offer = { gen: id, nodeId: node ? node.id : null, reason: reason, cost: recruitFee(unitById(id)) };
@@ -17468,7 +17520,6 @@
         refreshTop(); refreshInfo();
         toast(ico('check') + ico('flag', '#57d982') + ico('troops', '#57d982') + s.troops, 2400);
         sfx('recruit', 1);
-        bringSignature(s, 0.60); /* có thần khí thì thông báo thần khí hiện sau cùng */
         refreshInfo(); saveGame();
         return s;
       }
@@ -17482,14 +17533,14 @@
         var mine = G.squads.filter(function (s) { return s.alive && s.fac === fac; });
         var homes = citiesOf(fac);
         if (!homes.length || mine.length >= AI_SQUAD_CAP || !G.pools[fac].length) return null;
-        var id = G.pools[fac][Math.floor(Math.random() * G.pools[fac].length)];
+        var gated = recruitGate(G.pools[fac]);
+        var id = gated[Math.floor(Math.random() * gated.length)];
         var fee = recruitFee(unitById(id));
         if (G.aiGold[fac] < fee) return null;
         G.aiGold[fac] -= fee;
         G.pools[fac] = G.pools[fac].filter(function (q) { return q !== id; });
         var city = homes.filter(function (n) { return n.capital === fac; })[0] || homes[0];
         var s = spawnSquad(id, fac, city, startingComp(unitById(id), city));
-        bringSignature(s, 0.40);
         toast(ico('flag', FAC[fac].light) + ico('troops', FAC[fac].light) + '+1', 2200);
         return s;
       }
@@ -17647,8 +17698,9 @@
           q.alive = false; q.path = []; q.mode = 'idle';
           q.capNode = null; q.pendingNode = null;
         });
-        /* kho thần khí của nước diệt vong về tay Thục */
-        ARTIFACTS.forEach(function (a) { if (G.artOwner[a.id] === fac) G.artOwner[a.id] = 'shu'; });
+        /* thần khí nước diệt vong thất lạc khắp nơi — chỉ sự kiện
+           "kho tàng nước cũ" mới thu lại được một món */
+        ARTIFACTS.forEach(function (a) { if (G.artOwner[a.id] === fac) delete G.artOwner[a.id]; });
         remaining.forEach(function (q) { delete G.artEquip[q.gen]; });
         syncArtifactVisuals();
         NODES.forEach(function (n) { if (n.owner === fac) n.owner = 'none'; });
@@ -17663,6 +17715,7 @@
           G.offer = { gen: best.gen, nodeId: citiesOf('shu')[0].id, reason: 'eliminated',
                       cost: Math.round(recruitFee(unitById(best.gen)) * 0.75) };
         }
+        queueEvent('eliminated', { fac: fac });
         return true;
       }
       function checkEnd() {
@@ -17686,6 +17739,622 @@
             '<button class="rtk-big-btn" data-rtk="new">Đánh lại ván mới</button>');
           sfx('defeat', 1);
         }
+      }
+
+      /* =====================================================================
+         HỆ SỰ KIỆN — thần khí CHỈ đến từ đây. Sự kiện ngẫu nhiên mỗi 45-75
+         giây thời gian bản đồ (đang trận thì xếp hàng, đánh xong mới hiện),
+         cộng sự kiện cột mốc: chiếm thành, diệt một nước, tướng cấp 10/20.
+         Thẻ sự kiện nổi trên bản đồ (khung bản đồ đứng nguyên), 2-3 lựa
+         chọn ghi rõ giá/rủi ro; hiệu ứng có thời hạn hiện thành chip.
+         ===================================================================== */
+      var EVENT_TYPES = ['merchant', 'tomb', 'wanderer', 'duel', 'flood', 'drought',
+        'harvest', 'goldvein', 'minecollapse', 'bandits', 'refugees', 'spy', 'festival',
+        'smith', 'doctor', 'meteor', 'market', 'envoy', 'treasure', 'plague'];
+      var ART_EVENT_TYPES = ['merchant', 'tomb', 'duel', 'meteor', 'treasure'];
+      var currentEvent = null;
+      function buffOn(key) { return !!(G && G.buffs && G.buffs[key] && G.buffs[key].until > G.time); }
+      function addBuff(key, secs, label, bad) {
+        G.buffs[key] = { until: G.time + secs, label: label, bad: !!bad };
+        renderBuffs();
+      }
+      function renderBuffs() {
+        var el = $('rtk-buffs'); if (!el || !G) return;
+        var html = Object.keys(G.buffs || {}).filter(function (k) { return G.buffs[k].until > G.time; })
+          .map(function (k) {
+            var b = G.buffs[k];
+            return '<span' + (b.bad ? ' class="bad"' : '') + '>' + b.label + ' · ' +
+                   Math.ceil(b.until - G.time) + 's</span>';
+          }).join('');
+        if (el._h !== html) { el._h = html; el.innerHTML = html; }
+      }
+      function evDamageMul() {
+        return (G.food <= 0 ? 0.7 : 1) * (buffOn('morale') ? 1.12 : 1) * (buffOn('plague') ? 0.9 : 1);
+      }
+      function logEvent(text) {
+        G.eventLog = (G.eventLog || []).concat([{ t: Math.round(G.time), text: text }]).slice(-14);
+      }
+      function eventLogHtml() {
+        if (!G.eventLog || !G.eventLog.length) return '';
+        return '<details class="rtk-rules"><summary>' + ico('star') + 'Sự kiện gần đây</summary><div class="body">' +
+          '<ul class="rtk-ev-log">' + G.eventLog.slice(-8).reverse().map(function (e) {
+            return '<li>' + fmtTime(e.t) + ' — ' + e.text + '</li>';
+          }).join('') + '</ul></div></details>';
+      }
+      /* Chọn thần khí chưa ai giữ theo bậc sự kiện: 0 thường/tốt đầu ván,
+         1 lẫn hiếm/sử thi, 2 kho thành lớn/kinh đô/cấp 20 nhiều món xịn.
+         Không bao giờ trùng món đã có chủ. */
+      function pickArtifact(tier) {
+        var free = ARTIFACTS.filter(function (a) { return !G.artOwner[a.id]; });
+        if (!free.length) return null;
+        var W = [[6, 5, 2.2, 0.2, 0], [2, 3, 3.4, 1.8, 0.5], [0.4, 1, 2.2, 3.4, 2.4]][clamp(tier || 0, 0, 2)];
+        var total = free.reduce(function (a, q) { return a + W[q.rarity]; }, 0);
+        var roll = Math.random() * total;
+        for (var i = 0; i < free.length; i++) { roll -= W[free[i].rarity]; if (roll <= 0) return free[i]; }
+        return free[0];
+      }
+      function artNameHtml(a) {
+        return '<b style="color:' + ART_RARITY[a.rarity].color + '">' + a.name + '</b> (' +
+               ART_RARITY[a.rarity].name + ')';
+      }
+      function evAddTroops(amount) {
+        var ps = playerSquads().slice().sort(function (a, b) { return a.troops - b.troops; });
+        if (!ps.length) return null;
+        var s = ps[0], n = stationedAt(s);
+        var add = Math.max(0, Math.min(amount, squadTroopCap(s, n) - s.troops));
+        if (!add) return null;
+        if (n && n.type === 'city' && cityTroops(n).length) addCityTroops(s.comp, n, add);
+        else s.comp.kiemBinh = (s.comp.kiemBinh || 0) + add;
+        syncTroops(s);
+        return { squad: s, amount: add };
+      }
+      function evLoseTroops(amount) {
+        var ps = playerSquads().slice().sort(function (a, b) { return b.troops - a.troops; });
+        if (!ps.length) return 0;
+        var s = ps[0], was = s.troops, lose = Math.min(amount, Math.max(0, was - 20));
+        if (!lose) return 0;
+        s.comp = scaleComp(s.comp, (was - lose) / was, 12); syncTroops(s);
+        return was - s.troops; /* số mất thật sau làm tròn từng binh chủng */
+      }
+      function evHealAll(frac) {
+        playerSquads().forEach(function (s) {
+          s.genHp = Math.min(genMax(s), s.genHp + genMax(s) * frac);
+        });
+      }
+      function ownNodes(type) {
+        return NODES.filter(function (n) { return n.owner === 'shu' && (!type || n.type === type); });
+      }
+      function C(label, sub, run, opt) {
+        opt = opt || {};
+        return { label: label, sub: sub, run: run, hot: !!opt.hot, disabled: !!opt.disabled };
+      }
+      function buildEvent(type, ctx) {
+        ctx = ctx || {};
+        var ps = playerSquads();
+        if (!ps.length && type !== 'capture') return null;
+        var gold = Math.floor(G.gold), food = Math.floor(G.food);
+        if (type === 'merchant') {
+          var a = pickArtifact(G.eventCount < 3 ? 0 : 1); if (!a) return null;
+          var cost = [150, 190, 240, 330, 440][a.rarity];
+          return { type: type, icon: 'market', title: 'Thương nhân thần khí',
+            text: 'Một lái buôn Ba Thục mở rương gấm trước trướng: ' + artNameHtml(a) +
+                  ', khí sáng quấn lưỡi. "Chỉ bán cho người có duyên, ' + cost + ' vàng."',
+            choices: [
+              C('Mua ngay', '-' + cost + ' vàng · nhận ' + a.name, function () {
+                G.gold -= cost; grantArtifact(a, 'shu');
+                return artNameHtml(a) + ' đã vào kho Thục. Vào Nâng cấp → Thần khí để trang bị, vũ khí trên tay tướng sẽ đổi hình.';
+              }, { hot: true, disabled: gold < cost }),
+              C('Mặc cả một nửa', '50% mua được với ' + Math.round(cost / 2) + ' vàng · hụt thì lái buôn bỏ đi', function () {
+                if (Math.random() < 0.5) { G.gold -= Math.round(cost / 2); grantArtifact(a, 'shu');
+                  return 'Lái buôn cười khà: "Người có duyên thật!" ' + artNameHtml(a) + ' về kho Thục với nửa giá.'; }
+                return 'Lái buôn đóng rương, lắc đầu rồi khuất sau cổng thành. Thần khí lại thất lạc giang hồ.';
+              }, { disabled: gold < Math.round(cost / 2) }),
+              C('Tiễn khách', 'Giữ vàng nuôi quân', function () { return 'Rương gấm khép lại. Biết đâu duyên khác sẽ tới.'; })
+            ] };
+        }
+        if (type === 'tomb') {
+          return { type: type, icon: 'crown', title: 'Cổ mộ lộ thiên',
+            text: 'Mưa lớn sạt sườn núi, lộ cửa mộ cổ thời Chiến Quốc. Dân đồn trong mộ có binh khí của danh tướng xưa, nhưng cũng có cơ quan bẫy đá.',
+            choices: [
+              C('Phái quân khai quật', '65% được thần khí · mất ~12 lính vì bẫy đá', function () {
+                var lose = evLoseTroops(12);
+                if (Math.random() < 0.65) { var a = pickArtifact(1);
+                  if (a) { grantArtifact(a, 'shu'); return 'Đá sập làm bị thương ' + lose + ' lính, nhưng trong quan quách là ' + artNameHtml(a) + ' sáng như mới!'; } }
+                G.gold += 90; return 'Mộ đã bị trộm từ lâu, chỉ còn đồ đồng vụn bán được 90 vàng. ' + lose + ' lính bị thương vì bẫy.';
+              }, { hot: true }),
+              C('Thuê thợ đào mộ', '-90 vàng · 85% được thần khí, không mất lính', function () {
+                G.gold -= 90;
+                if (Math.random() < 0.85) { var a = pickArtifact(1);
+                  if (a) { grantArtifact(a, 'shu'); return 'Thợ già gỡ từng cơ quan, nâng ra ' + artNameHtml(a) + ' nguyên vẹn.'; } }
+                G.gold += 60; return 'Thợ đào ba ngày chỉ thấy mộ rỗng và 60 vàng đồ tế.';
+              }, { disabled: gold < 90 }),
+              C('Lấp mộ, không động mồ mả', 'Dân chúng cảm đức · Sĩ khí +12% công trong 100s', function () {
+                addBuff('morale', 100, 'Sĩ khí +12%'); return 'Dân quanh vùng dựng bia tạ ơn. Quân Thục đánh hăng hơn hẳn.';
+              })
+            ] };
+        }
+        if (type === 'wanderer') {
+          var avail = recruitGate((G.pools.shu || []).filter(function (id) { return (G.poolCd[id] || 0) <= G.time && unitById(id); }));
+          if (!avail.length || ps.length >= PLAYER_SQUAD_CAP || !citiesOf('shu').length) return null;
+          var id = avail[Math.floor(Math.random() * avail.length)], u = unitById(id);
+          var fee = Math.round(recruitFee(u) * 0.7);
+          return { type: type, icon: 'flag', title: u.name + ' tới xin theo phò',
+            text: '<b>' + u.name + '</b> (' + u.title + ') phiêu bạt tới cổng thành, mang theo thân binh và một thân võ nghệ. Lễ vật chiêu hiền chỉ ' + fee + ' vàng, rẻ hơn thường lệ.',
+            choices: [
+              C('Trọng lễ đón vào', '-' + fee + ' vàng · ' + u.name + ' cấp 1 nhập quân ngay', function () {
+                G.gold -= fee;
+                ['shu', 'wei', 'wu'].forEach(function (f) { G.pools[f] = (G.pools[f] || []).filter(function (q) { return q !== id; }); });
+                if (G.offer && G.offer.gen === id) G.offer = null;
+                var city = citiesOf('shu')[0];
+                var s = spawnSquad(id, 'shu', city, startingComp(u, city));
+                sfx('recruit', 1);
+                return '<b>' + u.name + '</b> đóng quân ở ' + city.name + ' với ' + s.troops + ' thân binh. Đánh trận để lên cấp mở skill.';
+              }, { hot: true, disabled: gold < fee }),
+              C('Tặng lộ phí, hẹn ngày sau', '-40 vàng · Sĩ khí +12% trong 90s', function () {
+                G.gold -= 40; addBuff('morale', 90, 'Sĩ khí +12%');
+                return u.name + ' cúi đầu cảm tạ. Tiếng nhân nghĩa của Thục lan xa, quân sĩ nức lòng.';
+              }, { disabled: gold < 40 }),
+              C('Không tiếp', 'Tướng ấy đi nơi khác một thời gian', function () {
+                G.poolCd[id] = G.time + 120; return 'Bóng người khuất dần ngoài cổng thành.';
+              })
+            ] };
+        }
+        if (type === 'duel') {
+          var mine = ps.slice().sort(function (x, y) {
+            return basePower(unitById(y.gen)) + y.level * 30 - basePower(unitById(x.gen)) - x.level * 30; })[0];
+          var foes = G.squads.filter(function (q) { return q.alive && (q.fac === 'wei' || q.fac === 'wu'); });
+          if (!foes.length) return null;
+          var foe = foes[Math.floor(Math.random() * foes.length)];
+          var diff = (basePower(unitById(mine.gen)) + mine.level * 30 + (artForSquad(mine) ? 60 : 0)) -
+                     (basePower(unitById(foe.gen)) + foe.level * 30);
+          var chance = clamp(0.55 + diff / 900, 0.32, 0.82), pct = Math.round(chance * 100);
+          function fight(prize) {
+            if (Math.random() < chance) {
+              gainXp(mine, 140);
+              if (prize === 'art') { var a = pickArtifact(1);
+                if (a) { grantArtifact(a, 'shu');
+                  return '<b>' + squadName(mine) + '</b> thắng đẹp sau ba mươi hiệp! Đối thủ để lại ' + artNameHtml(a) + ' làm vật cược, +' + '140 XP.'; } }
+              G.gold += 240; return '<b>' + squadName(mine) + '</b> đại thắng, thu 240 vàng tiền cược và 140 XP.';
+            }
+            mine.genHp = Math.max(170, mine.genHp - genMax(mine) * 0.25); gainXp(mine, 60);
+            return '<b>' + squadName(mine) + '</b> thua một chiêu, bị thương 25% máu nhưng học được 60 XP. Thù này để trận sau trả.';
+          }
+          return { type: type, icon: 'swords', title: 'Đấu tướng trước trận',
+            text: '<b>' + squadName(foe) + '</b> của ' + FAC[foe.fac].name + ' cưỡi ngựa tới trước trại thách đấu một chọi một, đặt binh khí làm vật cược. <b>' + squadName(mine) + '</b> cấp ' + mine.level + ' xin ra trận — cửa thắng khoảng ' + pct + '%.',
+            choices: [
+              C('Đấu lấy thần khí', pct + '% thắng: thần khí + 140 XP · thua: tướng -25% máu',
+                function () { return fight('art'); }, { hot: true }),
+              C('Đấu lấy vàng cược', pct + '% thắng: +240 vàng + 140 XP · thua: tướng -25% máu',
+                function () { return fight('gold'); }),
+              C('Treo biển miễn chiến', 'Bảo toàn tướng · không được gì', function () {
+                return 'Địch cười vang rồi rút đi. Quân Thục giữ sức cho trận lớn.';
+              })
+            ] };
+        }
+        if (type === 'flood') return { type: type, icon: 'warn', title: 'Lũ lớn vỡ đê',
+          text: 'Sông dâng bất ngờ, ruộng thấp của Thục ngập trắng. Dân chạy lũ kéo về cổng thành xin cứu tế.',
+          choices: [
+            C('Xuất vàng đắp đê', '-120 vàng · yên dân, Sĩ khí +12% trong 120s', function () {
+              G.gold -= 120; addBuff('morale', 120, 'Sĩ khí +12%');
+              return 'Đê đắp xong trong đêm. Dân hô vang, quân sĩ cũng nức lòng theo.';
+            }, { hot: true, disabled: gold < 120 }),
+            C('Mở kho cứu tế', '-80 lương · +25 lính tình nguyện', function () {
+              G.food = Math.max(0, G.food - 80); var r = evAddTroops(25);
+              return 'Trai tráng vùng lũ cảm ân, ' + (r ? r.amount + ' người xin tòng quân' : 'dân chúng yên lòng') + '.';
+            }, { disabled: food < 80 }),
+            C('Mặc kệ trời', '-130 lương · lương thu nhập giảm nửa 100s', function () {
+              G.food = Math.max(0, G.food - 130); addBuff('flood', 100, 'Lũ lụt · lương ½', true);
+              return 'Nước rút chậm, kho lương hao hụt thấy rõ.';
+            })
+          ] };
+        if (type === 'drought') return { type: type, icon: 'food', title: 'Hạn hán kéo dài',
+          text: 'Hai tháng không mưa, ruộng nứt nẻ. Giá lương trong chợ tăng vọt từng ngày.',
+          choices: [
+            C('Mua lương trữ kho', '-110 vàng · +150 lương', function () {
+              G.gold -= 110; G.food += 150; return 'Đoàn xe lương từ Ba Quận về kịp lúc, kho lại đầy.';
+            }, { hot: true, disabled: gold < 110 }),
+            C('Lập đàn cầu mưa', '50% được mùa 150s · hụt thì hạn tiếp 100s', function () {
+              if (Math.random() < 0.5) { addBuff('harvest', 150, 'Được mùa · lương +60%');
+                return 'Đêm ấy mưa như trút! Ruộng Thục xanh lại, lương thu nhập tăng 60% một thời gian.'; }
+              addBuff('drought', 100, 'Hạn hán · lương ½', true);
+              return 'Trời vẫn trong vắt. Lương thu nhập giảm một nửa cho tới khi có mưa.';
+            }),
+            C('Thắt lưng buộc bụng', 'Lương thu nhập giảm nửa 100s', function () {
+              addBuff('drought', 100, 'Hạn hán · lương ½', true);
+              return 'Quân dân chia nhau từng đấu gạo, chờ trời đổi ý.';
+            })
+          ] };
+        if (type === 'harvest') return { type: type, icon: 'food', title: 'Được mùa lớn',
+          text: 'Lúa chín vàng khắp đồng Thục, dân gặt không xuể. Kho lương hay kho vàng, tùy chủ công định.',
+          choices: [
+            C('Thu lương vào kho', '+170 lương ngay', function () {
+              G.food += 170; return 'Kho lương chất cao tới nóc, quân ăn no đánh khỏe.';
+            }, { hot: true }),
+            C('Giữ giống, mùa nối mùa', 'Lương thu nhập +60% trong 170s', function () {
+              addBuff('harvest', 170, 'Được mùa · lương +60%');
+              return 'Giống tốt gieo xuống, ruộng Thục cho lương đều tay một thời gian dài.';
+            }),
+            C('Bán lương lấy vàng', '+150 vàng', function () {
+              G.gold += 150; return 'Thương nhân ba nước tranh mua, kho vàng nặng thêm rõ rệt.';
+            })
+          ] };
+        if (type === 'goldvein') return { type: type, icon: 'gold', title: 'Mạch vàng mới',
+          text: 'Thợ mỏ đào trúng mạch vàng ròng chạy sâu vào núi. Trong khe đá còn lấp lánh thứ gì như lưỡi binh khí cổ.',
+          choices: [
+            C('Khai thác hết công suất', 'Mỏ vàng thu nhập gần gấp đôi trong 170s', function () {
+              addBuff('goldvein', 170, 'Mạch vàng · mỏ ×1,8');
+              return 'Vàng chảy về kho đều đều. Chiếm thêm mỏ lúc này càng lời.';
+            }, { hot: true }),
+            C('Đào sâu theo khe đá', '55% được thần khí · hụt: -60 vàng công thợ', function () {
+              if (Math.random() < 0.55) { var a = pickArtifact(1);
+                if (a) { grantArtifact(a, 'shu'); return 'Trong khe đá là ' + artNameHtml(a) + ' của thợ rèn cổ chôn theo mạch vàng!'; } }
+              G.gold = Math.max(0, G.gold - 60); return 'Chỉ là đá lửa lấp lánh. Công thợ hết 60 vàng.';
+            }),
+            C('Bán quyền khai thác', '+190 vàng ngay', function () {
+              G.gold += 190; return 'Phú hộ Thành Đô trả tiền tươi, kho vàng đầy ngay.';
+            })
+          ] };
+        if (type === 'minecollapse') return { type: type, icon: 'warn', title: 'Sập hầm mỏ',
+          text: 'Hầm mỏ chính sập lúc nửa đêm, thợ còn kẹt bên trong. Tiếng gõ đá yếu dần sau vách sập.',
+          choices: [
+            C('Dốc vàng cứu thợ', '-100 vàng · Sĩ khí +12% trong 130s', function () {
+              G.gold -= 100; addBuff('morale', 130, 'Sĩ khí +12%');
+              return 'Cứu được tất cả trước bình minh. Chuyện chủ công thương dân lan khắp quân.';
+            }, { hot: true, disabled: gold < 100 }),
+            C('Thuê thợ mới mở hầm khác', '-60 vàng · mọi việc như cũ', function () {
+              G.gold -= 60; return 'Hầm mới mở bên sườn núi, sản lượng giữ nguyên nhưng dân còn lời ra tiếng vào.';
+            }, { disabled: gold < 60 }),
+            C('Bỏ hầm', 'Mỏ vàng thu nhập giảm nửa 110s', function () {
+              addBuff('minebad', 110, 'Sập mỏ · vàng ½', true);
+              return 'Mỏ im tiếng cuốc một thời gian dài.';
+            })
+          ] };
+        if (type === 'bandits') return { type: type, icon: 'swords', title: 'Sơn tặc quấy phá',
+          text: 'Một toán sơn tặc chặn đường lương, trại của chúng chất đầy của cướp được. Tiễu trừ, chiêu an hay nộp tiền mãi lộ?',
+          choices: [
+            C('Tiễu trừ', '70% thắng: +170 vàng chiến lợi · thua: mất ~14 lính', function () {
+              if (Math.random() < 0.7) { G.gold += 170;
+                return 'Trại tặc cháy sáng núi, thu 170 vàng và đường lương thông suốt.'; }
+              var l = evLoseTroops(14);
+              return 'Tặc quen địa hình, quân Thục hao ' + l + ' lính mà chúng vẫn trốn thoát.';
+            }, { hot: true }),
+            C('Chiêu an cả toán', '-130 vàng · +34 lính', function () {
+              G.gold -= 130; var r = evAddTroops(34);
+              return 'Đầu lĩnh quỳ xuống xin theo. ' + (r ? r.amount + ' tay đao búa nhập quân Thục.' : 'Quân đã đủ, họ về làm dân.');
+            }, { disabled: gold < 130 }),
+            C('Nộp tiền mãi lộ', '-90 vàng · yên chuyện', function () {
+              G.gold = Math.max(0, G.gold - 90); return 'Đường lương lại thông, nhưng kho vàng nhẹ đi.';
+            })
+          ] };
+        if (type === 'refugees') return { type: type, icon: 'troops', title: 'Dân tị nạn xin theo',
+          text: 'Hàng nghìn dân chạy loạn từ trung nguyên kéo tới biên giới Thục, trai tráng nhiều mà lương thì cạn.',
+          choices: [
+            C('Thu nhận tất cả', '-70 lương · +38 lính', function () {
+              G.food = Math.max(0, G.food - 70); var r = evAddTroops(38);
+              return (r ? r.amount + ' trai tráng' : 'Dân chúng') + ' an cư dưới cờ Thục, quyết tâm giữ đất mới.';
+            }, { hot: true, disabled: food < 70 }),
+            C('Phát lương rồi tiễn', '-40 lương · Sĩ khí +12% trong 110s', function () {
+              G.food = Math.max(0, G.food - 40); addBuff('morale', 110, 'Sĩ khí +12%');
+              return 'Tiếng nhân nghĩa của Thục theo đoàn dân đi khắp thiên hạ.';
+            }, { disabled: food < 40 }),
+            C('Đóng cổng thành', 'Không tốn gì · không được gì', function () {
+              return 'Đoàn dân lặng lẽ đi tiếp về phía nam.';
+            })
+          ] };
+        if (type === 'spy') return { type: type, icon: 'tap', title: 'Gián điệp địch',
+          text: 'Lính gác bắt được kẻ khả nghi vẽ sơ đồ kho lương. Hắn khai là người của địch, trong người còn thư mật chưa kịp gửi.',
+          choices: [
+            C('Tương kế tựu kế', '-50 vàng · địch ngừng đánh đất Thục 130s', function () {
+              G.gold -= 50; addBuff('ceasefire', 130, 'Địch mắc kế · yên biên');
+              return 'Thư giả gửi đi: địch tưởng Thục mai phục đại quân, không dám động vào đất Thục một thời gian.';
+            }, { hot: true, disabled: gold < 50 }),
+            C('Tra khảo lấy mật báo', '65% +140 vàng kho bí mật · hụt: hắn cắn lưỡi', function () {
+              if (Math.random() < 0.65) { G.gold += 140;
+                return 'Hắn khai chỗ chôn vàng hoạt động của địch: thu 140 vàng.'; }
+              return 'Hắn giữ kín như bưng. Mất công một đêm.';
+            }),
+            C('Thả người, lấy lòng thiên hạ', 'Sĩ khí +12% trong 90s', function () {
+              addBuff('morale', 90, 'Sĩ khí +12%');
+              return 'Chuyện Thục thả gián điệp thành giai thoại, quân sĩ càng thêm phục chủ.';
+            })
+          ] };
+        if (type === 'festival') return { type: type, icon: 'star', title: 'Lễ hội dân gian',
+          text: 'Dân thành mở hội cầu mùa, trống chiêng vang cả phố. Quân sĩ cũng muốn một ngày xả trại.',
+          choices: [
+            C('Chủ công dự hội, khao quân', '-80 vàng · Sĩ khí +12% 150s, tướng hồi 30% máu', function () {
+              G.gold -= 80; addBuff('morale', 150, 'Sĩ khí +12%'); evHealAll(0.3);
+              return 'Rượu thịt đầy trại, tướng sĩ hát vang. Ra trận lúc này là đẹp nhất.';
+            }, { hot: true, disabled: gold < 80 }),
+            C('Thu thuế hội chợ', '+130 vàng', function () {
+              G.gold += 130; return 'Hàng quán đông, kho vàng thu một mẻ khá.';
+            }),
+            C('Để dân tự vui', '+70 lương dân biếu', function () {
+              G.food += 70; return 'Dân mang bánh trái biếu quân, kho lương thêm một ít.';
+            })
+          ] };
+        if (type === 'smith') {
+          var cands = ownedArtifacts('shu').filter(function (a) { return a.rarity + (a.forge || 0) < 4; })
+            .sort(function (x, y) { return x.rarity - y.rarity; });
+          if (!cands.length) return null;
+          var a2 = cands[0];
+          return { type: type, icon: 'up', title: 'Thợ rèn thần binh',
+            text: 'Lão thợ rèn họ Âu ghé qua, vuốt lưỡi ' + artNameHtml(a2) +
+                  ': "Món này còn rèn lên được một bậc, chỉ cần vàng và lửa tốt."',
+            choices: [
+              C('Rèn lên một bậc', '-170 vàng · ' + a2.name + ' chỉ số bậc trên', function () {
+                G.gold -= 170; a2.forge = (a2.forge || 0) + 1; syncArtifactVisuals();
+                playerSquads().forEach(function (q) { q.genHp = Math.min(genMax(q), q.genHp); });
+                return 'Ba ngày lửa không tắt. ' + artNameHtml(a2) + ' nay sắc bén như món bậc trên: ' + artStatsText(a2, null) + '.';
+              }, { hot: true, disabled: gold < 170 }),
+              C('Mài vũ khí toàn quân', '-70 vàng · Sĩ khí +12% trong 130s', function () {
+                G.gold -= 70; addBuff('morale', 130, 'Sĩ khí +12%');
+                return 'Đao thương toàn quân sáng loáng, chém ngọt hơn hẳn.';
+              }, { disabled: gold < 70 }),
+              C('Hẹn lần sau', 'Giữ vàng', function () { return 'Lão thợ gánh lò đi tiếp về phía núi.'; })
+            ] };
+        }
+        if (type === 'doctor') return { type: type, icon: 'heart', title: 'Thần y ghé trại',
+          text: 'Một lão y gánh hòm thuốc đi qua, nghe nói chữa thương binh như thần. Tướng sĩ bị thương đều ngóng.',
+          choices: [
+            C('Trọng lễ mời chữa hết', '-110 vàng · mọi tướng hồi đầy máu', function () {
+              G.gold -= 110; evHealAll(1);
+              return 'Châm cứu một đêm, mọi tướng Thục khỏe như chưa từng bị thương.';
+            }, { hot: true, disabled: gold < 110 }),
+            C('Xin chữa qua loa', 'Miễn phí · tướng hồi 40% máu', function () {
+              evHealAll(0.4); return 'Thuốc lá của lão y hiệu nghiệm bất ngờ.';
+            }),
+            C('Mua thuốc phòng dịch', '-60 vàng · gỡ dịch bệnh, +60 lương thuốc', function () {
+              G.gold -= 60; delete G.buffs.plague; G.food += 60; renderBuffs();
+              return 'Kho thuốc đầy, quân trại yên tâm qua mùa dịch.';
+            }, { disabled: gold < 60 })
+          ] };
+        if (type === 'meteor') return { type: type, icon: 'star', title: 'Mưa sao băng',
+          text: 'Đêm qua sao sa như mưa, một ngôi rơi xuống núi sau thành, sáng rực tới bình minh. Quân sĩ đồn là điềm thiên mệnh.',
+          choices: [
+            C('Tìm thiên thạch rèn binh khí', '55% được thần khí · hụt: +80 vàng sắt trời', function () {
+              if (Math.random() < 0.55) { var a = pickArtifact(1);
+                if (a) { grantArtifact(a, 'shu'); return 'Sắt trời rèn thành ' + artNameHtml(a) + ', lưỡi còn ấm hơi sao!'; } }
+              G.gold += 80; return 'Thiên thạch vỡ vụn, bán sắt trời được 80 vàng.';
+            }, { hot: true }),
+            C('Lập đàn tế trời', 'XP mọi tướng ×1,5 trong 180s', function () {
+              addBuff('xp', 180, 'Thiên mệnh · XP ×1,5');
+              return 'Tướng sĩ tin mình được trời giúp, luyện tập hăng gấp rưỡi.';
+            }),
+            C('Thưởng quân theo điềm lành', 'Mọi tướng +120 XP ngay', function () {
+              playerSquads().slice().forEach(function (q) { gainXp(q, 120); });
+              return 'Toàn quân lên tinh thần, kinh nghiệm tăng rõ rệt.';
+            })
+          ] };
+        if (type === 'market') return { type: type, icon: 'market', title: 'Chợ phiên ba nước',
+          text: 'Thương nhân Ngụy Ngô cùng đổ về chợ phiên biên giới, giá cả rẻ chưa từng thấy trong ít ngày.',
+          choices: [
+            C('Tuyển lính giá rẻ', 'Giá lính -30% trong 170s', function () {
+              addBuff('discount', 170, 'Chợ phiên · lính -30%');
+              return 'Trai tráng ba nước chen nhau xin tòng quân. Vào Tuyển lính ngay kẻo hết phiên!';
+            }, { hot: true }),
+            C('Bán lương lấy vàng', '-100 lương · +170 vàng', function () {
+              G.food = Math.max(0, G.food - 100); G.gold += 170;
+              return 'Lương Thục bán chạy như tôm tươi.';
+            }, { disabled: food < 100 }),
+            C('Mua lương trữ đông', '-100 vàng · +160 lương', function () {
+              G.gold -= 100; G.food += 160; return 'Xe lương nối đuôi nhau về kho.';
+            }, { disabled: gold < 100 })
+          ] };
+        if (type === 'envoy') return { type: type, icon: 'book', title: 'Sứ giả hòa đàm',
+          text: 'Sứ giả địch mang lễ vật tới xin tạm hòa, hai bên nghỉ binh dưỡng sức. Thật lòng hay kế hoãn binh thì chưa biết.',
+          choices: [
+            C('Nhận hòa, nghỉ binh', '+90 vàng · địch không đánh đất Thục 170s', function () {
+              G.gold += 90; addBuff('ceasefire', 170, 'Hòa đàm · yên biên');
+              return 'Biên giới yên tiếng trống một thời gian. Tranh thủ xây thành, tuyển lính!';
+            }, { hot: true }),
+            C('Đòi cống phẩm lớn', '+200 vàng · không hòa', function () {
+              G.gold += 200; return 'Sứ giả cắn răng nộp đủ rồi về. Chiến tranh vẫn tiếp diễn.';
+            }),
+            C('Đuổi sứ, quyết chiến', 'Sĩ khí +12% trong 140s', function () {
+              addBuff('morale', 140, 'Sĩ khí +12%');
+              return 'Quân sĩ hô vang: "Không hòa với giặc!"';
+            })
+          ] };
+        if (type === 'treasure') {
+          var spots = NODES.filter(function (n) { return n.owner !== 'shu' && n.type !== 'city'; });
+          if (!spots.length || G.treasure) return null;
+          var home = citiesOf('shu')[0] || NODE.thanhdo;
+          spots.sort(function (x, y) { return nodeDist(x, home) - nodeDist(y, home); });
+          var spot = spots[Math.floor(Math.random() * Math.min(4, spots.length))];
+          return { type: type, icon: 'gold', title: 'Bản đồ kho báu',
+            text: 'Một lão binh hấp hối trao tấm da dê: kho quân nhu của triều trước chôn ở <b>' + spot.name +
+                  '</b>, có vàng và binh khí danh tướng. Chiếm được điểm đó là đào lên.',
+            choices: [
+              C('Giữ bản đồ, quyết lấy ' + spot.name, 'Chiếm ' + spot.name + ': +200 vàng + thần khí', function () {
+                G.treasure = { nodeId: spot.id };
+                return 'Đã đánh dấu trong lòng: điều quân chiếm <b>' + spot.name + '</b> để đào kho báu.';
+              }, { hot: true }),
+              C('Bán bản đồ cho thương nhân', '+120 vàng ngay', function () {
+                G.gold += 120; return 'Tiền tươi thóc thật, kho báu để người khác mơ.';
+              })
+            ] };
+        }
+        if (type === 'plague') return { type: type, icon: 'warn', title: 'Dịch bệnh trong trại',
+          text: 'Lính trong trại sốt cao hàng loạt, quân y lắc đầu. Không xử lý nhanh, toàn quân sẽ rệu rã.',
+          choices: [
+            C('Cách ly, mua thuốc', '-120 vàng · dập dịch ngay', function () {
+              G.gold -= 120; delete G.buffs.plague; renderBuffs();
+              return 'Trại bệnh dựng riêng, thuốc thang đầy đủ. Dịch tắt trong ít ngày.';
+            }, { hot: true, disabled: gold < 120 }),
+            C('Thuốc lá dân gian', '-60 vàng · 60% khỏi · hụt: dịch 120s', function () {
+              G.gold -= 60;
+              if (Math.random() < 0.6) return 'Thuốc lá của bà mụ trong thành hiệu nghiệm lạ thường.';
+              addBuff('plague', 120, 'Dịch bệnh · Công -10%', true); var l = evLoseTroops(10);
+              return 'Thuốc không ăn thua. ' + l + ' lính gục, toàn quân công giảm 10% một thời gian.';
+            }, { disabled: gold < 60 }),
+            C('Mặc kệ', 'Dịch 130s · mất ~16 lính', function () {
+              addBuff('plague', 130, 'Dịch bệnh · Công -10%', true); var l = evLoseTroops(16);
+              return 'Dịch lan khắp trại, ' + l + ' lính không qua khỏi.';
+            })
+          ] };
+        if (type === 'capture') {
+          var n = NODE[ctx.nodeId]; if (!n) return null;
+          var big = !!(n.big || n.capital);
+          return { type: type, icon: 'castle', title: 'Kho của ' + n.name,
+            text: 'Cờ Thục đã cắm trên <b>' + n.name + '</b>. ' + (big
+              ? 'Kho phủ thành lớn còn nguyên, nghe nói có binh khí truyền đời của chủ cũ.'
+              : 'Phủ khố còn một ít của cải, dân thành đang ngóng xem quân Thục đối xử ra sao.'),
+            choices: [
+              C('Mở kho phủ', big ? 'Chắc chắn 1 thần khí xịn' : '50% thần khí · hụt: +110 vàng', function () {
+                if (big || Math.random() < 0.5) { var a = pickArtifact(big ? 2 : 1);
+                  if (a) { grantArtifact(a, 'shu'); return 'Trong rương khóa ba lớp là ' + artNameHtml(a) + '! Vào Nâng cấp → Thần khí để trang bị.'; } }
+                G.gold += 110; return 'Kho chỉ còn vàng bạc: thu 110 vàng.';
+              }, { hot: true }),
+              C('An dân, phát lương', '+90 lương · Sĩ khí +12% trong 120s', function () {
+                G.food += 90; addBuff('morale', 120, 'Sĩ khí +12%');
+                return 'Dân ' + n.name + ' mở cổng đón quân Thục như người nhà.';
+              }),
+              C('Thu thuế ngay', '+170 vàng', function () {
+                G.gold += 170; return 'Kho vàng nặng thêm, dân thành thì lầm bầm.';
+              })
+            ] };
+        }
+        if (type === 'eliminated') {
+          var facName = FAC[ctx.fac] ? FAC[ctx.fac].name : 'địch';
+          return { type: type, icon: 'crown', title: 'Kho tàng nước ' + facName,
+            text: 'Nước ' + facName + ' đã mất hết thành. Cung khố, binh khí và hiền tài của họ giờ chờ Thục định đoạt.',
+            choices: [
+              C('Thu kho thần binh', 'Chắc chắn 1 thần khí xịn', function () {
+                var a = pickArtifact(2);
+                if (a) { grantArtifact(a, 'shu'); return artNameHtml(a) + ' của nước ' + facName + ' nay thuộc về Thục!'; }
+                G.gold += 300; return 'Kho thần binh đã rỗng, chỉ còn 300 vàng.';
+              }, { hot: true }),
+              C('Chiêu hiền nạp sĩ', 'XP ×1,5 trong 200s · +120 lương', function () {
+                addBuff('xp', 200, 'Hiền tài · XP ×1,5'); G.food += 120;
+                return 'Mưu sĩ nước cũ bày kế luyện quân, tướng Thục tiến bộ thần tốc.';
+              }),
+              C('Khao thưởng toàn quân', '+220 vàng · Sĩ khí +12% 150s', function () {
+                G.gold += 220; addBuff('morale', 150, 'Sĩ khí +12%');
+                return 'Tiệc thắng trận ba ngày, quân sĩ quyết lấy nốt thiên hạ.';
+              })
+            ] };
+        }
+        if (type === 'level') {
+          var s2 = ps.filter(function (q) { return q.gen === ctx.gen; })[0];
+          if (!s2) return null;
+          var lv = ctx.level || 10;
+          return { type: type, icon: 'star', title: squadName(s2) + ' danh chấn thiên hạ',
+            text: '<b>' + squadName(s2) + '</b> đã lên cấp ' + lv + ', danh tiếng vang khắp ba nước. ' +
+                  (lv >= 20 ? 'Tuyệt chiêu đã mở, người đời gọi là thần tướng.' : 'Hào kiệt bốn phương gửi lễ tới mừng.'),
+            choices: [
+              C('Nhận lễ vật hào kiệt', 'Chắc chắn 1 thần khí' + (lv >= 20 ? ' xịn' : ''), function () {
+                var a = pickArtifact(lv >= 20 ? 2 : 1);
+                if (a) { grantArtifact(a, 'shu'); return 'Một ẩn sĩ mang ' + artNameHtml(a) + ' tới tặng danh tướng rồi biến mất!'; }
+                G.gold += 250; return 'Lễ vật quy ra 250 vàng.';
+              }, { hot: true }),
+              C('Mở trường luyện võ', 'Mọi tướng +160 XP', function () {
+                playerSquads().slice().forEach(function (q) { gainXp(q, 160); });
+                return squadName(s2) + ' đích thân dạy võ, toàn quân tiến bộ.';
+              }),
+              C('Chiêu binh theo danh tiếng', '+40 lính', function () {
+                var r = evAddTroops(40);
+                return (r ? r.amount + ' trai tráng' : 'Trai tráng') + ' nghe danh tới xin tòng quân.';
+              })
+            ] };
+        }
+        return null;
+      }
+      function eventAvailable(type) {
+        if (type === 'smith') return ownedArtifacts('shu').some(function (a) { return a.rarity + (a.forge || 0) < 4; });
+        if (type === 'wanderer') return (G.pools.shu || []).length > 0 && playerSquads().length < PLAYER_SQUAD_CAP;
+        if (type === 'treasure') return !G.treasure;
+        if (type === 'duel') return G.squads.some(function (q) { return q.alive && (q.fac === 'wei' || q.fac === 'wu'); });
+        if (ART_EVENT_TYPES.indexOf(type) >= 0) return !!pickArtifact(0);
+        return true;
+      }
+      function randomEventType() {
+        /* Thần khí đầu tiên phải tới sớm: sự kiện đầu 40% là sự kiện thần
+           khí, từ sự kiện thứ hai mà kho còn trống thì chắc chắn. */
+        var pool;
+        if (!ownedArtifacts('shu').length && G.eventCount >= 1) pool = ['merchant', 'merchant', 'tomb', 'duel'];
+        else if (!ownedArtifacts('shu').length && Math.random() < 0.4) pool = ART_EVENT_TYPES.slice();
+        else pool = EVENT_TYPES.concat(['merchant', 'tomb', 'duel', 'wanderer']); /* món hay gặp hơn */
+        pool = pool.filter(function (t) { return t !== G.lastEvent && eventAvailable(t); });
+        if (!pool.length) pool = EVENT_TYPES.filter(eventAvailable);
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      function queueEvent(type, ctx) {
+        if (!G || G.over) return;
+        G.eventQueue = G.eventQueue || [];
+        G.eventQueue.push({ type: type, ctx: ctx || {} });
+      }
+      function showEventCard(ev) {
+        currentEvent = ev;
+        G.eventCount++; G.lastEvent = ev.type;
+        sfx('horn', 0.7, { kind: 'event' });
+        var ov = showOverlay(
+          '<div class="rtk-ev-head"><span class="rtk-ev-ic">' + ico(ev.icon) + '</span>' +
+          '<span><small>SỰ KIỆN</small><h3>' + ev.title + '</h3></span></div>' +
+          '<p>' + ev.text + '</p>' +
+          ev.choices.map(function (c, i) {
+            return '<button class="rtk-ev-choice' + (c.hot ? ' hot' : '') + '" data-ev="' + i + '"' +
+                   (c.disabled ? ' disabled' : '') + '><b>' + c.label + '</b><small>' + c.sub +
+                   (c.disabled ? ' · không đủ' : '') + '</small></button>';
+          }).join(''), 'rtk-event');
+        ov.querySelectorAll('[data-ev]').forEach(function (b) {
+          b.addEventListener('click', function () { resolveEventChoice(Number(b.getAttribute('data-ev'))); });
+        });
+      }
+      function resolveEventChoice(i) {
+        var ev = currentEvent; if (!ev || !ev.choices[i]) return null;
+        currentEvent = null;
+        var result = ev.choices[i].run() || '';
+        G.gold = Math.max(0, G.gold); G.food = Math.max(0, G.food);
+        logEvent(ev.title + ' — ' + ev.choices[i].label);
+        G.eventGapT = 5; /* sự kiện xếp hàng kế tiếp chờ vài giây */
+        refreshTop(); refreshInfo(); saveGame();
+        var ov = showOverlay(
+          '<div class="rtk-ev-head"><span class="rtk-ev-ic">' + ico(ev.icon) + '</span>' +
+          '<span><small>SỰ KIỆN</small><h3>' + ev.title + '</h3></span></div>' +
+          '<p class="rtk-ev-result">' + result + '</p>' +
+          '<button class="rtk-big-btn" data-ev-close="1">Tiếp tục</button>', 'rtk-event');
+        ov.querySelector('[data-ev-close]').addEventListener('click', function () {
+          hideOverlay(); refreshTop(); refreshInfo();
+        });
+        return result;
+      }
+      function showNextEvent() {
+        if (!G || B || overlayOpen || G.over || !G.eventQueue || !G.eventQueue.length) return false;
+        while (G.eventQueue.length) {
+          var q = G.eventQueue.shift(), ev = buildEvent(q.type, q.ctx);
+          if (ev) { showEventCard(ev); return true; }
+        }
+        return false;
+      }
+      /* Địch cũng có sự kiện của riêng họ cho công bằng: vàng, lính, hoặc
+         thỉnh thoảng một thần khí cầm luôn ra trận. */
+      function aiEvent(fac) {
+        fac = fac || (Math.random() < 0.5 ? 'wei' : 'wu');
+        if (!citiesOf(fac).length) fac = fac === 'wei' ? 'wu' : 'wei';
+        if (!citiesOf(fac).length) return null;
+        var roll = Math.random(), out = { fac: fac };
+        if (roll < 0.15) {
+          var a = pickArtifact(1);
+          var s = G.squads.filter(function (q) { return q.alive && q.fac === fac && !artForSquad(q); })[0];
+          if (a && s) { grantArtifact(a, fac); equipArtifact(s, a.id); out.kind = 'artifact'; out.art = a.id; out.gen = s.gen;
+            toast(ico('crown') + FAC[fac].name + ' được thần khí ' + a.name, 2800); return out; }
+        }
+        if (roll < 0.6) { G.aiGold[fac] += 150; G.aiFood[fac] += 80; out.kind = 'gold'; }
+        else { volunteerTroops(fac, 26, false); out.kind = 'troops'; }
+        return out;
+      }
+      function updateEvents(dt) {
+        if (!G || G.over) return;
+        G.eventGapT = Math.max(0, (G.eventGapT || 0) - dt);
+        G.eventT -= dt;
+        if (G.eventT <= 0) {
+          G.eventT = 45 + Math.random() * 30;
+          queueEvent(randomEventType(), {});
+        }
+        G.aiEventT -= dt;
+        if (G.aiEventT <= 0) { G.aiEventT = 75 + Math.random() * 45; aiEvent(); }
+        renderBuffs();
+        if (!B && !overlayOpen && G.eventGapT <= 0) showNextEvent();
       }
 
       /* ---------- Trận giáp lá cà: đúng tướng + lính đang có mặt ---------- */
@@ -18001,7 +18670,7 @@
       function fireSkillHit(u, idx, hit) {
         var reach = u.isGen ? (idx === 3 ? 400 : 305) : 220;
         var mul = (u.side === 0 ? 0.89 : 0.65) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) *
-                  (u.side === 0 && G.food <= 0 ? 0.7 : 1) *
+                  (u.side === 0 ? evDamageMul() : 1) *
                   (u.isGen ? (u.u.dmg || 1) * levelMul(u.squad.level) * (1 + artBonus(u.squad).skill / 100) : 0.85);
         var targets = B.units.filter(function (e) {
           if (e.side === u.side || !aliveUnit(e)) return false;
@@ -18135,7 +18804,7 @@
             u.atkT += dt;
             if (!u.atkHit && u.atkT >= u.atkDur * 0.48) {
               u.atkHit = true;
-              var mul = (u.side === 0 ? 1.08 : 0.88) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) * (u.side === 0 && G.food <= 0 ? 0.7 : 1);
+              var mul = (u.side === 0 ? 1.08 : 0.88) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) * (u.side === 0 ? evDamageMul() : 1);
               var dmg = (u.isGen ? 82 * (u.u.dmg || 1) * levelMul(u.squad.level) * (1 + artBonus(u.squad).atk / 100) : (u.u.id === 'yBinh' ? 12 : u.ranged ? 30 : 37)) * mul;
               if (u.ranged) {
                 if (B.projs.length < perfCfg().projs) {
@@ -18304,7 +18973,6 @@
           losers.forEach(retreatSquad);
           if (winner === 0) {
             G.gold += node && node.type === 'city' ? 140 : 70;
-            if (!B._drop) maybeDropArtifact(0.15, 'shu'); /* chiến lợi phẩm thần khí */
             sfx('victory', 0.8); sfx('coin', 0.8);
             maybeRecruit(0.25, node, 'battle'); /* thắng trận cũng có tướng tìm tới */
           }
@@ -19650,6 +20318,7 @@
           toast(ico('warn') + 'Hết lương — Công -30%, lấy ruộng ngay', 3800);
         }
         if (G.food > 0) refreshTop._warned = false;
+        renderBuffs();
       }
       /* trạng thái đội bằng biểu tượng: mũi tên + đích / cờ đang chiếm / điểm đang giữ */
       function squadStatusIco(s) {
@@ -20248,7 +20917,7 @@
             'để trang bị; món đang có người cầm vẫn hiện rõ tên người cầm.</p>';
         if (!list.length) {
           return html + '<div class="rtk2-empty">' + ico('crown') +
-            '<p>Kho đang trống. Chiếm thành lớn hoặc kinh đô chắc chắn được 1 thần khí.</p></div>';
+            '<p>Kho đang trống. Thần khí chỉ đến từ sự kiện: thương nhân, cổ mộ, đấu tướng, kho thành mới chiếm…</p></div>';
         }
         return html + list.map(function (a) {
           var holder = artifactHolder(a), mine = cur === a;
@@ -20274,8 +20943,7 @@
             (holder ? ', ' + squadName(holder) + ' đang cầm' : '') + '">' + inner +
             '<span class="act">' + (mine ? 'Tháo' : 'Trang bị') + '</span></button>';
         }).join('') +
-          '<p class="rtk2-note">Chiếm <b>thành lớn/kinh đô chắc chắn</b> được 1 thần khí, thành thường 35%, ' +
-          'thắng trận 15%; tướng mới có thể mang theo thần khí duyên của mình.</p>';
+          '<p class="rtk2-note">Thần khí <b>chỉ có qua sự kiện</b> — thương nhân, cổ mộ, đấu tướng, kho thành, kho báu, mưa sao băng. Thành lớn/kinh đô mở kho chắc chắn có món xịn.</p>';
       }
       function buildDetailHtml(n, ownHere, s) {
         var count = ownedArtifacts('shu').length;
@@ -20917,6 +21585,7 @@
         return ov;
       }
       function hideOverlay() {
+        currentEvent = null;
         $('rtk-overlay').classList.remove('open');
         $('rtk-overlay').innerHTML = '';
         overlayOpen = false;
@@ -20932,10 +21601,11 @@
           '<button data-rtk="new"' + (B ? ' disabled' : '') + '>Ván mới</button>' +
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
-          '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b> từ một mình <b>Thành Đô</b> với 3 đội Quan Vũ, Triệu Vân, Gia Cát Lượng cấp 5. Ngụy giữ Lạc Dương, Ngô giữ Kiến Nghiệp; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
+          '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b> từ một mình <b>Thành Đô</b> với 3 tướng yếu nhất của Thục cấp 1-2, không thần khí — Ngụy và Ngô cũng chỉ có 3 tướng yếu nhất. Danh tướng mạnh phải chiêu mộ dần, thần khí chỉ đến từ sự kiện. Ngụy giữ Lạc Dương, Ngô giữ Kiến Nghiệp; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
           '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Điều quân</b> (tick tướng rồi chạm nơi đến) và <b>Danh sách tướng</b>. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân Thục đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
-          '</div></details>' +
+          '<p><b>Sự kiện</b> đến mỗi 45-75 giây và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
+          '</div></details>' + eventLogHtml() +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
       });
       $('rtk-pause').addEventListener('click', function () {
@@ -21183,7 +21853,12 @@
         nodeR: nodeR, gameLoop: gameLoop,
         ARTIFACTS: ARTIFACTS, ART_BY_ID: ART_BY_ID, ART_RARITY: ART_RARITY, artStats: artStats,
         artForSquad: artForSquad, artBonus: artBonus, equipArtifact: equipArtifact,
-        ownedArtifacts: ownedArtifacts, maybeDropArtifact: maybeDropArtifact, grantArtifact: grantArtifact,
+        ownedArtifacts: ownedArtifacts, grantArtifact: grantArtifact,
+        EVENT_TYPES: EVENT_TYPES, buildEvent: buildEvent, queueEvent: queueEvent, showNextEvent: showNextEvent,
+        randomEventType: randomEventType, aiEvent: aiEvent, buffOn: buffOn, addBuff: addBuff,
+        pickArtifact: pickArtifact, basePower: basePower, weakestGenerals: weakestGenerals,
+        startingDefs: startingDefs, updateEvents: updateEvents, resolveEventChoice: resolveEventChoice,
+        get currentEvent() { return currentEvent; },
         artifactHolder: artifactHolder, hurt: hurt, fireSkillHit: fireSkillHit, unitSprite: unitSprite,
         spriteKeys: function () { return Array.from(SPRITES.keys()); }, get CV() { return CV; },
         audio: { sfx: sfx, ensureAudio: ensureAudio, log: AU_LOG, state: state,
