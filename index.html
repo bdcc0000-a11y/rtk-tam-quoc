@@ -1179,6 +1179,50 @@
       .rtk-dest-gen b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .rtk-dest-gen small { display: block; color: #93a9bd; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
       .rtk-dest-gen .men { color: #c4d5e4; font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      /* ===== 40 THẦN KHÍ =====
+         Một hàng mỏng trong Quân đội; danh sách chọn thay nội dung tầng 2
+         (không mở tầng 3, panel giữ nguyên chiều cao nên bản đồ cố định). */
+      .rtk-art-row { flex: none; width: 100%; min-height: 44px; display: grid;
+        grid-template-columns: 50px minmax(0,1fr) auto; align-items: center; gap: 6px;
+        border: 1.5px solid #6a5416; border-radius: 10px;
+        background: linear-gradient(180deg, rgba(242,184,33,.13), rgba(242,184,33,.05));
+        color: #e8f0f6; text-align: left; padding: 1px 9px 1px 3px; }
+      .rtk-art-row canvas { width: 50px; height: 32px; display: block; }
+      .rtk-art-card canvas { width: 52px; height: 33px; display: block; }
+      .rtk-art-row b { flex-wrap: nowrap; font-size: 12px; white-space: nowrap; overflow: hidden; }
+      .rtk-art-row small { font-size: 10px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-art-empty { width: 58px; display: grid; place-items: center; }
+      .rtk-art-empty .rtk-ico { width: 24px; height: 24px; }
+      .rtk-art-row .am, .rtk-art-card .am { min-width: 0; }
+      .rtk-art-row b, .rtk-art-card b { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; font-size: 12.5px;
+        line-height: 1.15; }
+      .rtk-art-row b > span, .rtk-art-card b > span { overflow: hidden; text-overflow: ellipsis; }
+      .rtk-art-row small, .rtk-art-card small { display: block; color: #a9c2d8; font-size: 10.5px;
+        font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+      .rtk-art-count { flex: none; color: #ffe9a8; font-size: 12px; font-weight: 900;
+        border: 1px solid #6a5416; border-radius: 999px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+      .rtk-art-duyen { flex: none; font-style: normal; font-size: 9px; font-weight: 900; letter-spacing: .04em;
+        color: #2a1c02; background: #f2b821; border-radius: 999px; padding: 1px 6px; }
+      .rtk-art-rar { flex: none; font-style: normal; font-size: 9.5px; font-weight: 900; color: var(--rc);
+        border: 1px solid var(--rc); border-radius: 999px; padding: 0 6px; }
+      .rtk-art-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+      .rtk-art-head { flex: none; display: flex; align-items: baseline; gap: 7px; padding: 1px 2px 2px; }
+      .rtk-art-head b { font-size: 13.5px; color: #ffe9a8; white-space: nowrap; }
+      .rtk-art-head span { color: #93a9bd; font-size: 10.5px; font-weight: 800; line-height: 1.25; }
+      .rtk-art-card { flex: none; width: 100%; min-height: 56px; display: grid;
+        grid-template-columns: 52px minmax(0,1fr) auto; align-items: center; gap: 6px;
+        border: 1.5px solid var(--rc); border-radius: 10px;
+        background: rgba(255,255,255,.05); color: #e8f0f6; text-align: left; padding: 2px 8px 2px 3px; }
+      .rtk-art-card.on { border-color: #f2b821; background: rgba(242,184,33,.15);
+        box-shadow: inset 0 0 0 1px rgba(242,184,33,.5); }
+      .rtk-art-card .who { color: #7e95ab; }
+      .rtk-art-card small { font-size: 10px; letter-spacing: -.01em; }
+      .rtk-art-act { flex: none; color: #ffe9a8; font-size: 11.5px; font-weight: 900; white-space: nowrap; }
+      .rtk-art-card.on .rtk-art-act { width: 26px; height: 26px; display: grid; place-items: center;
+        border-radius: 8px; background: #1d7a4a; color: #fff; font-size: 15px; }
+      .rtk-art-unequip { width: 100%; min-height: 44px; border: 1.5px solid #33506c; border-radius: 10px;
+        background: #1d3044; color: #dcebf7; font-size: 12.5px; font-weight: 900; padding: 4px 10px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       @media (prefers-reduced-motion: reduce) {
         .rtk-toast, .rtk-info, #rtk-map-ui { transition: none; }
       }
@@ -3223,6 +3267,381 @@
         }
       }
     }
+    /* =====================================================================
+       40 THẦN KHÍ — trang bị là ĐỔI HÌNH vũ khí thật trên socket bàn tay.
+       Mỗi món có dáng riêng (lưỡi đao rồng, xà mâu uốn, kích hai lưỡi,
+       kiếm cổ, cung thần, quạt, linh châu, thần thuẫn...), màu khí, độ
+       hiếm, tướng isDuyen và hiệu ứng riêng. Hình vẽ bám đúng trục cán của
+       tướng nên tay nắm không tuột; tướng cầm cán dài thì kiếm thần cũng
+       dài cán hai tay, tướng song vũ khí thì cả hai tay cùng đổi hình.
+       [id, tên, hiếm 0-4, dáng, màu khí, tướng isDuyen, hiệu ứng riêng] */
+    var ART_RARITY = [
+      { name: 'Thường', color: '#9aa7b4' }, { name: 'Tốt', color: '#3fae6e' },
+      { name: 'Hiếm', color: '#3e8fe8' }, { name: 'Sử thi', color: '#c06aff' },
+      { name: 'Thần', color: '#f2b821' }
+    ];
+    var ARTIFACTS = [
+      ['thanhLong','Thanh Long Yển Nguyệt Đao',4,'guandao','#2edc82','quanyu','crit'],
+      ['xaMau','Trượng Bát Xà Mâu',3,'snake','#e5482e','truongphi','crit'],
+      ['longDam','Long Đảm Thương',3,'spear','#7ec3ff','trieuvan','cd'],
+      ['phuongThien','Phương Thiên Họa Kích',4,'halberd','#ff5a3e','masieu','crit'],
+      ['yThien','Ỷ Thiên Kiếm',4,'sword','#5ec8ff','caocao','crit'],
+      ['thanhCong','Thanh Công Kiếm',3,'sword','#3ed9c4','trieuvan','lifesteal'],
+      ['coDinh','Cổ Đĩnh Đao',2,'saber','#ff8a2e','tonkien','crit'],
+      ['thatTinh','Thất Tinh Bảo Đao',3,'dagger','#b45eff','caocao','crit'],
+      ['hienVien','Hiên Viên Kiếm',4,'sword','#ffd23e','liubei','shield'],
+      ['canTuong','Can Tương',3,'sword','#ff6a3e','chudu','crit'],
+      ['macTa','Mạc Tà',3,'sword','#ff8ab0','tieukieu','lifesteal'],
+      ['thaiA','Thái A',2,'sword','#7ec3ff','tonquyen','shield'],
+      ['longUyen','Long Uyên',2,'sword','#2edc82','khuongduy','cd'],
+      ['thuanQuan','Thuần Quân',1,'sword','#e8c96a','lucton','crit'],
+      ['tramLo','Trạm Lô',2,'sword','#9ad9ff','lotuc','shield'],
+      ['nguTruong','Ngư Trường',2,'dagger','#5ec8c4','tangba','crit'],
+      ['cuKhuyet','Cự Khuyết',3,'sword','#c9d4e0','hahoudun','shield'],
+      ['xichTieu','Xích Tiêu',3,'sword','#e5341f','liubei','lifesteal'],
+      ['hoaAnh','Họa Ảnh',2,'sword','#8a5cff','simay','cd'],
+      ['dangKhong','Đằng Không',1,'sword','#b45eff','quachgia','cd'],
+      ['thietTich','Thiết Tích Xà Mâu',2,'snake','#3e8fe8','trinhpho','shield'],
+      ['khaiSon','Khai Sơn Đại Phủ',2,'axe','#c9a45c','tuhoang','crit'],
+      ['hoSiChuy','Hổ Si Thần Chùy',2,'hammer','#e0a52e','huchu','shield'],
+      ['acLaiKich','Song Kích Ác Lai',3,'halberd','#e5482e','dienvi','lifesteal'],
+      ['linhDang','Linh Đang Song Đao',2,'saber','#ff5a82','camninh','cd'],
+      ['xuyenDuong','Xuyên Dương Thần Cung',3,'bow','#ffb52e','hoangtrung','crit'],
+      ['thanTien','Thần Tiễn Cung',2,'bow','#5ec8e8','thaisutu','cd'],
+      ['lienNo','Liên Nỏ Gia Cát',3,'crossbow','#ff6ab8','nguyetanh','cd'],
+      ['vuPhien','Vũ Phiến Ngọa Long',4,'fan','#ff7a26','giacat','cd'],
+      ['hacPhien','Quỷ Tài Hắc Phiến',3,'fan','#b45eff','quachgia','crit'],
+      ['phuongVu','Phượng Vũ Thần Trượng',2,'staff','#c06aff','bangthong','lifesteal'],
+      ['batQuai','Bát Quái Linh Châu',4,'orb','#3ed9c4','giacat','shield'],
+      ['hoaQuy','Hỏa Quy Thần Châu',2,'orb','#ff5a2e','tonquyen','lifesteal'],
+      ['thietBich','Thiết Bích Thần Thuẫn',2,'shield','#7ec3ff','taoren','shield'],
+      ['voDuong','Vô Đương Thuẫn',0,'shield','#57d982','vuongbinh','shield'],
+      ['cuuTiet','Cửu Tiết Thiết Tiên',2,'whip','#ff8a2e','hoangcai','crit'],
+      ['tayLuong','Thiết Thương Tây Lương',0,'spear','#c9d4e0','masieu','crit'],
+      ['nganNguyet','Ngân Nguyệt Đao',1,'guandao','#9ad9ff','truonglieu','cd'],
+      ['cuongDao','Cuồng Đao Hán Trung',0,'guandao','#e5482e','nguydien','lifesteal'],
+      ['hoaVu','Hoa Vũ Thần Phiến',1,'fan','#ff8ab0','tieukieu','lifesteal']
+    ].map(function (a, i) {
+      return { id: a[0], name: a[1], rarity: a[2], shape: a[3], color: a[4], affinity: a[5], special: a[6], v: i };
+    });
+    var ART_BY_ID = {};
+    ARTIFACTS.forEach(function (a) { ART_BY_ID[a.id] = a; });
+    var ART_SPECIAL = { crit: 'Bạo', lifesteal: 'Hút máu', shield: 'Giảm ST', cd: 'Hồi chiêu' };
+    function artStats(a, genId) {
+      if (!a) return null;
+      var r = a.rarity, isDuyen = genId && a.affinity === genId;
+      return { atk: [4, 7, 11, 16, 22][r] * (isDuyen ? 2 : 1),
+               hp: [4, 6, 10, 14, 20][r], skill: [4, 8, 12, 18, 26][r],
+               special: { crit: 6 + r * 4, lifesteal: 4 + r * 3, shield: 5 + r * 4, cd: 6 + r * 5 }[a.special],
+               affinity: !!isDuyen };
+    }
+    function artStatsText(a, genId) {
+      var st = artStats(a, genId);
+      return 'Công +' + st.atk + '% · Máu +' + st.hp + '% · Skill +' + st.skill + '% · ' +
+             ART_SPECIAL[a.special] + ' ' + st.special + '%';
+    }
+    /* Vẽ một thần khí trên socket: hào quang theo độ hiếm, thép nhuộm màu
+       khí, ngọc/phù văn, vệt sáng khi vung (qi). Không khung, không vuông:
+       sáng hòa trộn 'lighter' và mép tan dần. */
+    function drawArtifactWeapon(c, u, p, a) {
+      var t = p.time, qi = p.extra.qi || 0, r = a.rarity;
+      var col = a.color, rgb = hexRgb(col).join(',');
+      var steel = mix(STEEL, col, 0.09 + r * 0.045), steelL = mix(STEEL_L, col, 0.18);
+      var longGrip = isPole(u) || u.grip === 'two';
+      var L = 0.94 + ((a.v * 37) % 5) * 0.045 + r * 0.02; /* mỗi món một độ dài riêng */
+      var hx = longGrip ? 0.66 : 0.42;                    /* điểm gắn đầu vũ khí */
+      function glow(x, y, rad, alpha) {
+        c.save(); c.globalCompositeOperation = 'lighter';
+        var g = c.createRadialGradient(x, y, 0, x, y, rad);
+        g.addColorStop(0, 'rgba(' + rgb + ',' + alpha + ')');
+        g.addColorStop(0.55, 'rgba(' + rgb + ',' + alpha * 0.35 + ')');
+        g.addColorStop(1, 'rgba(' + rgb + ',0)');
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, rad, 0, TAU); c.fill();
+        c.restore();
+      }
+      function trail(x0, x1) { /* vệt khí khi vung + tia sáng bám lưỡi */
+        c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        [[0.13, 0.16], [0.07, 0.32], [0.032, 0.66]].forEach(function (g) {
+          c.beginPath(); c.moveTo(x0, 0.02);
+          c.quadraticCurveTo((x0 + x1) / 2, 0.10 + qi * 0.10, x1, 0);
+          c.strokeStyle = 'rgba(' + rgb + ',' + (g[1] * (0.25 + r * 0.10 + qi)) + ')';
+          c.lineWidth = g[0] * (0.55 + r * 0.10 + qi * 0.6); c.stroke();
+        });
+        for (var i = 0; i <= r + 1; i++) { /* đốm khí bay quanh đầu vũ khí */
+          var f = (t * 0.9 + i * 0.37 + a.v * 0.13) % 1;
+          disc(c, lerp(x0, x1, f), Math.sin(t * 6 + i * 2.4) * 0.07 - f * 0.05,
+               0.010 + r * 0.003, 'rgba(' + rgb + ',' + (0.85 * (1 - f)) + ')');
+        }
+        c.restore();
+      }
+      function shaft(tail, head, w) {
+        seg(c, { x: tail, y: 0 }, { x: head, y: 0 }, w || 0.036, '#241408');
+        seg(c, { x: tail, y: -0.007 }, { x: head, y: -0.007 }, (w || 0.036) * 0.6, mix('#5a3a17', col, 0.22));
+        for (var i = 0; i < 4; i++) { /* đai vàng + phù văn sáng trên cán */
+          var x = lerp(tail + 0.10, head - 0.05, i / 3);
+          seg(c, { x: x, y: -0.022 }, { x: x, y: 0.022 }, 0.015, '#c9962a');
+          if (r >= 2) disc(c, x + 0.045, 0, 0.009, col);
+        }
+        poly(c, [[tail - 0.055, 0], [tail + 0.005, -0.022], [tail + 0.005, 0.022]], '#c9962a', OUT, 0.006);
+        disc(c, tail - 0.02, 0, 0.016, col);
+      }
+      function tassel(x) {
+        for (var i = 0; i < 6; i++)
+          seg(c, { x: x, y: 0.01 }, { x: x - 0.06 - i * 0.018, y: 0.10 + (i % 2) * 0.05 + Math.sin(t * 7 + i) * 0.010 },
+              0.013, i % 2 ? col : mix(col, '#000000', 0.35));
+        disc(c, x, 0.006, 0.028, '#c9962a'); disc(c, x, 0.006, 0.016, col);
+      }
+      function blade(pts, edge) {
+        poly(c, pts, steel, OUT, 0.008);
+        if (edge) { c.beginPath(); edge.forEach(function (q, i) { i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+          c.strokeStyle = 'rgba(255,255,255,0.95)'; c.lineWidth = 0.010; c.lineCap = 'round'; c.stroke(); }
+      }
+      function gem(x, y, rad) {
+        disc(c, x, y, rad, '#c9962a'); disc(c, x, y, rad * 0.72, col);
+        disc(c, x - rad * 0.25, y - rad * 0.28, rad * 0.30, 'rgba(255,255,255,0.95)');
+      }
+      var sh = a.shape;
+      if (sh === 'guandao' || sh === 'snake' || sh === 'spear' || sh === 'halberd' || sh === 'axe' || sh === 'hammer' || sh === 'staff') {
+        shaft(longGrip ? -0.62 : -0.34, hx + 0.04, sh === 'hammer' ? 0.048 : 0.038);
+        trail(hx - 0.12, hx + 0.55 * L); glow(hx + 0.22, 0, 0.30 + r * 0.07 + qi * 0.18, 0.20 + r * 0.07 + qi * 0.3);
+        tassel(hx - 0.05);
+        if (sh === 'guandao') { /* lưỡi trăng rồng: sống đao gai + đầu rồng ngậm lưỡi */
+          var B = L * (0.84 + r * 0.03);
+          c.beginPath();
+          c.moveTo(hx, -0.045 * B);
+          c.quadraticCurveTo(hx + 0.26 * B, -0.085 * B, hx + 0.54 * B, -0.015);
+          c.quadraticCurveTo(hx + 0.40 * B, 0.095 * B, hx + 0.21 * B, 0.145 * B);
+          c.quadraticCurveTo(hx + 0.09 * B, 0.165 * B, hx + 0.02, 0.075 * B);
+          c.lineTo(hx, 0.04); c.closePath();
+          c.fillStyle = steel; c.fill(); c.strokeStyle = OUT; c.lineWidth = 0.009; c.lineJoin = 'round'; c.stroke();
+          c.beginPath(); c.moveTo(hx + 0.04, 0.09 * B);
+          c.quadraticCurveTo(hx + 0.25 * B, 0.115 * B, hx + 0.51 * B, 0.005);
+          c.strokeStyle = 'rgba(255,255,255,0.97)'; c.lineWidth = 0.012; c.lineCap = 'round'; c.stroke();
+          for (var gi = 0; gi < 4; gi++) { /* gai rồng trên sống đao */
+            var gx = hx + (0.10 + gi * 0.10) * B;
+            poly(c, [[gx, -0.065 * B], [gx + 0.028, -0.125 * B], [gx + 0.058, -0.06 * B]], col, OUT, 0.005);
+          }
+          disc(c, hx + 0.01, -0.01, 0.058, mix(col, '#0c2a1a', 0.35)); /* đầu rồng */
+          poly(c, [[hx - 0.02, -0.06], [hx + 0.10, -0.13], [hx + 0.06, -0.03]], col, OUT, 0.005);
+          disc(c, hx + 0.03, -0.028, 0.014, '#ffd23e'); disc(c, hx + 0.035, -0.028, 0.007, '#14151c');
+          gem(hx + 0.16 * B, 0.03, 0.026);
+        } else if (sh === 'snake') { /* lưỡi rắn uốn + đầu rắn */
+          var pts = [], pts2 = [];
+          for (var i2 = 0; i2 <= 14; i2++) {
+            var f2 = i2 / 14, x2 = lerp(hx, hx + 0.56 * L, f2);
+            var y2 = Math.sin(f2 * Math.PI * 3.4) * 0.070 * (1 - f2 * 0.5);
+            var w2 = 0.044 * (1 - f2) + 0.004;
+            pts.push([x2, y2 - w2]); pts2.unshift([x2, y2 + w2]);
+          }
+          blade(pts.concat(pts2));
+          c.beginPath();
+          for (var j = 0; j <= 14; j++) { var f3 = j / 14;
+            var qx = lerp(hx, hx + 0.56 * L, f3), qy = Math.sin(f3 * Math.PI * 3.4) * 0.070 * (1 - f3 * 0.5);
+            j ? c.lineTo(qx, qy) : c.moveTo(qx, qy); }
+          c.strokeStyle = steelL; c.lineWidth = 0.011; c.lineCap = 'round'; c.stroke();
+          disc(c, hx, 0, 0.050, mix(col, '#14151c', 0.4));
+          disc(c, hx + 0.018, -0.018, 0.011, '#ffd23e'); disc(c, hx + 0.018, 0.018, 0.011, '#ffd23e');
+        } else if (sh === 'spear' || sh === 'halberd') {
+          blade([[hx, -0.038], [hx + 0.16 * L, -0.058], [hx + 0.52 * L, 0], [hx + 0.16 * L, 0.058], [hx, 0.038]],
+                [[hx + 0.03, 0.02], [hx + 0.20 * L, 0.035], [hx + 0.49 * L, 0.004]]);
+          seg(c, { x: hx + 0.02, y: 0 }, { x: hx + 0.44 * L, y: 0 }, 0.009, col);
+          if (sh === 'halberd') [-1, 1].forEach(function (d) { /* hai lưỡi trăng Phương Thiên */
+            c.beginPath();
+            c.moveTo(hx + 0.02, 0.03 * d);
+            c.quadraticCurveTo(hx + 0.26 * L, 0.10 * d, hx + 0.30 * L, 0.34 * d);
+            c.quadraticCurveTo(hx + 0.13 * L, 0.24 * d, hx + 0.05, 0.20 * d);
+            c.quadraticCurveTo(hx + 0.12 * L, 0.10 * d, hx - 0.02, 0.05 * d);
+            c.closePath(); c.fillStyle = steel; c.fill();
+            c.strokeStyle = OUT; c.lineWidth = 0.008; c.lineJoin = 'round'; c.stroke();
+            gem(hx + 0.10 * L, 0.13 * d, 0.020);
+          });
+          else [-1, 1].forEach(function (d) { /* cánh rồng nhỏ ở cổ thương */
+            poly(c, [[hx + 0.02, 0.03 * d], [hx - 0.08, 0.16 * d], [hx + 0.08, 0.13 * d], [hx + 0.10, 0.04 * d]], col, OUT, 0.005);
+          });
+          gem(hx, 0, 0.040);
+        } else if (sh === 'axe') { /* đại phủ lưỡi kép + mũi thương */
+          blade([[hx, -0.03], [hx + 0.20, -0.04], [hx + 0.44 * L, 0], [hx + 0.20, 0.04], [hx, 0.03]]);
+          [-1, 1].forEach(function (d) {
+            c.beginPath();
+            c.moveTo(hx - 0.04, 0.02 * d);
+            c.quadraticCurveTo(hx + 0.22, 0.16 * d, hx + 0.30 * L, 0.40 * d);
+            c.quadraticCurveTo(hx + 0.40 * L, 0.14 * d, hx + 0.26, 0.04 * d);
+            c.closePath(); c.fillStyle = steel; c.fill();
+            c.strokeStyle = OUT; c.lineWidth = 0.009; c.lineJoin = 'round'; c.stroke();
+          });
+          gem(hx + 0.04, 0, 0.052);
+        } else if (sh === 'hammer') { /* chùy hổ: đầu đá gai thép + vòng khí */
+          c.save(); c.translate(hx + 0.16, 0);
+          poly(c, [[-0.17,-0.11],[-0.08,-0.21],[0.07,-0.23],[0.19,-0.13],[0.21,0.02],[0.13,0.18],[-0.02,0.22],[-0.16,0.14],[-0.20,0]],
+               mix('#5d6068', col, 0.25), OUT, 0.010);
+          for (var spi = 0; spi < 10; spi++) { var sa = spi / 10 * TAU + 0.3;
+            poly(c, [[Math.cos(sa)*0.16, Math.sin(sa)*0.18],[Math.cos(sa)*0.30, Math.sin(sa)*0.32],
+                     [Math.cos(sa+0.32)*0.16, Math.sin(sa+0.32)*0.18]], steel, OUT, 0.006); }
+          gem(0, 0, 0.062);
+          c.restore();
+        } else { /* trượng phượng: cánh lông + ngọc lớn */
+          for (var fi = -3; fi <= 3; fi++) {
+            c.save(); c.translate(hx, 0); c.rotate(fi * 0.34);
+            c.beginPath(); c.moveTo(0, 0);
+            c.quadraticCurveTo(0.16, -0.055, 0.32 * L, -0.012);
+            c.quadraticCurveTo(0.16, 0.042, 0, 0.016); c.closePath();
+            c.fillStyle = fi % 2 ? col : mix(col, '#ffffff', 0.35); c.fill();
+            c.strokeStyle = 'rgba(40,15,60,0.8)'; c.lineWidth = 0.006; c.stroke();
+            disc(c, 0.25 * L, -0.008, 0.020, '#f2cd6a');
+            c.restore();
+          }
+          gem(hx + 0.03, 0, 0.070);
+        }
+      } else if (sh === 'sword' || sh === 'saber' || sh === 'dagger') {
+        var bl = (sh === 'dagger' ? 0.46 : longGrip ? 0.86 : 0.68) * L;
+        var grip0 = longGrip ? -0.34 : -0.14;
+        trail(0.05, 0.10 + bl); glow(0.10 + bl * 0.55, 0, 0.26 + r * 0.07 + qi * 0.16, 0.18 + r * 0.07 + qi * 0.3);
+        seg(c, { x: grip0, y: 0 }, { x: 0.07, y: 0 }, 0.038, '#241408');
+        for (var wi = 0; wi < 5; wi++) { var wx = lerp(grip0 + 0.03, 0.04, wi / 4);
+          seg(c, { x: wx, y: -0.019 }, { x: wx + 0.012, y: 0.019 }, 0.010, col); }
+        gem(grip0 - 0.025, 0, 0.036);
+        seg(c, { x: grip0 - 0.03, y: 0.01 }, { x: grip0 - 0.14, y: 0.13 + Math.sin(t * 6) * 0.014 }, 0.012, col);
+        if (sh === 'saber') { /* đao cong bản rộng */
+          c.beginPath();
+          c.moveTo(0.09, -0.045);
+          c.quadraticCurveTo(0.09 + bl * 0.55, -0.12, 0.09 + bl, -0.03);
+          c.quadraticCurveTo(0.09 + bl * 0.72, 0.13, 0.09 + bl * 0.38, 0.16);
+          c.quadraticCurveTo(0.16, 0.17, 0.10, 0.07);
+          c.closePath(); c.fillStyle = steel; c.fill();
+          c.strokeStyle = OUT; c.lineWidth = 0.009; c.lineJoin = 'round'; c.stroke();
+          c.beginPath(); c.moveTo(0.14, 0.07);
+          c.quadraticCurveTo(0.09 + bl * 0.5, 0.13, 0.09 + bl * 0.96, -0.005);
+          c.strokeStyle = 'rgba(255,255,255,0.97)'; c.lineWidth = 0.012; c.lineCap = 'round'; c.stroke();
+        } else { /* kiếm cổ hai lưỡi, rãnh sáng + phù văn dọc lưỡi */
+          var wd = sh === 'dagger' ? 0.052 : 0.042 + ((a.v * 13) % 3) * 0.010;
+          blade([[0.08, -wd], [0.08 + bl * 0.78, -wd * 0.72], [0.08 + bl, 0], [0.08 + bl * 0.78, wd * 0.72], [0.08, wd]],
+                [[0.10, wd * 0.8], [0.08 + bl * 0.78, wd * 0.6], [0.08 + bl * 0.98, 0.004]]);
+          poly(c, [[0.09, -wd], [0.08 + bl * 0.78, -wd * 0.72], [0.08 + bl * 0.96, -0.003], [0.09, 0]], steelL, null);
+          seg(c, { x: 0.11, y: 0 }, { x: 0.08 + bl * 0.86, y: 0 }, 0.010, col);
+          for (var ri = 0; ri <= r + 1; ri++) /* sao/phù văn trên lưỡi (Thất Tinh đủ sao) */
+            disc(c, 0.16 + ri * bl * 0.11, 0, 0.013, ri % 2 ? '#ffffff' : col);
+        }
+        /* chắn tay rồng/cánh */
+        [-1, 1].forEach(function (d) {
+          c.beginPath(); c.moveTo(0.07, 0);
+          c.quadraticCurveTo(0.02, 0.10 * d, 0.13, 0.15 * d);
+          c.quadraticCurveTo(0.06, 0.07 * d, 0.10, 0.02 * d);
+          c.closePath(); c.fillStyle = '#c9962a'; c.fill();
+          c.strokeStyle = OUT; c.lineWidth = 0.006; c.stroke();
+        });
+        gem(0.075, 0, 0.042);
+      } else if (sh === 'bow' || sh === 'crossbow') {
+        var draw = p.extra.bowDraw || 0, R2 = 0.44 * L;
+        glow(0.05, 0, 0.34 + r * 0.06 + qi * 0.14, 0.16 + r * 0.06 + qi * 0.28);
+        if (sh === 'bow') {
+          var pullX = -0.06 - draw * 0.26;
+          c.strokeStyle = 'rgba(' + rgb + ',0.95)'; c.lineWidth = 0.009; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(-0.06, -R2); c.lineTo(pullX, 0); c.lineTo(-0.06, R2); c.stroke();
+          if (p.extra.nocked) { c.save(); c.translate(pullX + 0.30, 0); drawArrowShape(c, 0.72, col); c.restore(); }
+          [-1, 1].forEach(function (d) { /* cánh cung đầu rồng uốn ngược */
+            c.beginPath(); c.moveTo(0.02, 0.02 * d);
+            c.quadraticCurveTo(0.13, R2 * 0.48 * d, 0.07, R2 * 0.78 * d);
+            c.quadraticCurveTo(0.02, R2 * 0.97 * d, -0.06, R2 * d);
+            c.strokeStyle = mix('#5a3a17', col, 0.35); c.lineWidth = 0.046; c.lineCap = 'round'; c.stroke();
+            c.beginPath(); c.moveTo(0.03, 0.02 * d);
+            c.quadraticCurveTo(0.14, R2 * 0.48 * d, 0.08, R2 * 0.78 * d);
+            c.strokeStyle = col; c.lineWidth = 0.016; c.stroke();
+            gem(-0.06, R2 * d, 0.032);
+            poly(c, [[0.06, R2*0.62*d],[0.20, R2*0.74*d],[0.08, R2*0.84*d]], col, OUT, 0.005);
+          });
+          gem(0.02, 0, 0.046);
+        } else {
+          [-1, 1].forEach(function (d) {
+            c.beginPath(); c.moveTo(0.38, 0.01 * d);
+            c.quadraticCurveTo(0.50, 0.18 * d, 0.40, 0.34 * d);
+            c.strokeStyle = mix('#5a3a17', col, 0.35); c.lineWidth = 0.040; c.lineCap = 'round'; c.stroke();
+            gem(0.40, 0.34 * d, 0.028);
+          });
+          c.strokeStyle = 'rgba(' + rgb + ',0.95)'; c.lineWidth = 0.008;
+          c.beginPath(); c.moveTo(0.40, -0.34); c.lineTo(0.16, 0); c.lineTo(0.40, 0.34); c.stroke();
+          poly(c, [[-0.34,-0.04],[0.50,-0.034],[0.60,0],[0.50,0.05],[-0.20,0.06],[-0.34,0.12],[-0.38,0.03]],
+               mix('#7a5228', col, 0.20), OUT, 0.008);
+          poly(c, [[-0.02,-0.04],[0.34,-0.04],[0.34,-0.13],[0.26,-0.16],[0.04,-0.16],[-0.02,-0.12]], '#4a2c10', OUT, 0.008);
+          for (var bi = 0; bi < 4; bi++) {
+            seg(c, { x: 0.03, y: -0.065 - bi * 0.020 }, { x: 0.27, y: -0.065 - bi * 0.020 }, 0.008, steelL);
+            poly(c, [[0.27,-0.075-bi*0.020],[0.325,-0.065-bi*0.020],[0.27,-0.055-bi*0.020]], col, OUT, 0.004);
+          }
+          gem(0.08, 0.01, 0.052);
+          c.save(); c.translate(0.38, -0.02); drawArrowShape(c, 0.52, col); c.restore();
+        }
+      } else if (sh === 'fan') {
+        trail(0.10, 0.62); glow(0.36, 0, 0.36 + r * 0.07 + qi * 0.16, 0.20 + r * 0.07 + qi * 0.3);
+        seg(c, { x: longGrip ? -0.30 : -0.12, y: 0 }, { x: 0.20, y: 0 }, 0.030, '#3d2812');
+        gem(longGrip ? -0.32 : -0.14, 0, 0.030);
+        for (var fi2 = -5; fi2 <= 5; fi2++) { /* lông thần 11 phiến, mắt ngọc */
+          var fa = fi2 * 0.21, fl2 = (0.50 - Math.abs(fi2) * 0.030) * L;
+          c.save(); c.translate(0.18, 0); c.rotate(fa);
+          c.beginPath(); c.moveTo(0, 0);
+          c.quadraticCurveTo(fl2 * 0.55, -0.065, fl2, -0.014);
+          c.quadraticCurveTo(fl2 * 0.6, 0.052, 0, 0.020); c.closePath();
+          c.fillStyle = fi2 % 2 ? mix('#f4eedd', col, 0.30) : mix('#ffffff', col, 0.12); c.fill();
+          c.strokeStyle = 'rgba(110,95,70,0.85)'; c.lineWidth = 0.006; c.stroke();
+          seg(c, { x: 0.02, y: 0.004 }, { x: fl2 - 0.02, y: -0.009 }, 0.007, col);
+          disc(c, fl2 - 0.055, -0.009, 0.026, col);
+          disc(c, fl2 - 0.055, -0.009, 0.013, '#ffd23e');
+          c.restore();
+        }
+        gem(0.18, 0, 0.046);
+      } else if (sh === 'orb') { /* linh châu lơ lửng + vòng bát quái quay */
+        var oy = Math.sin(t * 3.2) * 0.035;
+        seg(c, { x: longGrip ? -0.30 : -0.10, y: 0.03 }, { x: 0.14, y: 0.03 }, 0.026, '#3d2812');
+        glow(0.36, oy, 0.42 + r * 0.08 + qi * 0.20, 0.34 + r * 0.08 + qi * 0.35);
+        c.save(); c.translate(0.36, oy);
+        for (var oi = 0; oi < 8; oi++) { var oa = oi / 8 * TAU + t * 1.4;
+          c.save(); c.rotate(oa);
+          poly(c, [[0.20,-0.020],[0.27,-0.020],[0.27,0.020],[0.20,0.020]], oi % 2 ? col : '#f2cd6a', OUT, 0.004);
+          c.restore(); }
+        c.beginPath(); c.arc(0, 0, 0.185, 0, TAU);
+        c.strokeStyle = 'rgba(' + rgb + ',0.8)'; c.lineWidth = 0.012; c.stroke();
+        disc(c, 0, 0, 0.135, mix(col, '#101820', 0.35));
+        disc(c, -0.02, -0.02, 0.105, col);
+        disc(c, 0.035, 0.03, 0.062, mix(col, '#101820', 0.45));
+        disc(c, -0.045, -0.055, 0.034, 'rgba(255,255,255,0.95)');
+        disc(c, 0.035, 0.03, 0.020, '#ffffff'); disc(c, -0.035, -0.03, 0.018, '#14151c');
+        c.restore();
+      } else if (sh === 'shield') { /* thần thuẫn hổ + lưỡi đao sau thuẫn */
+        trail(0.10, 0.66); glow(0.22, 0, 0.38 + r * 0.06 + qi * 0.14, 0.18 + r * 0.06 + qi * 0.28);
+        blade([[0.05,-0.035],[0.52*L,-0.028],[0.72*L,0],[0.52*L,0.028],[0.05,0.035]]);
+        seg(c, { x: longGrip ? -0.32 : -0.12, y: 0 }, { x: 0.08, y: 0 }, 0.036, '#241408');
+        c.save(); c.translate(0.20, 0);
+        c.beginPath();
+        c.moveTo(0, -0.34 * L);
+        c.quadraticCurveTo(0.20, -0.28 * L, 0.19, -0.05);
+        c.quadraticCurveTo(0.18, 0.20 * L, 0, 0.36 * L);
+        c.quadraticCurveTo(-0.18, 0.20 * L, -0.19, -0.05);
+        c.quadraticCurveTo(-0.20, -0.28 * L, 0, -0.34 * L);
+        c.closePath(); c.fillStyle = mix('#3a4656', col, 0.30); c.fill();
+        c.strokeStyle = '#c9962a'; c.lineWidth = 0.022; c.lineJoin = 'round'; c.stroke();
+        c.beginPath(); c.arc(0, 0, 0.145, 0, TAU);
+        c.strokeStyle = col; c.lineWidth = 0.014; c.stroke();
+        for (var si = 0; si < 8; si++) { var sga = si / 8 * TAU;
+          disc(c, Math.cos(sga) * 0.145, Math.sin(sga) * 0.145, 0.016, '#f2cd6a'); }
+        gem(0, 0, 0.078);
+        [-1, 1].forEach(function (d) { /* sừng thuẫn */
+          poly(c, [[0.05*d,-0.30*L],[0.20*d,-0.46*L],[0.16*d,-0.26*L]], '#c9962a', OUT, 0.005);
+        });
+        c.restore();
+      } else { /* roi chín đốt thần */
+        trail(0.14, 0.90); glow(0.55, 0.10, 0.34 + qi * 0.16, 0.18 + r * 0.06 + qi * 0.3);
+        seg(c, { x: longGrip ? -0.32 : -0.14, y: 0 }, { x: 0.16, y: 0 }, 0.042, '#3d2812');
+        gem(longGrip ? -0.34 : -0.16, 0, 0.034);
+        var sag = 0.30 - clamp(qi, 0, 1) * 0.25 - clamp((p.capeFlare || 0) - 0.12, 0, 0.5) * 0.22;
+        var wpts = [];
+        for (var wi2 = 0; wi2 <= 9; wi2++) { var wf = wi2 / 9;
+          wpts.push({ x: 0.16 + wf * 0.78 * L,
+                      y: Math.sin(wf * Math.PI) * sag + wf * wf * sag * 0.55 + Math.sin(t * 7 - wf * 5) * 0.013 * wf }); }
+        for (var wj = 0; wj < 9; wj++) {
+          seg(c, wpts[wj], wpts[wj + 1], 0.050 - wj * 0.0035, wj % 2 ? mix('#4a4e58', col, 0.3) : steel);
+          disc(c, wpts[wj].x, wpts[wj].y, 0.030 - wj * 0.0016, '#c9962a');
+        }
+        gem(wpts[9].x, wpts[9].y, 0.044);
+      }
+    }
     function weaponQiGlow(c, u, qi, x0, x1) {
       if (!qi || qi < 0.05) return;
       c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
@@ -3234,6 +3653,7 @@
       c.restore();
     }
     function drawGeneralWeapon(c, u, p, pal) {
+      if (u.artifact) { drawArtifactWeapon(c, u, p, u.artifact); return; }
       var C = u.colors, qi = p.extra.qi || 0, t = p.time;
       function shaft(tail, head, w) {
         seg(c, { x: tail, y: 0 }, { x: head, y: 0 }, w || 0.034, '#2c1a0e');
@@ -4358,7 +4778,7 @@
         else if (u.id === 'spear') drawSpear(c, pal);
         else if (u.id === 'magi') drawStaff(c, p.extra.glow, p.time);
         else if (u.id === 'giant') drawClub(c);
-        else if (u.id === 'quanyu') drawGuandao(c, pal, p.extra.qi || 0, p.time);
+        else if (u.id === 'quanyu' && !u.artifact) drawGuandao(c, pal, p.extra.qi || 0, p.time);
         else if (u.isGeneral) drawGeneralWeapon(c, u, p, pal);
         c.restore();
       }
@@ -4563,8 +4983,8 @@
         o.start(t); o.stop(t + dur + 0.05);
       });
     }
-    function auArp(notes, step, vol, dur) {
-      notes.forEach(function (f, i) { if (f) auPluck(f, dur || 0.7, vol, i * step, 0.62); });
+    function auArp(notes, step, vol, dur, delay) {
+      notes.forEach(function (f, i) { if (f) auPluck(f, dur || 0.7, vol, (delay || 0) + i * step, 0.62); });
     }
     /* Nhạc nền đàn tranh + taiko của 2v2, mở rộng 32 bước cho RTK:
        bản đồ thong thả, vào trận nhanh và dồn trống, quân đang đi thì
@@ -4600,9 +5020,181 @@
     }
     /* Bộ tiếng giàu lớp theo công thức 2v2; trả true nếu đã phát.
        Tiếng lạ còn lại rơi xuống bảng tổng hợp cũ bên dưới. */
+    /* ===== LENG KENG VŨ KHÍ + SKILL HOÀNH TRÁNG =====
+       Thép thật không reo theo quãng tám: mỗi va chạm là chùm bồi âm
+       lệch chuẩn (2,7 / 4,1 / 5,9 kHz...) tắt dần khác nhau, cộng tiếng
+       lưỡi cọ "xoẹt", tiếng "cốp" thân vũ khí và lệch cao độ ngẫu nhiên
+       từng đòn. Kiếm sáng chói, thương đâm gọn, phủ/chùy trầm nặng,
+       khiên đỡ vang như chiêng, tên cắm "phập". Skill có tiếng tụ khí
+       dâng lên, trống trầm, lớp nguyên tố theo màu khí của tướng và
+       vuốt đàn tranh; ULT thêm kèn chiến, trống taiko dồn, bè trầm và
+       vụ nổ lớn. Mọi lớp qua bus nén + vang hội trường sẵn có, và bị
+       ghìm nhịp trong sfx() để trận đông không thành nồi cháo tiếng. */
+    function auPartial(freq, dur, vol, delay, wet) {
+      if (!AC) return;
+      var t = AC.currentTime + (delay || 0);
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.982, t + dur);
+      g.gain.setValueAtTime(0.0008, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g); auRoute(g, wet == null ? 0.5 : wet, false);
+      o.start(t); o.stop(t + dur + 0.04);
+    }
+    function auClang(kind, v) {
+      var r = 0.92 + Math.random() * 0.18; /* mỗi đòn một cao độ */
+      var sets = {
+        sword:  { p: [[2730, .58, .16], [4120, .40, .12], [5890, .24, .085], [8210, .13, .05], [1490, .30, .07]],
+                  scrape: [2200, 7200, .10, .16], thock: [210, 70, .16, .20] },
+        spear:  { p: [[1960, .42, .14], [3170, .30, .10], [4740, .18, .07], [1120, .26, .08]],
+                  scrape: [1400, 5200, .08, .13], thock: [180, 62, .18, .24] },
+        heavy:  { p: [[618, .85, .18], [1184, .62, .13], [1872, .42, .10], [2690, .26, .07], [3920, .15, .045]],
+                  scrape: [700, 2600, .09, .12], thock: [120, 40, .34, .42] },
+        shield: { p: [[411, 1.15, .17], [1083, .85, .12], [1694, .60, .09], [2417, .40, .065], [3470, .22, .04]],
+                  scrape: [900, 3400, .07, .10], thock: [140, 48, .30, .36] },
+        arrow:  { p: [[3240, .20, .06], [4980, .12, .04]],
+                  scrape: [3200, 1100, .06, .10], thock: [165, 58, .20, .30] }
+      };
+      var s = sets[kind] || sets.sword;
+      auNoise(s.scrape[2], 'bandpass', s.scrape[0] * r, s.scrape[1] * r, s.scrape[3] * v, 2.6, 0, 0.32, true);
+      s.p.forEach(function (q) { auPartial(q[0] * r, q[1], q[2] * v, 0.008, 0.55); });
+      auDrum(s.thock[0] * r, s.thock[1], s.thock[2], s.thock[3] * v, 0.006, 0.28);
+      auNoise(0.045, 'highpass', 6500, 2400, 0.13 * v, 0.8, 0.004, 0.22, true); /* tia lửa kim loại */
+      if (Math.random() < 0.30) auPartial(7400 * r, 0.34, 0.045 * v, 0.03, 0.7); /* reo sáng thỉnh thoảng */
+      if (Math.random() < 0.22) /* lưỡi trượt nhau leng keng lần hai */
+        s.p.slice(0, 3).forEach(function (q) { auPartial(q[0] * r * 1.06, q[1] * 0.7, q[2] * 0.55 * v, 0.075 + Math.random() * 0.05, 0.55); });
+    }
+    function auRiser(dur, v, delay) { /* tụ khí dâng lên trước khi tung chiêu */
+      if (!AC) return;
+      var t = AC.currentTime + (delay || 0);
+      var flt = AC.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 2.2;
+      flt.frequency.setValueAtTime(240, t);
+      flt.frequency.exponentialRampToValueAtTime(3600, t + dur);
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(v, t + dur * 0.92);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.08);
+      flt.connect(g); auRoute(g, 0.5, true);
+      [73.42, 110, 146.83].forEach(function (f, i) {
+        var o = AC.createOscillator(), og = AC.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * 4.02, t + dur);
+        og.gain.value = i === 0 ? 0.5 : 0.28;
+        o.connect(og); og.connect(flt); o.start(t); o.stop(t + dur + 0.12);
+      });
+      auNoise(dur, 'bandpass', 500, 5200, v * 0.7, 1.8, delay || 0, 0.45, true);
+    }
+    function auPad(v, delay, dur) { /* bè trầm kiểu hợp xướng cho ULT */
+      if (!AC) return;
+      var t = AC.currentTime + (delay || 0);
+      [146.83, 220, 293.66, 440].forEach(function (f, i) {
+        [-5, 4].forEach(function (cents) {
+          var o = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter();
+          o.type = 'triangle'; o.frequency.value = f; o.detune.value = cents * (i + 1);
+          flt.type = 'lowpass'; flt.frequency.value = 1500;
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(v / (i * 0.55 + 1), t + 0.28);
+          g.gain.setValueAtTime(v / (i * 0.55 + 1) * 0.85, t + dur * 0.6);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(flt); flt.connect(g); auRoute(g, 0.8, false);
+          o.start(t); o.stop(t + dur + 0.05);
+        });
+      });
+    }
+    function auElement(el, v, delay, big) {
+      var d = delay || 0, m = big ? 1.35 : 1;
+      if (el === 'fire') { /* lửa gầm + tàn lửa nổ lách tách */
+        auNoise(0.85 * m, 'bandpass', 360, 2100, 0.30 * v * m, 0.9, d, 0.45, true);
+        auNoise(0.6 * m, 'lowpass', 900, 120, 0.22 * v * m, 0.8, d + 0.03, 0.4, true);
+        for (var i = 0; i < 5; i++) auNoise(0.05, 'highpass', 5200, 1800, 0.07 * v, 1, d + 0.08 + Math.random() * 0.45, 0.3, true);
+      } else if (el === 'bolt') { /* sét xé + sấm trầm */
+        auNoise(0.09, 'highpass', 8000, 1600, 0.30 * v * m, 0.7, d, 0.4, true);
+        auNoise(0.16, 'bandpass', 3400, 700, 0.18 * v, 1.4, d + 0.05, 0.45, true);
+        auDrum(72, 26, 1.0 * m, 0.50 * v * m, d + 0.04, 0.55);
+        auNoise(0.8 * m, 'lowpass', 800, 65, 0.24 * v * m, 0.8, d + 0.05, 0.55, true);
+      } else if (el === 'water') { /* sóng ập + bọt nước */
+        auNoise(0.9 * m, 'bandpass', 300, 1800, 0.28 * v * m, 1.1, d, 0.55, true);
+        auNoise(0.55 * m, 'highpass', 3000, 700, 0.11 * v, 0.9, d + 0.08, 0.5, false);
+        auPluck(196, 0.9, 0.09 * v, d, 0.65); auPluck(293.66, 0.8, 0.07 * v, d + 0.1, 0.65);
+      } else { /* gió / khí: xoáy gió + kiếm reo */
+        auNoise(0.8 * m, 'bandpass', 420, 4600, 0.26 * v * m, 1.7, d, 0.5, true);
+        auNoise(0.6 * m, 'bandpass', 3800, 600, 0.14 * v, 2.2, d + 0.18, 0.5, true);
+        auMetal(880, 0.8, 0.10 * v, d + 0.05, 0.65);
+      }
+    }
+    function auSkillSound(el, v, ult) {
+      if (ult) {
+        auRiser(0.55, 0.16 * v, 0);
+        auHorn(73.42, 1.5, 0.26 * v, 0.05); auHorn(98, 1.3, 0.17 * v, 0.18);
+        auPad(0.075 * v, 0.10, 1.9);
+        for (var i = 0; i < 8; i++) /* trống taiko dồn nhanh dần */
+          auDrum(118 - i * 4, 44, 0.22, (0.16 + i * 0.035) * v, i * i * 0.0075 + i * 0.028, 0.35);
+        auDrum(76, 24, 1.15, 0.62 * v, 0.55, 0.55);           /* vụ nổ chính */
+        auNoise(0.95, 'lowpass', 3200, 70, 0.32 * v, 0.8, 0.55, 0.55, true);
+        auElement(el, v, 0.55, true);
+        auArp([293.66, 440, 587.33, 880, 1174.66, 1760], 0.055, 0.10 * v, 1.1, 0.30); /* vuốt đàn tranh */
+        auMetal(392, 2.0, 0.14 * v, 0.58, 0.8);
+        auClang('shield', 0.8 * v);
+      } else {
+        auRiser(0.30, 0.11 * v, 0);
+        auDrum(92, 32, 0.65, 0.44 * v, 0.28, 0.45);
+        auNoise(0.55, 'lowpass', 2400, 100, 0.22 * v, 0.85, 0.28, 0.45, true);
+        auElement(el, v, 0.28, false);
+        auArp([440, 587.33, 880, 1174.66], 0.05, 0.085 * v, 0.85, 0.12);
+        auMetal(784, 1.0, 0.09 * v, 0.32, 0.7);
+      }
+    }
+    function auElementOf(u) { /* hệ skill theo màu khí của tướng */
+      if (!u) return 'wind';
+      if (u.proj === 'fire') return 'fire';
+      var c = hexRgb(u.vfx || '#2edc82'), R = c[0], Gc = c[1], Bc = c[2];
+      if (R > 170 && Gc < 170 && Bc < 130) return 'fire';
+      if (Bc > 170 && R < 150) return Gc > 170 ? 'water' : 'bolt';
+      if (R > 130 && Bc > 200) return 'bolt';
+      if (R > 210 && Gc > 170 && Bc < 120) return 'bolt';
+      return 'wind';
+    }
+    function auWeaponKind(u) {
+      var w = u && u.artifact ? u.artifact.shape : u && u.weapon;
+      if (['axe', 'hammer', 'mace', 'mallet'].indexOf(w) >= 0) return 'heavy';
+      if (['spear', 'snake', 'pike', 'halberd', 'shieldSpear', 'dualJi'].indexOf(w) >= 0) return 'spear';
+      if (w === 'shield') return 'shield';
+      return 'sword';
+    }
     function auRich(name, vol) {
       var v = vol, r = 0.94 + Math.random() * 0.12; /* lệch cao độ nhẹ, đánh lâu không máy móc */
       switch (name) {
+        case 'clangSword': auClang('sword', v); return true;
+        case 'clangSpear': auClang('spear', v); return true;
+        case 'clangHeavy': auClang('heavy', v); return true;
+        case 'clangShield': auClang('shield', v); return true;
+        case 'arrowHit': auClang('arrow', v); return true;
+        case 'swing': /* lưỡi xé gió trước khi chạm thép */
+          auNoise(0.17, 'bandpass', 650 * r, 4600 * r, 0.15 * v, 1.9, 0, 0.32, true);
+          auPartial(5200 * r, 0.16, 0.028 * v, 0.05, 0.5); return true;
+        case 'skillFire': auSkillSound('fire', v, false); return true;
+        case 'skillWater': auSkillSound('water', v, false); return true;
+        case 'skillBolt': auSkillSound('bolt', v, false); return true;
+        case 'skillWind': auSkillSound('wind', v, false); return true;
+        case 'ultFire': auSkillSound('fire', v, true); return true;
+        case 'ultWater': auSkillSound('water', v, true); return true;
+        case 'ultBolt': auSkillSound('bolt', v, true); return true;
+        case 'ultWind': auSkillSound('wind', v, true); return true;
+        case 'skillImpact':
+          auDrum(88, 30, 0.7, 0.50 * v); auNoise(0.5, 'lowpass', 2800, 90, 0.26 * v, 0.8, 0, 0.5, true);
+          auClang('heavy', 0.75 * v); auMetal(523, 1.0, 0.10 * v, 0.03, 0.7); return true;
+        case 'ultImpact':
+          auDrum(72, 23, 1.2, 0.68 * v); auNoise(1.0, 'lowpass', 3600, 65, 0.36 * v, 0.8, 0, 0.6, true);
+          auClang('shield', 1.0 * v); auHorn(73.42, 1.0, 0.18 * v, 0.04);
+          auMetal(392, 1.8, 0.13 * v, 0.05, 0.8); return true;
+        case 'artifact': /* thần khí xuất thế: chuông + vuốt đàn + kèn */
+          auHorn(98, 1.1, 0.18 * v, 0); auDrum(88, 30, 0.7, 0.42 * v, 0.02);
+          auArp([293.66, 440, 587.33, 880, 1174.66, 1760], 0.07, 0.11 * v, 1.2);
+          auMetal(784, 1.8, 0.13 * v, 0.10, 0.8); auMetal(1568, 1.4, 0.08 * v, 0.35, 0.8);
+          auPad(0.055 * v, 0.05, 1.6); return true;
         case 'click': auPluck(587.33 * r, 0.28, 0.075 * v, 0, 0.4); auNoise(0.05, 'highpass', 3200, 1800, 0.035 * v, 1, 0, 0.15, false); return true;
         case 'select': auPluck(440, 0.4, 0.09 * v, 0, 0.5); auPluck(659.25, 0.5, 0.07 * v, 0.055, 0.55); return true;
         case 'invalid': auPluck(220, 0.3, 0.10 * v, 0, 0.3); auPluck(196, 0.38, 0.09 * v, 0.09, 0.3); auNoise(0.09, 'lowpass', 500, 160, 0.06 * v, 1, 0, 0.2, true); return true;
@@ -4703,9 +5295,17 @@
       /* trận đông quân: mỗi loại tiếng tối đa ~14 lần/giây, tránh chồng
          hàng chục oscillator/filter trong cùng một khung hình */
       var nowMs = performance.now();
-      var gap = (name === 'invalid' || name === 'coin') ? 180 : name === 'click' ? 55 : 78;
-      if (nowMs - (SFX_LAST[name] || 0) < gap) return;
-      SFX_LAST[name] = nowMs;
+      /* Ghìm theo NHÓM: leng keng tối đa ~17 đòn/giây dù bao nhiêu quân
+         đang chém nhau, skill hoành tráng không chồng lên nhau thành
+         cháo, ULT luôn có khoảng lặng để nghe rõ. */
+      var grp = /^clang/.test(name) ? 'clang' : /^skill(Fire|Water|Bolt|Wind)$/.test(name) ? 'skillGrand'
+              : /^ult(Fire|Water|Bolt|Wind)$/.test(name) ? 'ultGrand' : name;
+      var gap = grp === 'clang' ? 58 : grp === 'swing' ? 85 : grp === 'arrowHit' ? 70
+              : grp === 'skillGrand' ? 340 : grp === 'ultGrand' ? 850
+              : grp === 'skillImpact' ? 180 : grp === 'ultImpact' ? 500
+              : (name === 'invalid' || name === 'coin') ? 180 : name === 'click' ? 55 : 78;
+      if (nowMs - (SFX_LAST[grp] || 0) < gap) return;
+      SFX_LAST[grp] = nowMs;
       vol = vol == null ? 1 : vol;
       AU_LOG.push(name); if (AU_LOG.length > 400) AU_LOG.splice(0, AU_LOG.length - 400);
       try {
@@ -15039,11 +15639,158 @@
         return total;
       }
       function levelMul(level) { return 1 + (clamp(level || 1, 1, MAX_LEVEL) - 1) * 0.04; }
-      function genMax(s) { return Math.round(GEN_MAX[s.fac] * levelMul(s.level)); }
+      function genMax(s) { return Math.round(GEN_MAX[s.fac] * levelMul(s.level) * (1 + artBonus(s).hp / 100)); }
       function skillUnlocked(s, idx) { return !!s && (s.level || 1) >= SKILL_LEVELS[idx]; }
       function unlockedSkillCount(level) {
         return SKILL_LEVELS.filter(function (need) { return (level || 1) >= need; }).length;
       }
+      /* ---------- 40 thần khí: sở hữu, trang bị, chỉ số, rơi ----------
+         G.artOwner: id thần khí -> phe đang giữ; G.artEquip: id tướng ->
+         id thần khí. Trang bị gắn thẳng vào định nghĩa tướng nên trận
+         đấu, chân dung, bản đồ và màn xem nhân vật cùng đổi hình vũ khí;
+         khóa sprite đệm chứa id thần khí nên không dính hình cũ. */
+      function artForSquad(s) {
+        return G && G.artEquip && s ? ART_BY_ID[G.artEquip[s.gen]] || null : null;
+      }
+      function artBonus(s) {
+        var a = artForSquad(s);
+        return a ? artStats(a, s.gen) : { atk: 0, hp: 0, skill: 0, special: 0, affinity: false };
+      }
+      function artSpecialPct(s, key) {
+        var a = artForSquad(s);
+        return a && a.special === key ? artStats(a, s.gen).special : 0;
+      }
+      function syncArtifactVisuals() {
+        UNITS.forEach(function (u) { if (u.isGeneral) u.artifact = null; });
+        if (!G || !G.artEquip) return;
+        Object.keys(G.artEquip).forEach(function (genId) {
+          var u = UNITS.filter(function (q) { return q.id === genId; })[0];
+          if (u && ART_BY_ID[G.artEquip[genId]]) u.artifact = ART_BY_ID[G.artEquip[genId]];
+        });
+      }
+      function initArtifacts() {
+        G.artOwner = {}; G.artEquip = {};
+        /* mở ván có 3 thần khí Thục: Quan Vũ và Triệu Vân cầm sẵn của
+           mình, Trượng Bát Xà Mâu nằm trong kho chờ Trương Phi */
+        ['thanhLong', 'xaMau', 'longDam'].forEach(function (id) { G.artOwner[id] = 'shu'; });
+        G.artEquip.quanyu = 'thanhLong'; G.artEquip.trieuvan = 'longDam';
+        /* địch cũng cầm thần khí, thấy hào quang vũ khí ngay trong trận */
+        G.artOwner.nganNguyet = 'wei'; G.artEquip.truonglieu = 'nganNguyet';
+        G.artOwner.hoaAnh = 'wei'; G.artEquip.simay = 'hoaAnh';
+        G.artOwner.canTuong = 'wu'; G.artEquip.chudu = 'canTuong';
+        G.artOwner.linhDang = 'wu'; G.artEquip.camninh = 'linhDang';
+        syncArtifactVisuals();
+        G.squads.forEach(function (s) { if (artForSquad(s)) s.genHp = genMax(s); });
+      }
+      function ownedArtifacts(fac) {
+        return ARTIFACTS.filter(function (a) { return G.artOwner[a.id] === fac; });
+      }
+      function artifactHolder(a) {
+        var genId = Object.keys(G.artEquip).filter(function (g) { return G.artEquip[g] === a.id; })[0];
+        return genId ? G.squads.filter(function (s) { return s.alive && s.gen === genId; })[0] || null : null;
+      }
+      function grantArtifact(a, fac) {
+        if (!a || G.artOwner[a.id]) return null;
+        G.artOwner[a.id] = fac;
+        if (fac === 'shu') {
+          if (B) B._drop = a;
+          sfx('artifact', 1);
+          toast(ico('crown') + 'Thần khí <b style="color:' + ART_RARITY[a.rarity].color + '">' + a.name +
+                '</b> · ' + ART_RARITY[a.rarity].name + ' · kho ' + ownedArtifacts('shu').length + '/40', 3800);
+        }
+        return a;
+      }
+      function maybeDropArtifact(chance, fac) {
+        fac = fac || 'shu';
+        if (Math.random() >= chance) return null;
+        var free = ARTIFACTS.filter(function (a) { return !G.artOwner[a.id]; });
+        if (!free.length) return null;
+        return grantArtifact(free[Math.floor(Math.random() * free.length)], fac);
+      }
+      function equipArtifact(s, artId) {
+        if (!s) return false;
+        var a = artId ? ART_BY_ID[artId] : null;
+        if (artId && (!a || G.artOwner[artId] !== s.fac)) return false;
+        var touched = [s], ratios = {};
+        if (a) { var old = artifactHolder(a); if (old && old !== s) touched.push(old); }
+        touched.forEach(function (q) { ratios[q.gen] = genMax(q) ? q.genHp / genMax(q) : 1; });
+        Object.keys(G.artEquip).forEach(function (g) { if (G.artEquip[g] === artId) delete G.artEquip[g]; });
+        if (a) G.artEquip[s.gen] = artId; else delete G.artEquip[s.gen];
+        syncArtifactVisuals();
+        touched.forEach(function (q) { q.genHp = Math.round(genMax(q) * clamp(ratios[q.gen], 0, 1)); });
+        mapDirty = true;
+        return true;
+      }
+      function bringSignature(s, chance) { /* tướng mới có thể mang theo thần khí duyên của mình */
+        var a = ARTIFACTS.filter(function (q) { return q.affinity === s.gen && !G.artOwner[q.id]; })[0];
+        if (!a || Math.random() >= chance) return null;
+        grantArtifact(a, s.fac);
+        equipArtifact(s, a.id);
+        return a;
+      }
+      function drawArtifactIcon(canvas, a) {
+        if (!canvas || !a) return;
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = 66 * dpr; canvas.height = 42 * dpr;
+        var c = canvas.getContext('2d');
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.clearRect(0, 0, 66, 42);
+        var bg = c.createLinearGradient(0, 0, 0, 42);
+        bg.addColorStop(0, '#e6d3a4'); bg.addColorStop(1, '#c3a671');
+        c.fillStyle = bg;
+        c.beginPath(); c.roundRect ? c.roundRect(1, 1, 64, 40, 7) : c.rect(1, 1, 64, 40); c.fill();
+        c.strokeStyle = 'rgba(90,64,24,0.8)'; c.lineWidth = 1.4; c.stroke();
+        var rg = c.createRadialGradient(36, 20, 2, 36, 20, 30);
+        rg.addColorStop(0, 'rgba(' + hexRgb(a.color).join(',') + ',0.40)');
+        rg.addColorStop(1, 'rgba(' + hexRgb(a.color).join(',') + ',0)');
+        c.fillStyle = rg; c.fillRect(0, 0, 66, 42);
+        c.translate(a.shape === 'bow' ? 28 : a.shape === 'orb' || a.shape === 'shield' ? 18 : 13, 27);
+        c.rotate(a.shape === 'bow' || a.shape === 'shield' || a.shape === 'orb' ? 0 : -0.34);
+        c.scale(47, 47);
+        drawArtifactWeapon(c, { weapon: 'sword', grip: 'one', colors: [], vfx: a.color },
+                           { time: 0.7, capeFlare: 0.2, extra: { qi: 0.35 } }, a);
+      }
+      function artifactRowHtml(q) {
+        var a = artForSquad(q), n = ownedArtifacts('shu').length;
+        return '<button class="rtk-art-row" data-art-open="' + q.i + '" aria-label="Thần khí của ' + squadName(q) +
+          (a ? ': ' + a.name + ', ' + ART_RARITY[a.rarity].name + ', ' + artStatsText(a, q.gen) : ': chưa trang bị') +
+          '. Kho ' + n + '/40">' +
+          (a ? '<canvas data-art-cv="' + a.id + '"></canvas>' : '<span class="rtk-art-empty">' + ico('swords', '#5f7488') + '</span>') +
+          '<span class="am"><b>' + (a
+            ? '<span style="color:' + ART_RARITY[a.rarity].color + '">' + a.name + '</span>' +
+              (artStats(a, q.gen).affinity ? ' <i class="rtk-art-duyen">DUYÊN</i>' : '')
+            : 'Thần khí · chưa trang bị') + '</b>' +
+          '<small>' + (a ? artStatsText(a, q.gen) : 'Chạm để chọn vũ khí thần cho ' + squadName(q)) + '</small></span>' +
+          '<span class="rtk-art-count">' + n + '/40</span></button>';
+      }
+      function artifactLayerHtml(n, ownHere, s) {
+        var q = ownHere.indexOf(s) >= 0 ? s : ownHere[0];
+        var cur = artForSquad(q);
+        var list = ownedArtifacts('shu').slice().sort(function (x, y) {
+          return (y.affinity === q.gen) - (x.affinity === q.gen) || y.rarity - x.rarity;
+        });
+        var body = '<div class="rtk-art-list">' +
+          '<div class="rtk-art-head"><b>' + squadName(q) + '</b><span>Kho thần khí ' + list.length + '/40 · chạm là trang bị, vũ khí đổi hình ngay</span></div>' +
+          list.map(function (a) {
+            var holder = artifactHolder(a), mine = cur === a, st = artStats(a, q.gen);
+            return '<button class="rtk-art-card' + (mine ? ' on' : '') + '" data-art-equip="' + a.id +
+              '" data-gen-i="' + q.i + '" style="--rc:' + ART_RARITY[a.rarity].color +
+              '" aria-pressed="' + mine + '" aria-label="' + a.name + ', ' + ART_RARITY[a.rarity].name + ', ' +
+              artStatsText(a, q.gen) + (holder ? ', ' + squadName(holder) + ' đang cầm' : '') + '">' +
+              '<canvas data-art-cv="' + a.id + '"></canvas>' +
+              '<span class="am"><b><span style="color:' + ART_RARITY[a.rarity].color + '">' + a.name + '</span>' +
+              '<i class="rtk-art-rar">' + ART_RARITY[a.rarity].name + '</i>' +
+              '</b>' +
+              '<small>' + artStatsText(a, q.gen) + '</small>' +
+              '<small class="who">' + (mine ? (st.affinity ? 'Đang cầm · DUYÊN, Công ×2' : 'Đang cầm') : holder ? squadName(holder) + ' đang cầm · chạm để đổi sang'
+                : st.affinity ? 'Trong kho · DUYÊN, Công ×2' : 'Trong kho · duyên ' + unitById(a.affinity).name) + '</small></span>' +
+              '<span class="rtk-art-act">' + (mine ? '✓' : 'Trang bị') + '</span></button>';
+          }).join('') +
+          '<div class="rtk-layer2-note">Chiếm <b>thành lớn/kinh đô chắc chắn</b> được 1 thần khí, thành thường 35%, thắng trận 15%; tướng mới có thể mang theo thần khí duyên của mình.</div></div>';
+        var foot = cur ? '<button class="rtk-art-unequip" data-art-unequip="' + q.i + '">Tháo thần khí · về vũ khí thường</button>' : '';
+        return layer2PanelHtml(n, 'Thần khí', 'crown', null, body, foot, true);
+      }
+
       function battleUnitForSquad(s) {
         if (!B || !s) return null;
         var found = null;
@@ -15367,7 +16114,7 @@
           if (action.charAt(0) === 's') idx = parseInt(action.slice(1), 10);
           frame = Math.max(0, Math.floor(t * nf)); tS = frame / nf;
         }
-        var key = u.id + '|' + fac + '|' + action + '|' + frame;
+        var key = u.id + '|' + fac + '|' + action + '|' + frame + '|' + (u.artifact ? u.artifact.id : '');
         var spr = SPRITES.get(key);
         if (spr) { SPRITE_STATS.hits++; SPRITES.delete(key); SPRITES.set(key, spr); return spr; } /* LRU */
         SPRITE_STATS.misses++;
@@ -15430,6 +16177,7 @@
           });
         });
         spawnFreeDefenders();
+        initArtifacts();
         B = null; moveArmed = false; dispatchFlow = null; dispatchNodeId = null; highlightAdj = null; infoSquad = null;
       }
       function squadName(s) { return unitById(s.gen).name; }
@@ -15442,7 +16190,7 @@
         try {
           var savedAt = Date.now();
           MEM_SAVE = JSON.stringify({
-            v: 8, savedAt: savedAt, gold: G.gold, food: G.food, time: G.time,
+            v: 9, savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
             incomeT: G.incomeT, aiT: G.aiT, speed: B ? B.mapSpeed : G.speed, sel: G.sel,
             battles: G.battles, captures: G.captures, offer: G.offer,
             owners: NODES.map(function (n) { return n.owner; }),
@@ -15471,7 +16219,7 @@
           var d = JSON.parse(MEM_SAVE);
           /* Bản đồ đã đổi từ 27 lên 40 điểm: bản lưu cũ bị từ chối an toàn,
              người chơi bắt đầu ván mới thay vì nạp tọa độ/chủ đất lệch. */
-          if (!d || d.v !== 8 || !Array.isArray(d.owners) ||
+          if (!d || (d.v !== 8 && d.v !== 9) || !Array.isArray(d.owners) ||
               d.owners.length !== NODES.length || !Array.isArray(d.squads)) return false;
           newGame();
           G.gold = Number(d.gold) || 0; G.food = Number(d.food) || 0; G.time = Number(d.time) || 0;
@@ -15509,6 +16257,18 @@
             s.freeDefender = !!q.freeDefender;
             s.alive = q.alive !== false;
           });
+          if (d.artOwner && d.artEquip) { /* bản lưu v8 chưa có thần khí thì giữ bộ mở ván */
+            G.artOwner = {}; G.artEquip = {};
+            Object.keys(d.artOwner).forEach(function (id) {
+              if (ART_BY_ID[id] && FAC[d.artOwner[id]]) G.artOwner[id] = d.artOwner[id];
+            });
+            Object.keys(d.artEquip).forEach(function (g) {
+              if (ART_BY_ID[d.artEquip[g]] && G.artOwner[d.artEquip[g]] &&
+                  G.squads.some(function (q) { return q.gen === g; })) G.artEquip[g] = d.artEquip[g];
+            });
+            syncArtifactVisuals();
+            G.squads.forEach(function (q) { q.genHp = clamp(q.genHp, 0, genMax(q)); });
+          }
           G.sel = clamp(Math.round(d.sel == null ? -1 : d.sel), -1, Math.max(-1, playerSquads().length - 1));
           MEM_SAVE_AT = d.savedAt || MEM_SAVE_AT;
           syncSpeedBtn();
@@ -15610,6 +16370,13 @@
         } else if (old === 'shu') {
           toast(ico('warn') + ico('flag', FAC[s.fac].light) + nodeIco(n));
           sfx('roar', 0.7);
+        }
+        if (n.type === 'city' && s.fac === 'shu') {
+          /* thành lớn/kinh đô chắc chắn có thần khí trong kho, thành thường 35% */
+          maybeDropArtifact(n.big || n.capital ? 1 : 0.35, 'shu');
+        } else if (n.type === 'city' && n.big && s.fac !== 'none' && !artForSquad(s)) {
+          var aiDrop = maybeDropArtifact(0.35, s.fac);
+          if (aiDrop) equipArtifact(s, aiDrop.id);
         }
         gainXp(s, n.type === 'city' ? XP_REWARDS.captureCity : XP_REWARDS.captureNode);
         refreshTop(); refreshInfo(); saveGame();
@@ -15979,9 +16746,11 @@
           G.pools[f] = (G.pools[f] || []).filter(function (id) { return id !== o.gen; });
         });
         var s = spawnSquad(o.gen, 'shu', city, startingComp(unitById(o.gen), city));
-        refreshTop(); refreshInfo(); saveGame();
+        refreshTop(); refreshInfo();
         toast(ico('check') + ico('flag', '#57d982') + ico('troops', '#57d982') + s.troops, 2400);
         sfx('recruit', 1);
+        bringSignature(s, 0.60); /* có thần khí thì thông báo thần khí hiện sau cùng */
+        refreshInfo(); saveGame();
         return s;
       }
       function declineOffer() {
@@ -16001,6 +16770,7 @@
         G.pools[fac] = G.pools[fac].filter(function (q) { return q !== id; });
         var city = homes.filter(function (n) { return n.capital === fac; })[0] || homes[0];
         var s = spawnSquad(id, fac, city, startingComp(unitById(id), city));
+        bringSignature(s, 0.40);
         toast(ico('flag', FAC[fac].light) + ico('troops', FAC[fac].light) + '+1', 2200);
         return s;
       }
@@ -16158,6 +16928,10 @@
           q.alive = false; q.path = []; q.mode = 'idle';
           q.capNode = null; q.pendingNode = null;
         });
+        /* kho thần khí của nước diệt vong về tay Thục */
+        ARTIFACTS.forEach(function (a) { if (G.artOwner[a.id] === fac) G.artOwner[a.id] = 'shu'; });
+        remaining.forEach(function (q) { delete G.artEquip[q.gen]; });
+        syncArtifactVisuals();
         NODES.forEach(function (n) { if (n.owner === fac) n.owner = 'none'; });
         G.aiGold[fac] = 0; G.aiFood[fac] = 0;
         toast(ico('flag', FAC[fac].light) + FAC[fac].name + ' đã mất hết thành và diệt vong', 3400);
@@ -16425,6 +17199,9 @@
       function hurt(u, dmg, big, source) {
         if (!aliveUnit(u) || dmg <= 0) return 0;
         if (u.buffT > 0) dmg *= 0.78;
+        if (u.isGen) dmg *= 1 - artSpecialPct(u.squad, 'shield') / 100; /* thần thuẫn */
+        var crit = !!(source && source.isGen && Math.random() * 100 < artSpecialPct(source.squad, 'crit'));
+        if (crit) { dmg *= 1.6; big = true; }
         /* Tường thành là HP khiên thật: hút nửa sát thương vào quân thủ
            cho tới khi vỡ, nâng Tường/Thành làm trận thủ bền hơn rõ rệt. */
         if (B && B.wallHp > 0 && u.side === B.wallSide) {
@@ -16450,6 +17227,11 @@
             B.units.forEach(function (q) { if (q.gen === u && aliveUnit(q)) { q.st = 'flee'; q.skill = -1; q.atkT = -1; } });
             B.shake = Math.max(B.shake, 7); sfx('ultBoom', 0.7);
           }
+        }
+        if (crit && dealt > 0) addFloatB(u.x, u.y, 'BẠO KÍCH', '#ffd23e', true, u.isGen ? 252 : 168);
+        if (source && source.isGen && dealt > 0) { /* hút máu của thần khí */
+          var ls = artSpecialPct(source.squad, 'lifesteal');
+          if (ls && source.hp > 0) source.hp = Math.min(source.max, source.hp + dealt * ls / 100);
         }
         if (source && dealt > 0) {
           /* Sát thương của lính tính cho tướng dẫn đội; đồn trú không có
@@ -16481,14 +17263,19 @@
         var foe = pickTarget(u);
         if (foe) u.dir = foe.x >= u.x ? 1 : -1;
         if (u.isGen) {
-          u.cds[idx] = SKILLS[idx].cd * (u.side === 1 ? 1.4 : 1);
+          u.cds[idx] = SKILLS[idx].cd * (u.side === 1 ? 1.4 : 1) * (1 - artSpecialPct(u.squad, 'cd') / 100);
           u.castLog.push(idx);
           addFloatB(u.x, u.y, u.u.skills[idx],
                     idx === 3 ? '#ffd23e' : u.side === 0 ? '#a9f5c8' : '#ffd0c2',
                     idx === 3, 302, { priority: true, kind: 'skill', skillIdx: idx, fac: u.fac });
-          if (idx === 3) { B.shake = Math.max(B.shake, 5); sfx('roar', 0.55); }
+          if (idx === 3) B.shake = Math.max(B.shake, 5);
         } else u.cds[1] = 9 + Math.random() * 4;
-        sfx(idx === 2 ? 'shield' : idx === 3 ? 'cast' : 'qiSlash', 0.8);
+        if (u.isGen && idx !== 2) {
+          /* skill hoành tráng theo hệ khí: tụ khí, trống trầm, nguyên tố,
+             vuốt đàn tranh; ULT thêm kèn, trống dồn và bè trầm */
+          var el = auElementOf(u.u);
+          sfx((idx === 3 ? 'ult' : 'skill') + el.charAt(0).toUpperCase() + el.slice(1), idx === 3 ? 1 : 0.92);
+        } else sfx(idx === 2 ? 'shield' : 'qiSlash', 0.8);
         return true;
       }
 
@@ -16496,7 +17283,7 @@
         var reach = u.isGen ? (idx === 3 ? 400 : 305) : 220;
         var mul = (u.side === 0 ? 0.89 : 0.65) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) *
                   (u.side === 0 && G.food <= 0 ? 0.7 : 1) *
-                  (u.isGen ? (u.u.dmg || 1) * levelMul(u.squad.level) : 0.85);
+                  (u.isGen ? (u.u.dmg || 1) * levelMul(u.squad.level) * (1 + artBonus(u.squad).skill / 100) : 0.85);
         var targets = B.units.filter(function (e) {
           if (e.side === u.side || !aliveUnit(e)) return false;
           var dx = (e.x - u.x) * u.dir;
@@ -16510,8 +17297,8 @@
           hurt(e, hit[1] * mul * (e.isGen ? 0.92 : 0.52), idx === 3 || hit[1] > 200, u);
         });
         var n = targets.length;
-        if (n && idx === 3) { B.shake = Math.max(B.shake, 9); sfx('ultBoom', 0.8); }
-        else if (n) sfx('qiBoom', 0.45);
+        if (n && idx === 3) { B.shake = Math.max(B.shake, 9); sfx('ultImpact', 0.95); }
+        else if (n) sfx(u.isGen ? 'skillImpact' : 'qiBoom', u.isGen ? 0.8 : 0.45);
         return n;
       }
       function genThink(u) {
@@ -16564,7 +17351,7 @@
         for (var pi = B.projs.length - 1; pi >= 0; pi--) {
           var prj = B.projs[pi];
           prj.t += dt / prj.dur;
-          if (prj.t >= 1 && !prj.hit) { prj.hit = true; if (aliveUnit(prj.target)) hurt(prj.target, prj.dmg, false, prj.source); }
+          if (prj.t >= 1 && !prj.hit) { prj.hit = true; if (aliveUnit(prj.target)) { hurt(prj.target, prj.dmg, false, prj.source); sfx('arrowHit', 0.85); } }
           if (prj.t >= 1.05) { B.projs.splice(pi, 1); prj.target = null; prj.source = null; B.projPool.push(prj); }
         }
 
@@ -16630,7 +17417,7 @@
             if (!u.atkHit && u.atkT >= u.atkDur * 0.48) {
               u.atkHit = true;
               var mul = (u.side === 0 ? 1.08 : 0.88) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) * (u.side === 0 && G.food <= 0 ? 0.7 : 1);
-              var dmg = (u.isGen ? 82 * (u.u.dmg || 1) * levelMul(u.squad.level) : (u.u.id === 'yBinh' ? 12 : u.ranged ? 30 : 37)) * mul;
+              var dmg = (u.isGen ? 82 * (u.u.dmg || 1) * levelMul(u.squad.level) * (1 + artBonus(u.squad).atk / 100) : (u.u.id === 'yBinh' ? 12 : u.ranged ? 30 : 37)) * mul;
               if (u.ranged) {
                 if (B.projs.length < perfCfg().projs) {
                   var shot = B.projPool.pop() || {};
@@ -16639,10 +17426,18 @@
                   shot.dmg = dmg; shot.fire = /hoa|Hoa/.test(u.u.id) || u.u.id === 'giacat' || u.u.id === 'lucton' || u.u.id === 'chudu';
                   B.projs.push(shot);
                 } else hurt(e, dmg, false, u);
-                sfx(u.u.weapon === 'crossbow' || u.u.id === 'noBinh' ? 'crossbow' : 'bow', 0.4);
+                sfx(u.u.weapon === 'crossbow' || u.u.id === 'noBinh' ? 'crossbow' : 'bow', u.isGen ? 0.9 : 0.55);
               } else if (Math.abs(e.x - u.x) < u.range + 46) {
                 hurt(e, dmg * (e.isGen ? 0.85 : 1), false, u);
-                sfx(Math.random() < 0.5 ? 'clank' : 'slash', 0.38);
+                /* leng keng đúng vũ khí: khiên đỡ vang chiêng, phủ/chùy
+                   trầm nặng, thương gọn, kiếm đao sáng chói */
+                var shielded = /shield/.test(e.u.weapon || '') || e.u.id === 'thuanBinh' ||
+                               (e.u.artifact && e.u.artifact.shape === 'shield');
+                var kind = shielded && Math.random() < 0.5 ? 'Shield'
+                         : auWeaponKind(u.u) === 'heavy' ? 'Heavy'
+                         : auWeaponKind(u.u) === 'spear' ? 'Spear'
+                         : auWeaponKind(u.u) === 'shield' ? 'Shield' : 'Sword';
+                sfx('clang' + kind, u.isGen ? 1 : 0.72);
               }
             }
             if (u.atkT >= u.atkDur) { u.atkT = -1; u.atkCd = u.isGen ? 0.32 : 0.42 + Math.random() * 0.3; }
@@ -16654,6 +17449,7 @@
             if (Math.abs(dy) > 10) u.y += clamp(dy, -10 * dt, 10 * dt);
             if (u.atkCd <= 0) {
               u.atkT = 0; u.atkHit = false;
+              if (!u.ranged) sfx('swing', u.isGen ? 0.9 : 0.55);
               u.atkDur = u.isGen ? 0.95 : clamp(skillDuration(u.u, 0), 0.7, 1.25);
             }
           } else {
@@ -16789,6 +17585,7 @@
           losers.forEach(retreatSquad);
           if (winner === 0) {
             G.gold += node && node.type === 'city' ? 140 : 70;
+            if (!B._drop) maybeDropArtifact(0.15, 'shu'); /* chiến lợi phẩm thần khí */
             sfx('victory', 0.8); sfx('coin', 0.8);
             maybeRecruit(0.25, node, 'battle'); /* thắng trận cũng có tướng tìm tới */
           }
@@ -16806,7 +17603,8 @@
         });
         showOverlay('<h3>' + head + '</h3><p>' + msg + '</p>' +
           '<div class="rtk-stats"><span>' + B.title + '</span><span>' + fmtTime(B.t) + '</span>' +
-          (winner === 0 ? '<span>+' + (node && node.type === 'city' ? 140 : 70) + ' vàng chiến lợi</span>' : '') + '</div>' +
+          (winner === 0 ? '<span>+' + (node && node.type === 'city' ? 140 : 70) + ' vàng chiến lợi</span>' : '') +
+          (B._drop ? '<span style="color:' + ART_RARITY[B._drop.rarity].color + '">Thần khí: ' + B._drop.name + ' · ' + ART_RARITY[B._drop.rarity].name + '</span>' : '') + '</div>' +
           '<p style="font-size:12.5px">' + line[0] + '<br>— ' + line[1] + '</p>' +
           '<button class="rtk-big-btn" data-rtk="map">Về bản đồ</button>');
       }
@@ -18167,7 +18965,7 @@
         if (v === 'city' || v === 'layer1') return 'commands';
         if (v === 'upgrades') return 'build';
         if (v === 'generals' || v === 'shop') return 'army';
-        return ['commands', 'army', 'build', 'recruit'].indexOf(v) >= 0 ? v : 'commands';
+        return ['commands', 'army', 'build', 'recruit', 'artifacts'].indexOf(v) >= 0 ? v : 'commands';
       }
       function selectOwnSquad(s, keepNode, arm) {
         var i = playerSquads().indexOf(s);
@@ -18457,7 +19255,8 @@
         var body = '<div class="rtk-army">' + (n.type === 'city' ? '' : nodeStatsPills(n)) + '<div class="rtk-gen-cards">' +
           ownHere.map(function (g) { return generalCardHtml(g, g === q); }).join('') + '</div>' +
           generalDetailHtml(q, cap ? '<span class="cap">' + q.troops + '/' + cap + ' lính' +
-            (barracksDiscount(n) ? ' · trại -' + Math.round(barracksDiscount(n) * 100) + '%' : '') + '</span>' : '');
+            (barracksDiscount(n) ? ' · trại -' + Math.round(barracksDiscount(n) * 100) + '%' : '') + '</span>' : '') +
+          artifactRowHtml(q);
         var foot = '<div class="rtk-gen-actions' + (n.type === 'city' ? ' four' : '') + '">' +
           '<button data-gen-action="move" data-gen-i="' + q.i + '" class="go">' +
             '<span class="al">' + ico('arrow', '#8fe8ae') + 'Điều đi</span><small>chọn tướng</small></button>' +
@@ -18682,6 +19481,7 @@
           var army = armyLayerContent(n, ownHere, s);
           return layer2PanelHtml(n, 'Quân đội', 'troops', '#8fe8ae', army.body, army.foot, true);
         }
+        if (panelView === 'artifacts' && ownHere.length) return artifactLayerHtml(n, ownHere, s);
         if (panelView === 'build') return buildLayerHtml(n);
         if (panelView === 'recruit' && G.offer) return recruitLayerHtml(n);
         return layer1PanelHtml(n, ownHere, s);
@@ -18847,7 +19647,7 @@
             }
           }
           if (n.owner !== 'shu') panelView = 'commands';
-          else if (panelView === 'army' &&
+          else if ((panelView === 'army' || panelView === 'artifacts') &&
                    !squadsAt(n.id, null).some(function (q) { return q.fac === 'shu'; })) panelView = 'commands';
           else if (panelView === 'recruit' && !G.offer) panelView = 'commands';
           layer2 = panelView !== 'commands';
@@ -18943,7 +19743,7 @@
         });
         var backBtn = tx.querySelector('[data-panel-back]');
         if (backBtn) backBtn.addEventListener('click', function () {
-          ensureAudio(); panelView = 'commands'; tx._h = ''; refreshInfo();
+          ensureAudio(); panelView = panelView === 'artifacts' ? 'army' : 'commands'; tx._h = ''; refreshInfo();
         });
         var xBtn = tx.querySelector('[data-ctx-x]');
         if (xBtn) xBtn.addEventListener('click', function () { ensureAudio(); collapsePanel(); });
@@ -18967,6 +19767,36 @@
             else if (act === 'train') trainGeneral(q);
             else if (act === 'heal') healGeneral(q);
             else if (act === 'quick') quickReinforce(q);
+          });
+        });
+        tx.querySelectorAll('[data-art-cv]').forEach(function (cvA) {
+          drawArtifactIcon(cvA, ART_BY_ID[cvA.getAttribute('data-art-cv')]);
+        });
+        tx.querySelectorAll('[data-art-open]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            ensureAudio();
+            var q = G.squads[Number(b.getAttribute('data-art-open'))];
+            if (q) G.sel = playerSquads().indexOf(q);
+            panelView = 'artifacts'; tx._h = ''; refreshInfo();
+            var body = tx.querySelector('.rtk-ctx-body'); if (body) body.scrollTop = 0;
+          });
+        });
+        tx.querySelectorAll('[data-art-equip]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            ensureAudio();
+            var q = G.squads[Number(b.getAttribute('data-gen-i'))];
+            if (!q || !equipArtifact(q, b.getAttribute('data-art-equip'))) return;
+            sfx('artifact', 0.8); mapDirty = true; saveGame();
+            tx._h = ''; refreshInfo();
+          });
+        });
+        tx.querySelectorAll('[data-art-unequip]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            ensureAudio();
+            var q = G.squads[Number(b.getAttribute('data-art-unequip'))];
+            if (!q) return;
+            equipArtifact(q, null); sfx('clangSword', 0.8); mapDirty = true; saveGame();
+            tx._h = ''; refreshInfo();
           });
         });
         tx.querySelectorAll('[data-panel-buy]').forEach(function (b) {
@@ -19433,6 +20263,10 @@
         get dispatchNodeId() { return dispatchNodeId; },
         get highlightAdj() { return highlightAdj; },
         nodeR: nodeR, gameLoop: gameLoop,
+        ARTIFACTS: ARTIFACTS, ART_BY_ID: ART_BY_ID, ART_RARITY: ART_RARITY, artStats: artStats,
+        artForSquad: artForSquad, artBonus: artBonus, equipArtifact: equipArtifact,
+        ownedArtifacts: ownedArtifacts, maybeDropArtifact: maybeDropArtifact, grantArtifact: grantArtifact,
+        artifactHolder: artifactHolder, hurt: hurt, fireSkillHit: fireSkillHit, unitSprite: unitSprite,
         spriteKeys: function () { return Array.from(SPRITES.keys()); }, get CV() { return CV; },
         audio: { sfx: sfx, ensureAudio: ensureAudio, log: AU_LOG, state: state,
                  get battle() { return AU_BATTLE; }, get marching() { return AU_MARCHING; },
