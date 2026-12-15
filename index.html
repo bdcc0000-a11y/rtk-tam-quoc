@@ -1670,10 +1670,6 @@
       .rtk-chip.warn::after { content: "-30%"; position: absolute; right: -6px; bottom: -8px; z-index: 9;
         background: #e5482e; border: 1px solid #ffb3a6; color: #fff;
         border-radius: 999px; padding: 0 5px; font-size: 10px; font-weight: 900; line-height: 1.3; }
-      .rtk-food-warn { position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
-        z-index: 6; pointer-events: none; white-space: nowrap;
-        background: rgba(122,23,16,.95); border: 1.5px solid #ff6a55; color: #ffe3dc;
-        border-radius: 999px; padding: 5px 13px; font-size: 13px; font-weight: 900; line-height: 1.2; }
 
       /* ===== LƯỚI TƯỚNG 2 CỘT GỌN =====
          Đông tướng không phải lướt dài: mọi danh sách tướng (Danh sách
@@ -1961,6 +1957,46 @@
       #rtk-game.rtk-short .rtk-zone-scroll { padding-top: 6px; padding-bottom: 6px; }
       #rtk-game.rtk-short .rtk3-pick-head { min-height: 36px; }
       #rtk-game.rtk-short .rtk3-pick-all { min-height: 36px; }
+
+      /* ===== DẢI TRẠNG THÁI NGOÀI BẢN ĐỒ =====
+         Chip liên minh / hòa đàm / hiệu ứng / hết lương từng xếp cột đè
+         góc trên bản đồ, che Tấn Dương + Trường An; toast neo đỉnh sân
+         cũng che điểm phía bắc, neo đáy thì che Trường Sa / Dự Chương
+         (điểm dưới cùng nằm 89-94% chiều cao sân). Nay mọi thông báo
+         vào một dải 25px cố định giữa HUD và khung bản đồ: bản đồ co
+         lại đúng phần đó một lần, không nhảy khi chip/toast tới hay đi,
+         và sân không còn lớp DOM nào ngoài hộp thoại. Chip nhiều thì
+         cuộn ngang trong dải; toast một dòng cắt đuôi, mượn trọn dải
+         tối đa 2,5 giây rồi trả chỗ cho chip. Mũi tên đỏ + chip đếm
+         ngược trên điểm bị đánh vẫn ở trên bản đồ vì là thông tin của
+         chính điểm đó. */
+      .rtk-status { position: relative; flex: none; height: 25px; min-width: 0;
+        display: flex; align-items: center; gap: 5px; }
+      .rtk-buffs { position: static; flex: 1; min-width: 0; z-index: auto;
+        flex-direction: row; align-items: center; gap: 5px; padding: 1px;
+        overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+        pointer-events: auto; -webkit-overflow-scrolling: touch; }
+      .rtk-buffs::-webkit-scrollbar { display: none; }
+      .rtk-buffs span { flex: none; white-space: nowrap; padding: 2px 9px;
+        font-size: 11.5px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+      .rtk-buffs span.threat { font-size: 11.5px; padding: 2px 9px; box-shadow: none; }
+      .rtk-buffs span.clock { background: #162636;
+        border-color: #33506c; color: #c7d6e4; }
+      .rtk-status .rtk-hint { position: static; flex: none; z-index: auto;
+        padding: 1px 2px 1px 9px; gap: 3px; }
+      .rtk-status .rtk-hint .rtk-ico { width: 16px; height: 16px; }
+      .rtk-status .rtk-hint .arr { width: 12px; height: 12px; }
+      .rtk-status .rtk-hint button { position: relative; min-height: 20px;
+        min-width: 24px; padding: 0; font-size: 11px; }
+      .rtk-status .rtk-hint button::after { content: ""; position: absolute; inset: -11px -7px; }
+      .rtk-status .rtk-toast { left: 0; right: 0; top: 0; bottom: 0;
+        transform: none; max-width: none; padding: 2px 12px;
+        background: #0d1622; font-size: 12px; line-height: 1.3;
+        white-space: nowrap; overflow: hidden; }
+      .rtk-status .rtk-toast.show { transform: none; }
+      .rtk-toast-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+        white-space: nowrap; }
+      .rtk-status .rtk-toast .rtk-ico { width: 16px; height: 16px; vertical-align: -3px; }
     </style>
   </head>
   <body>
@@ -1984,15 +2020,20 @@
         <button class="rtk-icon-btn" id="rtk-menu" aria-label="Menu ván chơi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       </div>
 
-      <div class="rtk-stage" id="rtk-stage">
-        <canvas id="rtk-canvas" tabindex="0" aria-label="Bản đồ Tam Quốc"></canvas>
+      <!-- Dải trạng thái NGOÀI khung bản đồ: đồng hồ ván, chip liên
+           minh/hòa đàm/hiệu ứng/hết lương và toast một dòng đều nằm
+           ở đây, sân bản đồ không còn lớp thông báo nào che điểm. -->
+      <div class="rtk-status" id="rtk-status">
       <div class="rtk-hint" id="rtk-hint" hidden role="img" aria-label="Chạm thành hoặc mỏ, chọn tướng, rồi chạm điểm đến để hành quân">
         <svg class="rtk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="#f2cd6a" stroke-width="2.2"/><circle cx="12" cy="12" r="1.7" fill="#f2cd6a"/><path d="M12 2.5v3.6M12 17.9v3.6M2.5 12h3.6M17.9 12h3.6" stroke="#f2cd6a" stroke-width="2.2" stroke-linecap="round"/></svg><svg class="rtk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l3-2V4h3v2h4V4h3v3l3 2v12h-6v-5a2 2 0 0 0-4 0v5z" fill="#57d982"/></svg><svg class="rtk-ico arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M13 6l6 6-6 6" stroke="#c9f0d6" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="rtk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.4" r="3.4" fill="#e8f0f6"/><path d="M5 21c.6-4 3.4-6.4 7-6.4s6.4 2.4 7 6.4z" fill="#e8f0f6"/><path d="M18.6 2.4 15 9.6" stroke="#f2cd6a" stroke-width="2.2" stroke-linecap="round"/></svg>
         <button id="rtk-hint-x" aria-label="Ẩn hướng dẫn">✕</button>
       </div>
-        <div class="rtk-food-warn" id="rtk-food-warn" role="status" hidden>🌾 Hết lương · Công -30%</div>
-        <div class="rtk-buffs" id="rtk-buffs" aria-label="Hiệu ứng sự kiện đang chạy"></div>
+        <div class="rtk-buffs" id="rtk-buffs" aria-label="Trạng thái ván: đồng hồ, liên minh, hiệu ứng sự kiện"></div>
         <div class="rtk-toast" id="rtk-toast" role="status"></div>
+      </div>
+
+      <div class="rtk-stage" id="rtk-stage">
+        <canvas id="rtk-canvas" tabindex="0" aria-label="Bản đồ Tam Quốc"></canvas>
         <div class="rtk-overlay" id="rtk-overlay"></div>
       </div>
 
@@ -17567,9 +17608,14 @@
       var toastT = null;
       function toast(msg, ms) {
         var el = $('rtk-toast');
-        el.innerHTML = msg; el.classList.add('show');
+        /* Một toast duy nhất trong dải trạng thái, một dòng cắt đuôi,
+           trần 2,5 giây: cảnh báo dài hạn đã có chip đếm ngược trên
+           điểm và chip trạng thái lo, toast chỉ là tiếng kèn bằng chữ. */
+        el.innerHTML = '<span class="rtk-toast-tx">' + msg + '</span>';
+        el.classList.add('show');
         if (toastT) clearTimeout(toastT);
-        toastT = setTimeout(function () { el.classList.remove('show'); }, ms || 2600);
+        toastT = setTimeout(function () { el.classList.remove('show'); },
+                            Math.min(ms || 2500, 2500));
       }
       function drum() { sfx('drum', 0.85); }
       function horn() { sfx('horn', 1, { kind: 'event' }); }
@@ -18365,6 +18411,17 @@
           (foes.length > 1 ? ' liên minh chống ' + PN() + '' : ' dồn toàn lực chống ' + PN() + '') +
           (lvl >= 2 ? ' · tổng tấn công' : '');
       }
+      /* Bản ngắn cho dải trạng thái 25px: đủ thấy trọn cạnh đồng hồ
+         và chip hòa đàm trên điện thoại, không phải cuộn mới đọc được.
+         Toast, nhật ký và menu vẫn dùng câu đầy đủ ở trên. */
+      function aiThreatChipText() {
+        var lvl = aiThreatLevel(); if (!lvl) return '';
+        var foes = aiFactions().filter(function (f) { return citiesOf(f).length; });
+        if (!foes.length) return '';
+        var names = foes.map(function (f) { return FAC[f].name; }).join('+');
+        return lvl >= 2 ? '🔥 ' + names + ' tổng tấn công'
+                        : '⚠️ ' + names + ' chống ' + PN();
+      }
       function aiCheckCoalition() {
         var lvl = aiThreatLevel();
         if (lvl > (G.threatSeen || 0)) {
@@ -18446,8 +18503,8 @@
         if (list.length === 1) {
           var a = list[0];
           var men = a.team.reduce(function (x, q) { return x + q.troops; }, 0);
-          toast(ico('warn') + FAC[a.fac].name + ' đang gom quân đánh <b>' + a.n.name + '</b>! · ' +
-                a.team.length + ' đạo · ~' + Math.round(men / 10) * 10 + ' quân · còn ' +
+          toast(ico('warn') + FAC[a.fac].name + ' gom quân đánh <b>' + a.n.name + '</b>! ' +
+                a.team.length + ' đạo · ~' + Math.round(men / 10) * 10 + ' quân · ' +
                 Math.ceil(a.eta) + 's', 5000);
         } else {
           toast(ico('warn') + list.length + ' nơi bị đánh: ' + list.map(function (a) {
@@ -19172,8 +19229,10 @@
       }
       function renderBuffs() {
         var el = $('rtk-buffs'); if (!el || !G) return;
-        var threatTx = aiThreatText();
-        var html = (threatTx ? '<span class="threat">' + threatTx + '</span>' : '') +
+        var threatTx = aiThreatChipText();
+        var html = '<span class="clock" title="Thời gian ván">⏱ ' + fmtTime(G.time) + '</span>' +
+          (threatTx ? '<span class="threat">' + threatTx + '</span>' : '') +
+          (G.food <= 0 ? '<span class="bad">🌾 Hết lương · Công -30%</span>' : '') +
           Object.keys(G.buffs || {}).filter(function (k) { return G.buffs[k].until > G.time; })
           .map(function (k) {
             var b = G.buffs[k];
@@ -22376,7 +22435,6 @@
           chip.querySelector('path').setAttribute('fill', FAC[PF()].light);
         }
         $('rtk-food-chip').classList.toggle('warn', G.food <= 0);
-        $('rtk-food-warn').hidden = !(B && G.food <= 0);
         if (G.food <= 0 && !refreshTop._warned) {
           refreshTop._warned = true;
           toast(ico('warn') + 'Hết lương — Công -30%, lấy ruộng ngay', 3800);
@@ -24366,6 +24424,7 @@
         ownedArtifacts: ownedArtifacts, grantArtifact: grantArtifact,
         EVENT_TYPES: EVENT_TYPES, buildEvent: buildEvent, queueEvent: queueEvent, showNextEvent: showNextEvent,
         randomEventType: randomEventType, aiEvent: aiEvent, buffOn: buffOn, addBuff: addBuff,
+        toast: toast, renderBuffs: renderBuffs,
         pickArtifact: pickArtifact, basePower: basePower, weakestGenerals: weakestGenerals,
         startingDefs: startingDefs, updateEvents: updateEvents, resolveEventChoice: resolveEventChoice,
         get currentEvent() { return currentEvent; },
