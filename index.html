@@ -2024,6 +2024,20 @@
         color: #2a1c02; font-size: 16px; font-weight: 900;
         box-shadow: 0 6px 16px rgba(0,0,0,.32); }
       .rtk-end-turn:disabled { opacity: .55; box-shadow: none; }
+      /* Lệnh chờ Qua tháng: một hàng vàng gọn trong panel thành, tướng
+         vẫn ở trong thành nên đây là nơi xem và hủy lệnh. */
+      .rtk-turn-order { display: flex; align-items: center; gap: 8px;
+        padding: 6px 6px 6px 10px; border: 1.5px solid #a97c14; border-radius: 12px;
+        background: #2a2110; color: #ffe9a8; }
+      .rtk-turn-order .rtk-ico { width: 18px; height: 18px; flex: none; }
+      .rtk-turn-order span { flex: 1; min-width: 0; line-height: 1.18; }
+      .rtk-turn-order b { display: block; font-size: 13.5px; font-weight: 900;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-turn-order small { display: block; font-size: 11.5px; font-weight: 800;
+        color: #d8c08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-turn-order button { flex: none; min-height: 40px; padding: 4px 12px;
+        border: 1.5px solid #a97c14; border-radius: 10px; background: #162636;
+        color: #ffe9a8; font-size: 12.5px; font-weight: 900; }
       .rtk7-gen canvas { height: 48px; }
       .rtk7-card { padding-top: 7px; padding-bottom: 6px; }
       .rtk7-gens { margin-top: 4px; }
@@ -17531,7 +17545,8 @@
               return { gen: s.gen, fac: s.fac, node: s.node, x: s.x, y: s.y,
                        path: (s.path || []).slice(), mode: s.mode, capT: s.capT || 0,
                        capNode: s.capNode || null, pendingNode: s.pendingNode || null,
-                       grace: s.grace || 0, marchDelay: s.marchDelay || 0, facing: s.facing, animT: s.animT || 0, thinkT: s.thinkT || 0,
+                       grace: s.grace || 0, marchDelay: s.marchDelay || 0, turnOrder: s.turnOrder || null,
+                       facing: s.facing, animT: s.animT || 0, thinkT: s.thinkT || 0,
                        comp: s.comp, level: s.level, xp: s.xp, freeDefender: !!s.freeDefender,
                        prisonerOf: s.prisonerOf || null, capturedAt: s.capturedAt || 0,
                        prisonerT: s.prisonerT || 0, recruitTryT: s.recruitTryT || 0,
@@ -17642,6 +17657,16 @@
             s.aiInterceptUntil = q.aiInterceptUntil || 0;
             s.aiWarnFor = NODE[q.aiWarnFor] ? q.aiWarnFor : null; s.aiWarnT = q.aiWarnT || 0;
             if (s.prisonerOf) { s.alive = false; s.path = []; s.mode = 'idle'; s.pendingNode = null; }
+            s.turnOrder = NODE[q.turnOrder] && q.turnOrder !== s.node ? q.turnOrder : null;
+            if (G.playMode === 'turn' && s.alive && s.mode === 'move' &&
+                s.path.length && atNode(s)) {
+              /* Bản lưu cũ: ra lệnh xong tướng đứng ngoài thành che mất
+                 điểm. Đồng hồ pha người chơi đứng yên nên đội còn nguyên
+                 tại điểm xuất phát — đưa vào trong thành thành lệnh chờ. */
+              s.turnOrder = s.path[0]; s.path = []; s.mode = 'idle';
+              s.pendingNode = null; s.marchDelay = 0;
+            }
+            if (!s.alive || s.mode !== 'idle' || !atNode(s)) s.turnOrder = null;
             if (q.dead || oldDead[q.gen]) {
               /* bản cũ ghi tử trận: đội quân tan, người chờ hồi về pool ở dưới */
               s.alive = false; s.prisonerOf = null; s.path = []; s.mode = 'idle';
@@ -18870,8 +18895,35 @@
           return !(m.type === 'city' && m.owner !== q.fac);
         });
       }
+      /* Ngân sách lệnh AI của tháng đang xử lý (null ở thời gian thực).
+         Cùng công thức với người chơi: 3 + nửa số thành làm tròn lên,
+         tối đa 10. Điều mỗi đạo tốn 1 lệnh — một đạo đổi ý trong cùng
+         pha vẫn chỉ tính 1 như người chơi đổi lệnh — kinh tế chỉ dùng
+         lệnh còn lại sau thủ/đánh. Không di chuyển nào ngoài ngân sách:
+         mọi đường điều quân AI đều qua aiMove, aiLaunch hoặc aiRotate. */
+      var TURN_AI_ORDERS = null;
+      function turnAiOrderLeft(fac) {
+        var b = TURN_AI_ORDERS && TURN_AI_ORDERS[fac];
+        return b ? b.budget - b.movement - b.economy : Infinity;
+      }
+      function claimTurnAiOrder(q) {
+        if (!TURN_AI_ORDERS || !q || !isAiFac(q.fac)) return true;
+        var b = TURN_AI_ORDERS[q.fac];
+        if (!b) return false;
+        if (b.moved[q.i]) return true;
+        if (turnAiOrderLeft(q.fac) <= 0) return false;
+        b.moved[q.i] = 1; b.movement++;
+        return true;
+      }
+      function refundTurnAiOrder(q) {
+        var b = TURN_AI_ORDERS && q && TURN_AI_ORDERS[q.fac];
+        if (b && b.moved[q.i]) { delete b.moved[q.i]; b.movement--; }
+      }
       function aiMove(q, destId) {
-        return aiSafePath(q, destId) ? moveSquad(q, destId) : false;
+        if (!aiSafePath(q, destId) || !claimTurnAiOrder(q)) return false;
+        if (moveSquad(q, destId)) return true;
+        refundTurnAiOrder(q);
+        return false;
       }
       function aiTravelTime(q, n) {
         var start = atNode(q) ? q.node : nearestNode(q.x, q.y).id;
@@ -19221,6 +19273,7 @@
         }).forEach(function (q) {
           var here = atNode(q);
           if (!(here && here.type === 'city' && here.owner === fac)) {
+            if (!claimTurnAiOrder(q)) return;
             q.aiRotateAt = G.time + 40; retreatSquad(q); out.push(q); return;
           }
           if (here !== safest && aiBorder(here, fac) &&
@@ -19234,7 +19287,16 @@
         return out;
       }
       function aiLaunch(fac, plan, newThreats) {
-        var sent = plan.team.filter(function (q) { return q.mode === 'idle' && moveSquad(q, plan.n.id); });
+        var movers = plan.team.filter(function (q) { return q.mode === 'idle'; });
+        var book = TURN_AI_ORDERS && TURN_AI_ORDERS[fac];
+        if (book && movers.filter(function (q) { return !book.moved[q.i]; }).length >
+            turnAiOrderLeft(fac)) return []; /* không đủ lệnh cho cả cụm thì ở nhà, không nộp từng đạo */
+        var sent = movers.filter(function (q) {
+          if (!claimTurnAiOrder(q)) return false;
+          if (moveSquad(q, plan.n.id)) return true;
+          refundTurnAiOrder(q);
+          return false;
+        });
         if (!sent.length) return [];
         if (plan.n.owner === PF()) {
           newThreats.push(beginPlayerAttack(fac, plan.n, sent));
@@ -19286,15 +19348,16 @@
         aiFactions().forEach(function (fac) {
           if (!citiesOf(fac).length) return;
           var state = ensureAiState(fac);
-          aiRetreatOutmatched(fac);
-          aiRotate(fac);
+          if (!turnMode()) { aiRetreatOutmatched(fac); aiRotate(fac); }
+          /* Theo lượt: thủ và đánh ăn lệnh trước; aiRotate/aiGarrison
+             chỉ dùng lệnh thừa sau kinh tế ở turnAiPhase. */
           var defenders = aiDefend(fac, aiMovable(fac));
           aiEvacuateHopeless(fac);
           if (G.time < (state.recoverUntil || 0)) {
             /* Hồi phục: không mở đòn mới, chỉ giữ biên và để kinh tế
                chữa/bổ/luyện; hết hạn mới xét tập kết lại. */
             aiSetPhase(fac, 'recover', null, null);
-            aiGarrison(fac);
+            if (!turnMode()) aiGarrison(fac);
             return;
           }
           var avail = aiAvailable(fac).filter(function (q) {
@@ -19356,7 +19419,7 @@
             rest = rest.filter(function (q) { return sent.indexOf(q) < 0 && q.mode === 'idle'; });
             raids++;
           }
-          aiGarrison(fac);
+          if (!turnMode()) aiGarrison(fac);
         });
         toastPlayerAttacks(newThreats);
       }
@@ -19403,14 +19466,77 @@
         refreshTurnBar(); renderBuffs();
         return true;
       }
+      /* ===== LỆNH CHỜ QUA THÁNG =====
+         Pha người chơi ra lệnh điều quân KHÔNG đẩy tướng ra ngoài thành
+         (hình tướng che mất điểm, chạm thành lại chọn trúng tướng).
+         Tướng ở nguyên trong điểm, lệnh nằm ở s.turnOrder (điểm kề sẽ
+         đi tháng này), bản đồ chỉ có mũi tên đứt quãng + huy hiệu số đạo
+         ở giữa cạnh, panel thành ghi "Đã ra lệnh → X" kèm nút hủy hoàn
+         lệnh. Đổi đích trước Qua tháng không tốn thêm lệnh. Bấm Qua
+         tháng lệnh mới thành hành quân thật; lệnh AI cũng chỉ sinh ra
+         trong pha xử lý nên không ai thấy trước. */
+      function turnOrderOf(s) {
+        return turnMode() && s && s.alive && s.mode === 'idle' && s.turnOrder &&
+               NODE[s.turnOrder] && stationedAt(s) ? NODE[s.turnOrder] : null;
+      }
+      function queuedTurnOrders(fac) {
+        return G.squads.filter(function (q) {
+          return (!fac || q.fac === fac) && !!turnOrderOf(q);
+        });
+      }
+      function turnStepTo(s, n) {
+        var at = s && stationedAt(s);
+        if (!at || !n || at === n) return null;
+        if (ADJ[s.node].indexOf(n.id) >= 0) return n.id;
+        var path = shortestPath(s.node, n.id, s.fac);
+        return path.length ? path[0] : null; /* một cạnh mỗi tháng */
+      }
+      function queueTurnOrder(s, n) {
+        var step = turnStepTo(s, n);
+        if (!step) return false;
+        s.turnOrder = step; s.path = []; s.mode = 'idle';
+        s.capNode = null; s.pendingNode = null; s.marchDelay = 0;
+        refreshTurnBar(); mapDirty = true;
+        return true;
+      }
+      function cancelTurnOrder(s) {
+        if (!turnOrderOf(s)) return false;
+        s.turnOrder = null;
+        if (s.fac === PF() && G.turnPhase === 'player') {
+          G.commands = Math.min(G.commandsMax || G.commands + 1, G.commands + 1);
+        }
+        refreshTurnBar(); mapDirty = true;
+        return true;
+      }
+      /* Đạo đã có lệnh chờ đổi đích miễn phí; chỉ đạo mới tốn lệnh. */
+      function spendForMovers(movers, label) {
+        if (!turnMode()) return true;
+        if (G.turnPhase !== 'player') return spendCommands(1, label);
+        var fresh = movers.filter(function (q) { return !turnOrderOf(q); }).length;
+        return fresh ? spendCommands(fresh, label) : true;
+      }
+      function activateTurnOrders() {
+        var n = 0;
+        G.squads.forEach(function (q) {
+          var d = turnOrderOf(q);
+          q.turnOrder = null;
+          if (!d) return;
+          q.path = [d.id]; q.mode = 'move'; q.capNode = null;
+          q.pendingNode = null; q.marchDelay = 0; q.aiWarnFor = null;
+          n++;
+        });
+        return n;
+      }
       function refreshTurnBar() {
         var bar = $('rtk-turn-bar');
         if (!bar) return;
         bar.hidden = !turnMode();
         if (!turnMode()) return;
         var tx = $('rtk-turn-tx'), btn = $('rtk-end-turn');
+        var queued = G.turnPhase === 'player' ? queuedTurnOrders(PF()).length : 0;
         tx.innerHTML = '<b>' + turnDateText() + '</b><small>' + turnPhaseText() +
-          ' · Lệnh <b>' + G.commands + '/' + G.commandsMax + '</b></small>';
+          ' · Lệnh <b>' + G.commands + '/' + G.commandsMax + '</b>' +
+          (queued ? ' · ' + queued + ' lệnh chờ' : '') + '</small>';
         btn.disabled = G.turnPhase !== 'player' || !!B || G.over;
         btn.textContent = G.turnPhase === 'player' ? 'Qua tháng ▶' : 'Đang xử lý…';
       }
@@ -19421,6 +19547,8 @@
         G.turnReport = { month: G.month, aiActions: [], attacks: [], battles: [],
                          gold: 0, food: 0, eat: 0 };
         dispatchFlow = null; moveArmed = false;
+        activateTurnOrders(); /* giờ tướng mới ra khỏi thành hành quân */
+        mapDirty = true;
         refreshTurnBar(); renderBuffs(); refreshInfo();
         drum();
         return true;
@@ -19429,22 +19557,44 @@
         G.time += TURN_TUNING.monthSeconds;
         G.squads.forEach(function (q) { q.grace = 0; q.marchDelay = 0; });
         aiCheckCoalition();
+        /* Một ngân sách lệnh duy nhất cho cả điều quân lẫn kinh tế, đúng
+           công thức của người chơi. Thứ tự tiêu: thủ thành/sơ tán ->
+           chiến dịch/tập kết/raid (updateAI) -> kinh tế bằng lệnh còn
+           lại -> giữ biên/rút tướng thương bằng lệnh thừa cuối cùng. */
+        TURN_AI_ORDERS = {};
         aiFactions().forEach(function (fac) {
           if (!citiesOf(fac).length) return;
           ensureAiState(fac);
           G.aiRecruitT[fac] -= TURN_TUNING.monthSeconds;
           G.aiUpgradeT[fac] -= TURN_TUNING.monthSeconds;
           G.aiTrainT[fac] -= TURN_TUNING.monthSeconds;
-          /* AI cũng chỉ có bấy nhiêu lệnh một tháng như người chơi. */
-          var n = commandPointsFor(fac);
-          for (var i = 0; i < n; i++) {
-            var r = aiSpend(fac);
-            if (!r) break;
-            G.turnReport.aiActions.push({ fac: fac, kind: r.kind });
-          }
+          TURN_AI_ORDERS[fac] = { budget: commandPointsFor(fac),
+                                  movement: 0, economy: 0, moved: {} };
         });
         G.aiT = 0; G.aiReactT = 99;
-        updateAI(0.01); /* giữ biên, tập kết, chỉ đánh khi đủ ngưỡng */
+        try {
+          updateAI(0.01); /* thủ, tập kết, chỉ đánh khi đủ ngưỡng — mỗi đạo 1 lệnh */
+          aiFactions().forEach(function (fac) {
+            var b = TURN_AI_ORDERS[fac];
+            if (!b) return;
+            while (turnAiOrderLeft(fac) > 0) {
+              var r = aiSpend(fac);
+              if (!r) break;
+              b.economy++;
+              G.turnReport.aiActions.push({ fac: fac, kind: r.kind });
+            }
+            if (turnAiOrderLeft(fac) > 0) aiRotate(fac);
+            if (turnAiOrderLeft(fac) > 0) aiGarrison(fac);
+          });
+        } finally {
+          G.turnReport.aiCommands = {};
+          Object.keys(TURN_AI_ORDERS).forEach(function (fac) {
+            var b = TURN_AI_ORDERS[fac];
+            G.turnReport.aiCommands[fac] = { budget: b.budget, movement: b.movement,
+              economy: b.economy, total: b.movement + b.economy };
+          });
+          TURN_AI_ORDERS = null;
+        }
         G.squads.forEach(function (q) {
           if (q.mode === 'move' && q.path.length > 1) q.path = q.path.slice(0, 1);
           q.marchDelay = 0;
@@ -23022,6 +23172,57 @@
           c.restore();
         });
       }
+      /* Lệnh chờ của người chơi: mũi tên đứt quãng rút ngắn hai đầu để
+         không chạm biểu tượng điểm, huy hiệu số đạo ở giữa cạnh. Chỉ
+         lệnh của ta ở pha người chơi; lệnh AI sinh trong pha xử lý. */
+      function drawTurnOrders(c, T, badges) {
+        if (!turnMode() || G.turnPhase !== 'player') return;
+        var groups = {};
+        queuedTurnOrders(PF()).forEach(function (q) {
+          var k = q.node + '>' + q.turnOrder;
+          (groups[k] = groups[k] || { from: NODE[q.node], to: NODE[q.turnOrder], n: 0 }).n++;
+        });
+        Object.keys(groups).forEach(function (k) {
+          var g = groups[k];
+          var ax = g.from.x * T.sx, ay = g.from.y * T.sy;
+          var bx = g.to.x * T.sx, by = g.to.y * T.sy;
+          var dx = bx - ax, dy = by - ay, len = Math.sqrt(dx * dx + dy * dy);
+          if (len < 18) return;
+          var ux = dx / len, uy = dy / len;
+          /* lệch ngang một chút: hai lệnh ngược chiều cùng cạnh không đè nhau */
+          var ox = -uy * 3.5, oy = ux * 3.5;
+          var a = nodeR(g.from) * T.s + 3, b = nodeR(g.to) * T.s + 6;
+          if (a + b > len - 8) { var shrink = (len - 8) / (a + b); a *= shrink; b *= shrink; }
+          var x0 = ax + ux * a + ox, y0 = ay + uy * a + oy;
+          var x1 = bx - ux * b + ox, y1 = by - uy * b + oy;
+          if (!badges) {
+            c.lineCap = 'round'; c.lineJoin = 'round';
+            [[ 'rgba(252,240,204,0.95)', 5.6, [] ],
+             [ 'rgba(42,28,8,0.95)', 4.0, [] ],
+             [ '#ffc628', 2.4, [7, 4.5] ]].forEach(function (q) {
+              c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1);
+              c.strokeStyle = q[0]; c.lineWidth = q[1]; c.setLineDash(q[2]);
+              c.stroke(); c.setLineDash([]);
+            });
+            c.beginPath(); /* đầu mũi tên dừng trước điểm đích */
+            c.moveTo(x1 + ux * 6, y1 + uy * 6);
+            c.lineTo(x1 - uy * 5, y1 + ux * 5);
+            c.lineTo(x1 + uy * 5, y1 - ux * 5);
+            c.closePath();
+            c.fillStyle = '#f2b821'; c.strokeStyle = 'rgba(58,42,18,0.95)';
+            c.lineWidth = 1.2; c.fill(); c.stroke();
+            return;
+          }
+          var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+          c.beginPath(); c.arc(mx, my, 8, 0, TAU);
+          c.fillStyle = '#2a2110'; c.fill();
+          c.strokeStyle = '#f2b821'; c.lineWidth = 1.8; c.stroke();
+          c.fillStyle = '#ffe9a8';
+          c.font = '900 10px "Be Vietnam Pro", system-ui, sans-serif';
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText(String(g.n), mx, my + 0.5);
+        });
+      }
       function drawMap(c) {
         var w = CV.w, h = CV.h, T = mapT();
         c.fillStyle = '#0e3a4f'; c.fillRect(0, 0, w, h);
@@ -23034,6 +23235,7 @@
         c.restore();
         var sel = playerSquads()[G.sel];
         if (sel && sel.mode === 'move' && sel.path.length) drawRoute(c, T, sel);
+        drawTurnOrders(c, T, false); /* đường lệnh nằm dưới biểu tượng điểm */
         drawAdjHighlight(c, T, false);
         var stationedByNode = {};
         G.squads.forEach(function (s) {
@@ -23047,6 +23249,7 @@
         drawAdjHighlight(c, T, true);
         drawDispatchHighlight(c, T);
         drawAttackWarnings(c, T);
+        drawTurnOrders(c, T, true); /* huy hiệu số đạo giữa cạnh */
         /* Chỉ đội đang trên đường mới có hình tướng; đội đóng quân nằm trong điểm. */
         var order = G.squads.filter(function (s) { return s.alive && !stationedAt(s); })
           .sort(function (a, b) { return (a.fac === PF() ? 1 : 0) - (b.fac === PF() ? 1 : 0) || a.y - b.y; });
@@ -24300,8 +24503,13 @@
       }
       function dispatchSquad(s, n) {
         if (!s || !n || !stationedAt(s) || ADJ[s.node].indexOf(n.id) < 0) return false;
-        if (!spendCommands(1, 'Điều quân')) return false;
-        if (!marchDirect(s, n)) return false;
+        if (turnMode()) {
+          if (!turnStepTo(s, n) || !spendForMovers([s], 'Điều quân')) return false;
+          queueTurnOrder(s, n);
+          toast(ico('flag', FAC[PF()].light) + 'Đã ra lệnh → ' + n.name + ' · Qua tháng mới đi', 2400);
+        } else {
+          if (!marchDirect(s, n)) return false;
+        }
         sfx('dispatch', 0.85);
         G.sel = playerSquads().indexOf(s); /* lộ trình + mũi tên vàng hiện ngay */
         saveGame();
@@ -24310,8 +24518,13 @@
       }
       function dispatchAll(n) {
         var cands = adjacentGenerals(n);
-        if (!cands.length || !spendCommands(cands.length, 'Điều ' + cands.length + ' đạo')) return 0;
-        var sent = cands.filter(function (q) { return marchDirect(q, n); });
+        if (!cands.length || !spendForMovers(cands, 'Điều ' + cands.length + ' đạo')) return 0;
+        var sent = cands.filter(function (q) {
+          return turnMode() ? queueTurnOrder(q, n) : marchDirect(q, n);
+        });
+        if (sent.length && turnMode()) {
+          toast(ico('flag', FAC[PF()].light) + 'Đã ra lệnh → ' + n.name + ' · Qua tháng mới đi', 2400);
+        }
         if (!sent.length) return 0;
         G.sel = playerSquads().indexOf(sent[0]);
         saveGame();
@@ -24392,13 +24605,15 @@
       }
       function issueGroupMove(n) {
         if (!dispatchFlow || !validDispatchDest(n)) return 0;
-        var movers = dispatchSelected().filter(function (q) { return stationedAt(q) !== n; });
-        if (!movers.length || !spendCommands(movers.length, 'Điều ' + movers.length + ' đạo')) return 0;
+        var movers = dispatchSelected().filter(function (q) {
+          return stationedAt(q) !== n && (!turnMode() || !!turnStepTo(q, n));
+        });
+        if (!movers.length || !spendForMovers(movers, 'Điều ' + movers.length + ' đạo')) return 0;
         var sent = [];
         movers.forEach(function (q) {
+          if (turnMode()) { if (queueTurnOrder(q, n)) sent.push(q); return; }
           if (marchDirect(q, n) || moveSquad(q, n.id)) { /* sát bên thì đúng 1 cạnh như cũ */
-            if (turnMode() && q.path.length > 1) q.path = q.path.slice(0, 1); /* một cạnh mỗi tháng */
-            q.marchDelay = turnMode() ? 0 : sent.length * 0.45;
+            q.marchDelay = sent.length * 0.45;
             sent.push(q);
           }
         });
@@ -24409,16 +24624,20 @@
         infoNode = null; infoSquad = null; panelNodeId = null; panelView = 'home';
         $('rtk-hint').hidden = true; G.hintT = 0;
         sfx('dispatch', sent.length > 1 ? 1 : 0.85);
-        toast(ico('flag', FAC[PF()].light) + sent.length + ' tướng · ' + men + ' lính → ' + n.name, 2600);
+        toast(ico('flag', FAC[PF()].light) + (turnMode()
+          ? 'Đã ra lệnh ' + sent.length + ' tướng → ' + n.name + ' · Qua tháng mới đi'
+          : sent.length + ' tướng · ' + men + ' lính → ' + n.name), 2600);
         mapDirty = true; saveGame();
         $('rtk-info-tx')._h = ''; refreshInfo();
         return sent.length;
       }
       function issueMove(s, n) {
         if (!s || !n || stationedAt(s) === n) return false;
-        if (!spendCommands(1, 'Điều quân')) return false;
-        if (!moveSquad(s, n.id)) return false;
-        if (turnMode() && s.path.length > 1) s.path = s.path.slice(0, 1);
+        if (turnMode()) {
+          if (!turnStepTo(s, n) || !spendForMovers([s], 'Điều quân')) return false;
+          queueTurnOrder(s, n);
+          toast(ico('flag', FAC[PF()].light) + 'Đã ra lệnh → ' + n.name + ' · Qua tháng mới đi', 2400);
+        } else if (!moveSquad(s, n.id)) return false;
         moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null; panelView = 'home';
         sfx('dispatch', 0.85);
         $('rtk-hint').hidden = true; G.hintT = 0;
@@ -24649,7 +24868,8 @@
         });
       }
       function generalWhere(g) {
-        var at = stationedAt(g);
+        var at = stationedAt(g), order = turnOrderOf(g);
+        if (at && order) return 'Đã lệnh → ' + order.name;
         if (at) return at.name;
         var d = g.path && g.path.length ? NODE[g.path[g.path.length - 1]] : null;
         return d ? '→ ' + d.name : 'Trên đường';
@@ -24737,7 +24957,7 @@
           '><span class="main">' + (all ? 'Bỏ chọn' : 'Chọn tất cả') + '</span></button>' +
           '<button class="rtk2-btn ' + (dest && dest.owner !== PF() ? 'attack' : 'primary') +
           '" data-dispatch-go="1"' + (sel.length ? '' : ' disabled') + '>' +
-          '<span class="main">' + ico('swords', '#ffffff') + 'Xuất quân</span>' +
+          '<span class="main">' + ico('swords', '#ffffff') + (turnMode() ? 'Ra lệnh' : 'Xuất quân') + '</span>' +
           '<small>' + small + '</small></button></div>';
       }
       function selectorHtml(ownHere, q) {
@@ -24914,10 +25134,30 @@
       function stationedRowHtml(g, on) {
         return generalCardHtml(g, { attr: 'data-stationed', on: on });
       }
+      /* Lệnh chờ chạm tới điểm này: đạo sắp rời đi và đạo sắp tới, mỗi
+         lệnh hủy được ngay tại đây và hoàn 1 điểm lệnh. */
+      function turnOrdersHtml(n) {
+        if (!turnMode() || G.turnPhase !== 'player') return '';
+        function row(q, text, sub) {
+          return '<div class="rtk-turn-order">' + ico('flag', '#f2cd6a') +
+            '<span><b>' + text + '</b><small>' + (sub || squadName(q) + ' · ' + q.troops +
+            ' lính · Qua tháng mới đi') + '</small></span>' +
+            '<button data-turn-order-cancel="' + q.i + '" aria-label="Hủy lệnh của ' +
+            squadName(q) + ', hoàn 1 điểm lệnh">Hủy lệnh</button></div>';
+        }
+        var out = queuedTurnOrders(PF()).filter(function (q) { return stationedAt(q) === n; });
+        var inn = queuedTurnOrders(PF()).filter(function (q) { return turnOrderOf(q) === n; });
+        return out.map(function (q) { return row(q, 'Đã ra lệnh → ' + turnOrderOf(q).name); }).join('') +
+          inn.map(function (q) {
+            return row(q, 'Đã ra lệnh → ' + n.name,
+                       squadName(q) + ' từ ' + stationedAt(q).name + ' · ' + q.troops + ' lính');
+          }).join('');
+      }
       /* Trạng thái 2 — điểm của ta */
       function ownPanelHtml(n, s, ownHere) {
         if (!ownHere.length) {
           return simplePanelHtml('own', ownHeaderHtml(n),
+            turnOrdersHtml(n) +
             '<div class="rtk2-empty">' + ico('camp', '#93a9bd') +
             '<p><b>Chưa có tướng đóng ở đây.</b></p></div>',
             '<div class="rtk2-actions rtk3-foot">' +
@@ -24935,6 +25175,7 @@
           '<button class="rtk2-btn" data-panel-view="build"><span class="main">' +
           ico('hammer', '#f2cd6a') + 'Nâng cấp</span></button></div>';
         return simplePanelHtml('own', ownHeaderHtml(n),
+          turnOrdersHtml(n) +
           generalGridHtml(sortGenerals(ownHere).map(function (g) { return stationedRowHtml(g, g === q); }).join('')), dock);
       }
       /* Trạng thái 3 — điểm địch / tự do: một nút đỏ duy nhất */
@@ -24948,9 +25189,10 @@
           '<button class="rtk2-btn rtk3-attack ' + (men ? 'attack' : 'primary') +
           '" data-dispatch-go="1"' + (sel.length ? '' : ' disabled') + '>' +
           '<span class="main">' + ico('swords', '#ffffff') + label + '</span>' +
-          (sel.length ? '<small>' + ourMen + ' lính → ' + n.name + '</small>' : '') +
+          (sel.length ? '<small>' + ourMen + ' lính → ' + n.name +
+            (turnMode() ? ' · Qua tháng mới đi' : '') + '</small>' : '') +
           '</button></div>';
-        return simplePanelHtml('target', targetHeaderHtml(n), dispatchContentHtml(n), dock);
+        return simplePanelHtml('target', targetHeaderHtml(n), turnOrdersHtml(n) + dispatchContentHtml(n), dock);
       }
       /* Trạng thái 4 — tick tướng xuất quân (một việc duy nhất) */
       function pickPanelHtml(n) {
@@ -25118,8 +25360,9 @@
         return String(Math.round(cd * 10) / 10).replace('.', ',') + 's';
       }
       function generalStatusText(q) {
-        var at = stationedAt(q);
+        var at = stationedAt(q), order = turnOrderOf(q);
         if (q.mode === 'capture' && at) return 'Đang chiếm ' + at.name;
+        if (at && order) return 'Đang đóng ở ' + at.name + ' · đã ra lệnh → ' + order.name;
         if (at) return 'Đang đóng ở ' + at.name;
         var d = q.path && q.path.length ? NODE[q.path[q.path.length - 1]] : null;
         return d ? 'Đang hành quân → ' + d.name : 'Đang hành quân';
@@ -25182,7 +25425,8 @@
           '<button class="rtk2-btn gold" data-panel-view="artPicker"><span class="main">👑 Lắp thần khí</span></button>' +
           '<button class="rtk2-btn primary" data-detail-dispatch="' + q.i + '"' +
           (canMove ? '' : ' disabled') + '><span class="main">' + ico('swords', '#ffffff') +
-          (q.mode === 'capture' ? 'Đang chiếm' : q.mode === 'move' ? 'Điều đi · đổi đích' : 'Điều đi') +
+          (q.mode === 'capture' ? 'Đang chiếm' : q.mode === 'move' ? 'Điều đi · đổi đích'
+            : turnOrderOf(q) ? 'Điều đi · đổi lệnh' : 'Điều đi') +
           '</span></button></div>';
         return simplePanelHtml('detail', detailHeadHtml('Chi tiết tướng', u.name, 'generals'), content, dock);
       }
@@ -25467,6 +25711,16 @@
           if (!dispatchFlow) return;
           dispatchFlow.stage = 'select';
           mapDirty = true; tx._h = ''; refreshInfo();
+        });
+        tx.querySelectorAll('[data-turn-order-cancel]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            ensureAudio();
+            var q = G.squads[Number(b.getAttribute('data-turn-order-cancel'))];
+            if (!q || !cancelTurnOrder(q)) return;
+            sfx('select', 0.8);
+            toast(ico('flag', FAC[PF()].light) + 'Đã hủy lệnh ' + squadName(q) + ' · hoàn 1 lệnh', 2200);
+            saveGame(); tx._h = ''; refreshInfo();
+          });
         });
         tx.querySelectorAll('[data-dispatch-cancel]').forEach(function (b) {
           b.addEventListener('click', function () { ensureAudio(); cancelDispatch(); });
@@ -25967,7 +26221,7 @@
           '<p><b>Số phận tướng:</b> không tướng nào chết vĩnh viễn hay bị xử trảm nữa, cả 3 phe như nhau — 60 tướng đủ chơi cả ván. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: phần lớn <b>bỏ chạy</b> trọng thương về thành gần nhất, một tỉ lệ thấp <b>bị bắt sống</b>, hoặc <b>bị tước đoạt thần khí</b> rồi chạy tay không. Tướng ngã xuống của phe thua đang cầm thần khí: gốc <b>82% chạy · 10% bị bắt · 8% bị tước thần khí</b>; không cầm thần khí thì phần tước đoạt thành bỏ chạy. Thua đơn đấu hay bị vây kín thì dễ bị bắt hơn nhưng <b>không bao giờ quá 15%</b>, tướng còn đứng thì rất khó bị bắt, tướng ngã xuống của phe thắng luôn được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b> với ba lệnh: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng, giam tiếp hoặc thả trọng thương, không giết người. Đội hình dưới 5 tướng thì tướng phiêu bạt và cơ hội chiêu mộ tới thường hơn.</p>' +
           '<p><b style="color:#ff9c8a">Địch đánh trả thật:</b> từ 2:00 ' + foeNames + ' tiến đánh thành, mỏ, ruộng ' + PN() + ' sát biên — ưu tiên thành trống không tướng, thành vừa chiếm và thành xa quân ta nhất, còn chặn đường đạo ta đang hành quân nếu mạnh hơn. Thám báo báo ngay khi địch <b>gom quân</b>: kèn, dòng cảnh báo, <b>mũi tên đỏ</b> và <b>chip đếm ngược</b> trên điểm bị đánh, địch phải gom quân tại chỗ trước khi lên đường nên đòn từ điểm kề luôn còn <b>8-10 giây</b> để kéo quân về (ở tốc độ ×1). Địch không lao vào như thiêu thân nữa: họ <b>giữ quân, xây dựng, huấn luyện và tập kết trước</b>, chỉ đánh thành khi quân ước lượng hơn lực thủ cộng viện binh gần đó ít nhất <b>1,25 lần</b> (kinh đô, thành lớn, tường dày hay từ 2 tướng giữ phải <b>1,5 lần</b>), kéo viện binh đủ mạnh về là họ hủy đòn; thua ở đâu thì về hồi phục, lần sau phải mang thêm ít nhất 30% quân mới dám đánh lại chỗ đó. ' + PN() + ' giữ <b>5 thành</b> (hoặc 4 thành mà hơn mỗi nước 2 thành) thì <b>' + foePlus + ' liên minh chống ' + PN() + '</b>: bỏ đánh nhau, đánh hai mặt trận cùng lúc vào phía sau; 8 thành là tổng tấn công. Thành ' + PN() + ' không tướng đóng thì dân binh yếu đi, càng xa ' + capitalOf().name + ' càng yếu (tới -30%); địch càng bị ép càng chiêu mộ, bổ quân, nâng cấp nhanh, thành tự do sát biên ta cũng tuyển thêm dân binh. Để 5 tướng đi càn một hướng mà bỏ trống nhà là mất thành phía sau — chừa tướng giữ biên.</p>' +
           '<p><b>Sự kiện</b> đến mỗi 100-150 giây và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Thần khí hiếm thật: khoảng 10% sự kiện ngẫu nhiên có thần khí, kho thành mới chiếm chỉ <b>15%</b> (thành lớn trúng thì món xịn hơn) — muốn thêm món thì đánh tướng địch đang cầm thần khí để tước đoạt. Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
-          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, tuyển lính, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh, trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Bấm <b>Qua tháng ▶</b>: hai nước AI ra lệnh bằng đúng số lệnh của mình, mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
+          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, tuyển lính, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh, trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Ra lệnh điều quân thì tướng <b>ở nguyên trong thành</b> với mũi tên lệnh chờ trên bản đồ — hủy hoặc đổi đích trước Qua tháng không mất lệnh. Bấm <b>Qua tháng ▶</b> mọi đạo mới xuất hiện hành quân: hai nước AI dùng <b>đúng cùng công thức điểm lệnh</b> (mở ván ai cũng 4 lệnh), điều mỗi đạo cũng tốn 1 lệnh như anh, thủ và đánh trước rồi lệnh còn lại mới xây dựng, chiêu mộ, huấn luyện, chữa thương và bổ quân — không quân AI nào đi miễn phí. Mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
           '</div></details>' + eventLogHtml() +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
       });
@@ -26035,7 +26289,8 @@
         /* Tướng đóng quân không có hình để chạm; chỉ đội đang đi mới chọn trực tiếp. */
         var ps = playerSquads(), bestS = null, bd = 1e9;
         var choosingDest = !!(dispatchFlow && dispatchFlow.stage === 'dest');
-        if (!moveArmed && !choosingDest) ps.forEach(function (s) {
+        if (!moveArmed && !choosingDest &&
+            !(turnMode() && G.turnPhase === 'player')) ps.forEach(function (s) {
           if (stationedAt(s)) return;
           var d = pxDist(s.x, s.y - 3.5);
           if (d < bd) { bd = d; bestS = s; }
@@ -26267,6 +26522,13 @@
         TURN_TUNING: TURN_TUNING, turnMode: turnMode, commandPointsFor: commandPointsFor,
         turnDateText: turnDateText, spendCommands: spendCommands, endTurn: endTurn,
         updateTurnResolution: updateTurnResolution, refreshTurnBar: refreshTurnBar,
+        turnOrderOf: turnOrderOf, queuedTurnOrders: queuedTurnOrders,
+        queueTurnOrder: queueTurnOrder, cancelTurnOrder: cancelTurnOrder,
+        activateTurnOrders: activateTurnOrders, issueGroupMove: issueGroupMove,
+        dispatchSquad: dispatchSquad, issueMove: issueMove, mapTap: mapTap, mapT: mapT,
+        startDispatch: startDispatch, stationedAt: stationedAt,
+        get infoNode() { return infoNode; },
+        get turnAiOrders() { return TURN_AI_ORDERS; },
         openGeneralDetail: openGeneralDetail, openArtifactDetail: openArtifactDetail,
         generalCombatStats: generalCombatStats, skillDetail: skillDetail,
         get detailGenI() { return detailGenI; }, get detailArtId() { return detailArtId; },
