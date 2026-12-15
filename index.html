@@ -1997,8 +1997,8 @@
       .rtk-toast-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis;
         white-space: nowrap; }
       .rtk-status .rtk-toast .rtk-ico { width: 16px; height: 16px; vertical-align: -3px; }
-      /* Chế độ truyền thống: chọn chế độ ở màn chọn phe, footer Qua
-         tháng luôn thấy trong panel, bản đồ không đổi khung. */
+      /* Chế độ truyền thống: chọn chế độ ở màn chọn phe; nút END nhỏ
+         nằm ở dải trạng thái trên, không thanh dưới. */
       .rtk7-modes { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
       .rtk7-mode { min-height: 52px; border: 2px solid #33506c; border-radius: 13px;
         background: #162636; color: #c4d5e4; text-align: left; padding: 6px 11px; }
@@ -2012,18 +2012,6 @@
       #rtk-game.rtk-short .rtk7-mode b { font-size: 13.5px; }
       #rtk-map-ui { display: flex; flex-direction: column; gap: 5px; }
       #rtk-map-ui .rtk-info { flex: 1; min-height: 0; height: auto; }
-      .rtk-turn-bar { flex: none; display: flex; align-items: center; gap: 9px;
-        padding: 4px 4px 4px 12px; border: 1.5px solid #33506c; border-radius: 13px;
-        background: linear-gradient(180deg, #1b2a3a, #101b27); color: #e8f0f6; }
-      .rtk-turn-bar .tx { flex: 1; min-width: 0; line-height: 1.15; }
-      .rtk-turn-bar .tx b { font-size: 14.5px; font-weight: 900; color: #ffe9a8; }
-      .rtk-turn-bar .tx small { display: block; font-size: 11.5px; font-weight: 850; color: #a9c2d8; }
-      .rtk-turn-bar .tx small b { font-size: 11.5px; color: #8fe8ae; }
-      .rtk-end-turn { flex: none; min-height: 46px; padding: 4px 18px; border: 0;
-        border-radius: 11px; background: linear-gradient(180deg, #f2c94c, #d99a1e);
-        color: #2a1c02; font-size: 16px; font-weight: 900;
-        box-shadow: 0 6px 16px rgba(0,0,0,.32); }
-      .rtk-end-turn:disabled { opacity: .55; box-shadow: none; }
       /* Lệnh chờ Qua tháng: một hàng vàng gọn trong panel thành, tướng
          vẫn ở trong thành nên đây là nơi xem và hủy lệnh. */
       .rtk-turn-order { display: flex; align-items: center; gap: 8px;
@@ -2142,10 +2130,8 @@
             mục tiêu 13.5px, số liệu 11.5px), biểu tượng nhỏ theo.
             Cụm mục tiêu + hai nút căn giữa panel; khung bản đồ/panel
             vẫn cố định mọi trạng thái nên điểm trên bản đồ không xê dịch.
-         2) Thanh Qua tháng truyền thống: một hàng mỏng ~44px (cũ ~57px),
-            ngày tháng/lệnh hai dòng chữ nhỏ bên trái, nút Qua tháng gọn
-            nhưng vẫn cao 40px để chạm trúng. Phần cao tiết kiệm trả cho
-            panel phía trên (danh sách/chiêu mộ thấy thêm). */
+         2) Thanh Qua tháng ở đáy sau đó bị bỏ hẳn, xem khối nút END
+            trên dải trạng thái ngay dưới. */
       .rtk3-idle { justify-content: center; gap: 8px; padding: 8px 10px; }
       .rtk3-objective { flex: none; min-height: 50px; height: 50px; gap: 8px;
         padding: 4px 10px; border-radius: 12px; }
@@ -2155,14 +2141,25 @@
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .rtk3-objective small { margin-top: 1px; font-size: 11.5px; line-height: 1.2;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .rtk-turn-bar { gap: 8px; padding: 1px 1px 1px 10px; border-radius: 11px; }
-      .rtk-turn-bar .tx { line-height: 1.12; }
-      .rtk-turn-bar .tx b { font-size: 12.5px; }
-      .rtk-turn-bar .tx small { font-size: 10.5px; white-space: nowrap;
-        overflow: hidden; text-overflow: ellipsis; }
-      .rtk-turn-bar .tx small b { font-size: 10.5px; }
-      .rtk-end-turn { min-height: 40px; padding: 2px 14px; border-radius: 9px;
-        font-size: 14px; box-shadow: none; }
+      /* ===== BỎ HẲN THANH DƯỚI, NÚT END TRÊN DẢI TRẠNG THÁI =====
+         Ảnh gạch đỏ 2026-12-15: thanh Năm/Tháng/Lệnh + Qua tháng ở đáy
+         trùng nguyên thông tin chip dải trên mà ăn ~47px panel. Nay
+         không còn thanh dưới: chỉ một nút END vàng nhỏ ở phải dải trạng
+         thái, cạnh chip Năm/Tháng/Lệnh (số lệnh chờ cũng vào chip đó).
+         Dải truyền thống cao 30px cho nút 28px, vùng chạm mở rộng
+         bằng ::after thành ~42px; toast nhường chỗ bên phải và nút
+         nằm trên toast nên luôn thấy, luôn chạm được. Vào trận nút ẩn,
+         dải giữ nguyên chiều cao nên sân không nhảy. Thời gian thực
+         không đổi gì. */
+      .rtk-status.rtk-turn { height: 30px; }
+      .rtk-end-turn { position: relative; z-index: 8; flex: none;
+        min-height: 28px; height: 28px; padding: 0 13px; border: 0;
+        border-radius: 8px; background: linear-gradient(180deg, #f2c94c, #d99a1e);
+        color: #2a1c02; font-size: 12.5px; font-weight: 900;
+        letter-spacing: .07em; line-height: 1; }
+      .rtk-end-turn::after { content: ""; position: absolute; inset: -7px -2px; }
+      .rtk-end-turn:disabled { opacity: .45; }
+      .rtk-status.rtk-turn .rtk-toast { right: 66px; }
     </style>
   </head>
   <body>
@@ -2195,6 +2192,7 @@
         <button id="rtk-hint-x" aria-label="Ẩn hướng dẫn">✕</button>
       </div>
         <div class="rtk-buffs" id="rtk-buffs" aria-label="Trạng thái ván: đồng hồ, liên minh, hiệu ứng sự kiện"></div>
+        <button class="rtk-end-turn" id="rtk-end-turn" hidden aria-label="END: qua tháng">END</button>
         <div class="rtk-toast" id="rtk-toast" role="status"></div>
       </div>
 
@@ -2207,10 +2205,6 @@
         <div class="rtk-info" id="rtk-info">
           <div class="tx" id="rtk-info-tx"></div>
           <button class="rtk-act-btn" id="rtk-info-btn" hidden aria-label="Mua lính bằng vàng"></button>
-        </div>
-        <div class="rtk-turn-bar" id="rtk-turn-bar" hidden>
-          <span class="tx" id="rtk-turn-tx"></span>
-          <button class="rtk-end-turn" id="rtk-end-turn">Qua tháng ▶</button>
         </div>
       </div>
 
@@ -20254,7 +20248,7 @@
         if (!step) return false;
         s.turnOrder = step; s.path = []; s.mode = 'idle';
         s.capNode = null; s.pendingNode = null; s.marchDelay = 0;
-        refreshTurnBar(); mapDirty = true;
+        refreshTurnBar(); renderBuffs(); mapDirty = true;
         return true;
       }
       function cancelTurnOrder(s) {
@@ -20263,7 +20257,7 @@
         if (s.fac === PF() && G.turnPhase === 'player') {
           G.commands = Math.min(G.commandsMax || G.commands + 1, G.commands + 1);
         }
-        refreshTurnBar(); mapDirty = true;
+        refreshTurnBar(); renderBuffs(); mapDirty = true;
         return true;
       }
       /* Đạo đã có lệnh chờ đổi đích miễn phí; chỉ đạo mới tốn lệnh. */
@@ -20285,18 +20279,19 @@
         });
         return n;
       }
+      /* Không còn thanh dưới: chỉ nút END nhỏ ở phải dải trạng thái.
+         Năm/tháng/lệnh/lệnh chờ nằm trong chip của dải (renderBuffs).
+         Vào trận nút ẩn nhưng dải giữ chiều cao truyền thống. */
       function refreshTurnBar() {
-        var bar = $('rtk-turn-bar');
-        if (!bar) return;
-        bar.hidden = !turnMode();
+        var btn = $('rtk-end-turn'), strip = $('rtk-status');
+        if (!btn || !strip) return;
+        strip.classList.toggle('rtk-turn', turnMode());
+        btn.hidden = !turnMode() || !!B;
         if (!turnMode()) return;
-        var tx = $('rtk-turn-tx'), btn = $('rtk-end-turn');
-        var queued = G.turnPhase === 'player' ? queuedTurnOrders(PF()).length : 0;
-        tx.innerHTML = '<b>' + turnDateText() + '</b><small>' + turnPhaseText() +
-          ' · Lệnh <b>' + G.commands + '/' + G.commandsMax + '</b>' +
-          (queued ? ' · ' + queued + ' lệnh chờ' : '') + '</small>';
         btn.disabled = G.turnPhase !== 'player' || !!B || G.over;
-        btn.textContent = G.turnPhase === 'player' ? 'Qua tháng ▶' : 'Đang xử lý…';
+        btn.textContent = 'END';
+        btn.setAttribute('aria-label', G.turnPhase === 'player'
+          ? 'END: qua tháng' : 'END: đang xử lý tháng');
       }
       function endTurn() {
         if (!turnMode() || G.turnPhase !== 'player' || B || G.over || overlayOpen) return false;
@@ -20959,9 +20954,11 @@
       function renderBuffs() {
         var el = $('rtk-buffs'); if (!el || !G) return;
         var threatTx = aiThreatChipText();
+        var queued = turnMode() && G.turnPhase === 'player' ? queuedTurnOrders(PF()).length : 0;
         var html = (turnMode()
           ? '<span class="clock" title="Năm, tháng và điểm lệnh">📅 ' + turnDateText() +
-            ' · Lệnh ' + G.commands + '/' + G.commandsMax + ' · ' + turnPhaseText() + '</span>'
+            ' · Lệnh ' + G.commands + '/' + G.commandsMax + ' · ' +
+            (queued ? queued + ' lệnh chờ' : turnPhaseText()) + '</span>'
           : '<span class="clock" title="Thời gian ván">⏱ ' + fmtTime(G.time) + '</span>') +
           (threatTx ? '<span class="threat">' + threatTx + '</span>' : '') +
           (G.food <= 0 ? '<span class="bad">🌾 Hết lương · Công -30%</span>' : '') +
@@ -21780,6 +21777,7 @@
         $('rtk-hint').hidden = true; G.hintT = 0;
         $('rtk-map-ui').hidden = true;
         $('rtk-battle-ui').hidden = false;
+        refreshTurnBar(); /* ẩn nút END trong trận */
         $('rtk-sound').hidden = true; $('rtk-menu').hidden = true;
         sizeCanvas();
         buildBattleUI();
@@ -26996,7 +26994,7 @@
           '<p><b>Số phận tướng:</b> không tướng nào chết vĩnh viễn hay bị xử trảm nữa, cả 3 phe như nhau — 75 tướng đủ chơi cả ván. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: phần lớn <b>bỏ chạy</b> trọng thương về thành gần nhất, một tỉ lệ thấp <b>bị bắt sống</b>, hoặc <b>bị tước đoạt thần khí</b> rồi chạy tay không. Tướng ngã xuống của phe thua đang cầm thần khí: gốc <b>82% chạy · 10% bị bắt · 8% bị tước thần khí</b>; không cầm thần khí thì phần tước đoạt thành bỏ chạy. Thua đơn đấu hay bị vây kín thì dễ bị bắt hơn nhưng <b>không bao giờ quá 15%</b>, tướng còn đứng thì rất khó bị bắt, tướng ngã xuống của phe thắng luôn được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b> với ba lệnh: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng, giam tiếp hoặc thả trọng thương, không giết người. Đội hình dưới 5 tướng thì tướng phiêu bạt và cơ hội chiêu mộ tới thường hơn.</p>' +
           '<p><b style="color:#ff9c8a">Địch đánh trả thật:</b> từ 2:00 ' + foeNames + ' tiến đánh thành, mỏ, ruộng ' + PN() + ' sát biên — ưu tiên thành trống không tướng, thành vừa chiếm và thành xa quân ta nhất, còn chặn đường đạo ta đang hành quân nếu mạnh hơn. Thám báo báo ngay khi địch <b>gom quân</b>: kèn, dòng cảnh báo, <b>mũi tên đỏ</b> và <b>chip đếm ngược</b> trên điểm bị đánh, địch phải gom quân tại chỗ trước khi lên đường nên đòn từ điểm kề luôn còn <b>8-10 giây</b> để kéo quân về (ở tốc độ ×1). Địch không lao vào như thiêu thân nữa: họ <b>giữ quân, xây dựng, huấn luyện và tập kết trước</b>, chỉ đánh thành khi quân ước lượng hơn lực thủ cộng viện binh gần đó ít nhất <b>1,25 lần</b> (kinh đô, thành lớn, tường dày hay từ 2 tướng giữ phải <b>1,5 lần</b>), kéo viện binh đủ mạnh về là họ hủy đòn; thua ở đâu thì về hồi phục, lần sau phải mang thêm ít nhất 30% quân mới dám đánh lại chỗ đó. ' + PN() + ' giữ <b>5 thành</b> (hoặc 4 thành mà hơn mỗi nước 2 thành) thì <b>' + foePlus + ' liên minh chống ' + PN() + '</b>: bỏ đánh nhau, đánh hai mặt trận cùng lúc vào phía sau; 8 thành là tổng tấn công. Thành ' + PN() + ' không tướng đóng thì dân binh yếu đi, càng xa ' + capitalOf().name + ' càng yếu (tới -30%); địch càng bị ép càng chiêu mộ, bổ quân, nâng cấp nhanh, thành tự do sát biên ta cũng tuyển thêm dân binh. Để 5 tướng đi càn một hướng mà bỏ trống nhà là mất thành phía sau — chừa tướng giữ biên.</p>' +
           '<p><b>Sự kiện</b> đến mỗi 100-150 giây và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Thần khí hiếm thật: khoảng 10% sự kiện ngẫu nhiên có thần khí, kho thành mới chiếm chỉ <b>15%</b> (thành lớn trúng thì món xịn hơn) — muốn thêm món thì đánh tướng địch đang cầm thần khí để tước đoạt. Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
-          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, tuyển lính, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh, trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Ra lệnh điều quân thì tướng <b>ở nguyên trong thành</b> với mũi tên lệnh chờ trên bản đồ — hủy hoặc đổi đích trước Qua tháng không mất lệnh. Bấm <b>Qua tháng ▶</b> mọi đạo mới xuất hiện hành quân: hai nước AI dùng <b>đúng cùng công thức điểm lệnh</b> (mở ván ai cũng 4 lệnh), điều mỗi đạo cũng tốn 1 lệnh như anh, thủ và đánh trước rồi lệnh còn lại mới xây dựng, chiêu mộ, huấn luyện, chữa thương và bổ quân — không quân AI nào đi miễn phí. Mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
+          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, tuyển lính, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh, trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Ra lệnh điều quân thì tướng <b>ở nguyên trong thành</b> với mũi tên lệnh chờ trên bản đồ — hủy hoặc đổi đích trước Qua tháng không mất lệnh. Bấm nút <b>END</b> nhỏ ở dải trên, mọi đạo mới xuất hiện hành quân: hai nước AI dùng <b>đúng cùng công thức điểm lệnh</b> (mở ván ai cũng 4 lệnh), điều mỗi đạo cũng tốn 1 lệnh như anh, thủ và đánh trước rồi lệnh còn lại mới xây dựng, chiêu mộ, huấn luyện, chữa thương và bổ quân — không quân AI nào đi miễn phí. Mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
           '</div></details>' + eventLogHtml() +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
       });
