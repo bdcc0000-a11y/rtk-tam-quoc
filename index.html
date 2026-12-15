@@ -19961,7 +19961,8 @@
                       : clamp(side === 0 ? 282 - gi * 38 : WORLD_W - 282 + gi * 38, 60, WORLD_W - 60),
           y: lane, hp: clamp(Math.max(200, s.genHp), 0, genMax(s)), max: genMax(s), dir: dir, st: 'run',
           t: gi * 0.9 + side * 2, atkCd: 0.4 + gi * 0.2, atkT: -1, atkDur: 0.95, atkHit: false,
-          cds: side === 0 ? [0.6, 1.6, 3, 6.5] : [1.6, 3.2, 5, 11], skill: -1, skillT: 0, fired: {}, flash: 0, deathT: 0,
+          cds: side === 0 ? [0.7 + gi * 0.65, 2.4 + gi * 1.05, 4.2 + gi * 1.25, 9 + gi * 2.3]
+                        : [1.4 + gi * 0.75, 3.4 + gi * 1.15, 5.4 + gi * 1.35, 12 + gi * 2.5], skill: -1, skillT: 0, fired: {}, flash: 0, deathT: 0,
           ranged: isRangedUnit(u), thinkT: 0.45 + gi * 0.35, buffT: 0, target: null,
           levelFlashT: 0, xpGained: 0, xpDamage: 0, xpKills: 0, xpGenKills: 0, castLog: []
         };
@@ -19987,7 +19988,8 @@
           mine: o.squads[0][0] || null, foe: o.squads[1][0] || null,
           squads: [o.squads[0].slice(), o.squads[1].slice()], garrisonSide: o.garrisonSide,
           units: [], drawOrder: [], gens: [[], []], t: 0, camX: WORLD_W / 2, auto: true,
-          floats: [], floatPool: [], projs: [], projPool: [], shake: 0, done: false, endT: 0, winner: -2,
+          floats: [], floatPool: [], projs: [], projPool: [], skillZones: [], skillLog: [], ultFx: null, hitStop: 0,
+          shake: 0, done: false, endT: 0, winner: -2,
           wallSide: node && node.type === 'city' ? (node.owner === PF() ? 0 : node.owner === o.enemyFac ? 1 : -1) : -1,
           wallHp: node ? defenseHp(node) : 0, wallMax: node ? defenseHp(node) : 0,
           retreatSide: -1,
@@ -20123,11 +20125,696 @@
         return f;
       }
 
-      function hurt(u, dmg, big, source) {
+      /* ================= THIẾT KẾ LẠI 240 SKILL TƯỚNG =================
+         Rà soát bản cũ: 240 id/fx hoạt ảnh đều riêng, nhưng khi vào trận
+         180 chiêu sát thương cùng chọn địch gần nhất phía trước (6 mục
+         tiêu, ULT 9), 60 chiêu 3 cùng hồi 13% máu + một buff, mọi tướng
+         cùng hồi chiêu 3/6/10/14 giây và mục tiêu chỉ chớp sáng. Vì vậy
+         hình khác mà cảm giác chơi vẫn giống nhau.
+         Hệ mới giữ chuỗi tư thế/VFX riêng đã dựng cho từng chiêu, nhưng
+         mỗi chiêu có hình vùng + cách khóa mục tiêu + trạng thái/phản ứng
+         riêng theo vai trò của tướng: đấu tướng, kết liễu, bắn tỉa tuyến
+         sau, lao xuyên, xoáy kéo, nhảy cụm, xích điện/lửa, bẫy, vùng đất,
+         ảnh quân, phân thân, cứu viện, trận pháp, phản kích, hộ chủ...
+         Dữ liệu chỉ dùng id tướng sẵn có nên ván lưu cũ vẫn tương thích. */
+      var SKILL_KITS = {
+        liubei: ['Nhân nghĩa · dựng sĩ khí', 'cleave.morale', 'vortex.pull+heal', 'support.heal+cleanse', 'cone.morale+revive'],
+        quanyu: ['Đấu tướng · kết liễu', 'execute.mark', 'charge.launch', 'stance.counter+armor', 'execute.launch+morale'],
+        truongphi: ['Nộ hống · phá đội hình', 'multi.stun', 'charge.launch+stun', 'stance.rage+armor', 'cone.fear+stun'],
+        trieuvan: ['Lao xuyên · cứu chủ', 'multi.mark', 'rescue.knock+shield', 'stance.guard+haste', 'line.knock+shield'],
+        giacat: ['Trận pháp · hỏa công', 'zone.burn', 'trap.stun+burn', 'formation.cleanse+attack', 'rain.burn+terrain'],
+        masieu: ['Thiết kỵ Tây Lương', 'sweep.launch', 'charge.knock+haste', 'aura.haste+armor', 'summon.knock+haste'],
+        hoangtrung: ['Thần tiễn · bắn tuyến sau', 'snipe.vulnerable', 'snipe.knock+slow', 'stance.aim+haste', 'snipe.execute+launch'],
+        bangthong: ['Phượng Sồ · liên hoàn hỏa', 'chain.burn', 'leap.burn+pull', 'trap.root+burn', 'rain.burn+pull'],
+        phapchinh: ['Kỳ mưu · đánh điểm yếu', 'duel.vulnerable', 'backstab.mark+vulnerable', 'stance.counter+mark', 'barrage.vulnerable+stun'],
+        khuongduy: ['Kỳ Lân bắc phạt', 'line.pull', 'charge.vulnerable+knock', 'aura.attack+haste', 'leap.knock+attack'],
+        nguydien: ['Cuồng tướng phá đất', 'leap.stun', 'vortex.pull+launch', 'stance.rage+armor', 'wave.launch+stun'],
+        quanbinh: ['Hổ tử hộ quân', 'cleave.knock', 'line.knock+shield', 'support.shield+regen', 'leap.knock+morale'],
+        quanhung: ['Phục thù Thanh Long', 'execute.lifesteal', 'line.mark+knock', 'stance.lifesteal+attack', 'clone.knock+mark'],
+        truongbao: ['Tiểu hổ nộ hống', 'multi.slow', 'cone.fear', 'aura.rage+haste', 'cone.fear+launch'],
+        madai: ['Phục kích Tây Lương', 'sweep.slow', 'trap.root+knock', 'aura.haste+attack', 'summon.knock+haste'],
+        lieuhoa: ['Tiên phong bền bỉ', 'cleave.weaken', 'charge.morale+knock', 'support.armor+regen', 'wave.morale+knock'],
+        vuongbinh: ['Vô Đương thiết bích', 'cleave.stun+shield', 'charge.knock+shield', 'formation.shield+armor', 'summon.shield+knock'],
+        truongduc: ['Thương trận bắc phạt', 'line.vulnerable', 'leap.root+knock', 'stance.armor+counter', 'rain.vulnerable+slow'],
+        nghiemnhan: ['Lão tướng bất khuất', 'duel.stun', 'wave.launch+armor', 'stance.armor+counter', 'zone.stun+shield'],
+        nguyetanh: ['Cơ quan · nỏ và bẫy', 'barrage.slow', 'summon.knock+slow', 'trap.root+shield', 'rain.slow+stun'],
+        caocao: ['Gian hùng · áp chế toàn quân', 'cone.weaken', 'backstab.mark+weaken', 'aura.attack+morale', 'rain.mark+weaken'],
+        hahoudun: ['Độc nhãn cuồng chiến', 'multi.vulnerable', 'charge.knock+rage', 'stance.rage+lifesteal', 'execute.fear+launch'],
+        hahouyuan: ['Thần tốc bôn xạ', 'snipe.slow', 'line.slow+haste', 'stance.haste+aim', 'clone.slow+knock'],
+        truonglieu: ['Uy chấn Tiêu Dao', 'cleave.fear', 'charge.fear+knock', 'aura.shield+fear', 'summon.fear+knock'],
+        tuhoang: ['Đại phủ phá giáp', 'leap.stun+vulnerable', 'vortex.pull+launch', 'formation.shield+armor', 'zone.stun+knock'],
+        truongcap: ['Xảo biến phân thân', 'duel.vulnerable+mark', 'clone.mark+knock', 'clone.decoy+haste', 'clone.vulnerable+stun'],
+        nhactien: ['Tiên đăng phá thành', 'multi.knock', 'leap.stun+shield', 'aura.haste+attack', 'leap.launch+morale'],
+        vucam: ['Nghiêm quân thuẫn trận', 'line.root', 'charge.knock+shield', 'formation.shield+cleanse', 'zone.shield+root'],
+        lydien: ['Nho tướng điều quân', 'cleave.weaken+cleanse', 'duel.stun+mark', 'support.cleanse+attack', 'rain.weaken+cleanse'],
+        dienvi: ['Ác Lai hộ chủ', 'multi.knock+guard', 'vortex.pull+knock', 'stance.guard+counter', 'leap.stun+guard'],
+        huchu: ['Hổ Si man lực', 'wave.stun', 'leap.launch+stun', 'stance.armor+rage', 'leap.launch+stun'],
+        quachgia: ['Quỷ tài · độc và bão', 'chain.poison', 'clone.poison+weaken', 'formation.attack+vulnerable', 'zone.poison+stun'],
+        tuanuc: ['Vương tá · hồi phục', 'line.cleanse+weaken', 'formation.haste+shield', 'support.heal+cleanse', 'rain.heal+stun'],
+        simay: ['Lang Cố · bẫy và ẩn nhẫn', 'cone.weaken+poison', 'trap.poison+root', 'stance.counter+shield', 'summon.fear+poison'],
+        taoren: ['Phàn Thành thiết bích', 'cleave.stun+shield', 'wave.knock+armor', 'formation.shield+armor', 'zone.shield+knock'],
+        taohong: ['Xả thân cứu chủ', 'cleave.shield+knock', 'rescue.shield+knock', 'stance.guard+heal', 'rescue.revive+shield'],
+        bangduc: ['Quyết tử hút máu', 'execute.lifesteal', 'vortex.pull+fear', 'stance.rage+armor', 'cone.fear+lifesteal'],
+        vansinh: ['Trấn thủ Kinh Châu', 'snipe.slow+mark', 'line.slow+shield', 'formation.counter+armor', 'rain.slow+shield'],
+        tangba: ['Sơn tặc nhiễu hậu', 'cleave.poison', 'backstab.poison+fear', 'aura.attack+haste', 'summon.poison+knock'],
+        dengai: ['Kỳ binh Âm Bình', 'zone.root+stun', 'leap.launch+root', 'aura.haste+attack', 'zone.root+launch'],
+        tonkien: ['Mãnh hổ Giang Đông', 'cleave.burn', 'charge.burn+knock', 'stance.rage+burn', 'cone.burn+fear'],
+        tonsach: ['Tiểu Bá Vương', 'multi.mark+knock', 'leap.launch+stun', 'aura.attack+fear', 'clone.knock+mark'],
+        tonquyen: ['Thần thủy · thủ Giang Đông', 'line.slow+shield', 'clone.slow+shield', 'support.shield+cleanse', 'summon.slow+shield'],
+        chudu: ['Xích Bích hỏa công', 'chain.burn+vulnerable', 'trap.burn+weaken', 'support.heal+attack', 'zone.burn+vulnerable'],
+        lotuc: ['Trường Giang liên minh', 'wave.slow', 'wave.knock+slow', 'support.shield+heal', 'wave.launch+shield'],
+        lumong: ['Bạch Y độ giang', 'backstab.vulnerable', 'line.slow+mark', 'support.attack+cleanse', 'summon.slow+vulnerable'],
+        lucton: ['Di Lăng thiêu doanh', 'zone.burn+root', 'trap.burn+root', 'formation.shield+burn', 'zone.burn+fear'],
+        camninh: ['Cẩm Phàm kiếp doanh', 'multi.fear', 'charge.slow+fear', 'aura.haste+fear', 'summon.fear+knock'],
+        thaisutu: ['Thần tiễn xuyên giáp', 'snipe.mark+knock', 'vortex.pull+knock', 'stance.aim+attack', 'snipe.execute+launch'],
+        hoangcai: ['Khổ nhục hỏa thuyền', 'cone.burn+pull', 'charge.burn+launch', 'stance.rage+burn', 'summon.burn+launch'],
+        handuong: ['Lão tướng cương đao', 'wave.vulnerable', 'sweep.slow+knock', 'stance.armor+counter', 'rain.vulnerable+knock'],
+        trinhpho: ['Thủy xà tam triều', 'line.slow+poison', 'line.slow+knock', 'support.regen+shield', 'wave.slow+poison'],
+        chuthai: ['Huyết giáp hộ chủ', 'execute.lifesteal', 'rescue.guard+knock', 'stance.guard+regen', 'leap.shield+stun'],
+        langthong: ['Quốc sĩ tốc chiến', 'duel.mark+haste', 'clone.mark+knock', 'stance.haste+attack', 'clone.execute+knock'],
+        dinhphung: ['Tuyết dạ đóng băng', 'cleave.freeze', 'line.freeze+slow', 'zone.freeze+shield', 'zone.freeze+slow'],
+        tuthinh: ['Nghi binh hỏa thuẫn', 'cleave.burn+shield', 'charge.knock+burn', 'clone.decoy+shield', 'summon.burn+fear'],
+        phanchuong: ['Tham lang trảm tướng', 'execute.vulnerable', 'leap.stun+launch', 'stance.rage+mark', 'execute.fear+morale'],
+        chunhien: ['Hỏa tiễn liên châu', 'barrage.burn', 'snipe.burn+knock', 'stance.aim+burn', 'rain.burn+slow'],
+        tonhuong: ['Kiêu cơ hoa vũ', 'barrage.charm+slow', 'vortex.pull+charm', 'support.heal+haste', 'clone.charm+knock'],
+        tieukieu: ['Hoa hỏa · mê hoặc và hồi xuân', 'chain.burn+charm', 'backstab.charm+heal', 'support.heal+cleanse', 'rain.burn+revive']
+      };
+      var SKILL_SHAPES = {
+        duel: { targets: [1, 1, 1, 3], mul: 1.50, cd: -0.2, label: 'khóa tướng địch gần nhất' },
+        execute: { targets: [1, 1, 1, 4], mul: 1.35, cd: 0.5, label: 'săn mục tiêu yếu máu nhất' },
+        snipe: { targets: [1, 1, 1, 3], mul: 1.45, cd: 0.3, label: 'bắn tướng/xạ thủ tuyến sau' },
+        multi: { targets: [1, 1, 1, 3], mul: 1.35, cd: -0.3, label: 'dồn toàn bộ liên chiêu vào một mục tiêu' },
+        cleave: { targets: [3, 4, 4, 6], mul: 1.02, cd: -0.2, label: 'quét vòng cung sát người' },
+        line: { targets: [4, 5, 5, 7], mul: 0.92, cd: 0, label: 'xuyên một đường hẹp' },
+        cone: { targets: [4, 6, 6, 9], mul: 0.84, cd: 0.3, label: 'phủ hình quạt phía trước' },
+        vortex: { targets: [5, 7, 7, 9], mul: 0.80, cd: 0.6, label: 'xoáy quanh người và kéo cụm địch' },
+        leap: { targets: [4, 6, 6, 8], mul: 0.88, cd: 0.4, label: 'nhảy vào cụm địch đông nhất' },
+        rain: { targets: [5, 7, 7, 9], mul: 0.80, cd: 0.7, label: 'dội xuống cụm địch từ trên cao' },
+        chain: { targets: [3, 4, 4, 6], mul: 1.00, cd: 0.2, label: 'nảy dây chuyền sang địch gần nhất' },
+        backstab: { targets: [1, 2, 2, 4], mul: 1.45, cd: 0.4, label: 'vòng ra sau tuyến địch' },
+        charge: { targets: [4, 6, 6, 8], mul: 0.92, cd: 0.2, label: 'lao xuyên đội hình và đổi vị trí thật' },
+        sweep: { targets: [5, 6, 6, 8], mul: 0.88, cd: 0, label: 'quét cả hai phía' },
+        zone: { targets: [5, 7, 7, 9], mul: 0.74, cd: 1.0, label: 'để lại vùng đất nguy hiểm' },
+        trap: { targets: [4, 6, 6, 8], mul: 1.05, cd: 0.8, label: 'giăng bẫy chờ địch bước vào' },
+        summon: { targets: [4, 6, 6, 9], mul: 0.78, cd: 1.2, label: 'gọi ảnh quân cùng xung trận' },
+        clone: { targets: [3, 4, 4, 7], mul: 0.92, cd: 0.8, label: 'phân thân đánh nhiều hướng' },
+        wave: { targets: [5, 7, 7, 9], mul: 0.86, cd: 0.3, label: 'đẩy sóng lực qua hàng địch' },
+        barrage: { targets: [3, 4, 4, 6], mul: 0.95, cd: 0.2, label: 'chia từng nhịp cho các mục tiêu khác nhau' },
+        rescue: { targets: [3, 5, 5, 7], mul: 0.95, cd: 0.5, label: 'lao tới đồng đội yếu nhất rồi phá vây' },
+        support: { targets: [6, 7, 9, 9], mul: 0, cd: 0, label: 'hỗ trợ đồng đội quanh người' },
+        stance: { targets: [1, 1, 1, 1], mul: 0, cd: -0.5, label: 'vào thế chiến đấu riêng' },
+        aura: { targets: [6, 7, 9, 9], mul: 0, cd: 1.0, label: 'mở hào quang đi theo tướng' },
+        formation: { targets: [6, 7, 9, 9], mul: 0, cd: 1.2, label: 'dựng trận pháp tại chỗ' }
+      };
+      function skillDesign(u, idx) {
+        if (!u || u.isTroop || !SKILL_KITS[u.id]) return null;
+        u._skillDesigns = u._skillDesigns || {};
+        if (u._skillDesigns[idx]) return u._skillDesigns[idx];
+        var code = SKILL_KITS[u.id][idx + 1], dot = code.indexOf('.');
+        var d = { code: code, shape: code.slice(0, dot), effects: code.slice(dot + 1).split('+'),
+                  role: SKILL_KITS[u.id][0], idx: idx };
+        d.def = SKILL_SHAPES[d.shape];
+        u._skillDesigns[idx] = d;
+        return d;
+      }
+      function skillHas(d, effect) { return !!d && d.effects.indexOf(effect) >= 0; }
+      function skillNums(idx) {
+        return {
+          cc: [0.75, 1.0, 1.15, 1.5][idx], fear: [1.1, 1.45, 1.6, 2.1][idx],
+          dot: [3.5, 4.5, 5, 6][idx], burnPct: [1.6, 1.9, 2.1, 2.4][idx],
+          poisonPct: [1.15, 1.4, 1.55, 1.8][idx], slow: [28, 34, 38, 45][idx],
+          slowDur: [3, 3.5, 4, 5][idx], vulnerable: [14, 18, 20, 24][idx],
+          weaken: [15, 20, 22, 26][idx], debuffDur: [4, 5, 5, 6][idx],
+          heal: [9, 11, 14, 16][idx], shield: [10, 13, 16, 20][idx],
+          attack: [14, 18, 20, 24][idx], haste: [18, 24, 28, 34][idx],
+          armor: [18, 24, 28, 34][idx], buffDur: [5, 6, 7, 8][idx],
+          regen: [1.2, 1.5, 1.8, 2.2][idx], lifesteal: [18, 24, 28, 34][idx],
+          execute: [40, 50, 55, 70][idx], counter: [48, 62, 72, 92][idx],
+          zoneDur: [4, 5, 6, 6.5][idx], summonDur: [4, 5, 5.5, 6.5][idx]
+        };
+      }
+      function skillCooldown(u, idx) {
+        var d = skillDesign(u, idx);
+        if (!d) return SKILLS[idx].cd;
+        var spec = skillSpec(u, idx);
+        return Math.round(([4.4, 7.4, 11.5, 18.5][idx] + d.def.cd +
+          ((spec ? spec.dur : 1.7) - [1.65, 1.95, 1.4, 2.95][idx]) * 0.45) * 10) / 10;
+      }
+      function skillBaseDamage(u, idx) {
+        var hits = skillHits({ u: u }, idx) || [];
+        var total = hits.reduce(function (a, h) { return a + (h[1] || 0); }, 0);
+        return total || [190, 280, 240, 560][idx];
+      }
+      function ensureBattleStatus(u) {
+        if (!u || u._statusReady) return u;
+        u._statusReady = true;
+        u.stunT = 0; u.freezeT = 0; u.fearT = 0; u.fearDir = 1; u.rootT = 0; u.charmT = 0;
+        u.slowT = 0; u.slowPct = 0; u.hasteT = 0; u.hastePct = 0;
+        u.vulnT = 0; u.vulnPct = 0; u.weakenT = 0; u.weakenPct = 0;
+        u.attackT = 0; u.attackPct = 0; u.defenseT = 0; u.defensePct = 0;
+        u.regenT = 0; u.regenPct = 0; u.lifestealT = 0; u.lifestealPct = 0;
+        u.shieldHp = 0; u.shieldT = 0; u.counterT = 0; u.counterPower = 0; u.counterCd = 0;
+        u.markT = 0; u.markBy = null; u.guardBy = null; u.guardT = 0;
+        u.burnT = 0; u.burnDps = 0; u.burnSource = null; u.burnTick = 0;
+        u.poisonT = 0; u.poisonDps = 0; u.poisonSource = null; u.poisonTick = 0;
+        u.knockV = 0; u.liftT = 0; u.liftDur = 0.5; u.liftAmp = 0;
+        return u;
+      }
+      function unitAttackMul(u) {
+        ensureBattleStatus(u);
+        return (u.buffT > 0 ? 1.18 : 1) * (1 + (u.attackT > 0 ? u.attackPct : 0) / 100) *
+               (1 - (u.weakenT > 0 ? u.weakenPct : 0) / 100);
+      }
+      function unitSpeedMul(u) {
+        ensureBattleStatus(u);
+        return clamp((1 + (u.hasteT > 0 ? u.hastePct : 0) / 100) *
+                     (1 - (u.slowT > 0 ? u.slowPct : 0) / 100), 0.42, 1.5);
+      }
+      function cleanseUnit(u) {
+        ensureBattleStatus(u);
+        u.stunT = u.freezeT = u.fearT = u.rootT = u.charmT = 0;
+        u.slowT = u.vulnT = u.weakenT = u.burnT = u.poisonT = u.markT = 0;
+        u.markBy = null;
+      }
+      function battleDist(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) * 2.2; }
+      function enemiesOf(u) {
+        return B.units.filter(function (e) { return e.side !== u.side && aliveUnit(e); });
+      }
+      function alliesOf(u, radius) {
+        return B.units.filter(function (q) {
+          return q.side === u.side && aliveUnit(q) && (!radius || Math.abs(q.x - u.x) <= radius);
+        });
+      }
+      function skillCluster(u, foes) {
+        var best = null, bestScore = -1;
+        (foes || enemiesOf(u)).forEach(function (e) {
+          var near = (foes || enemiesOf(u)).filter(function (q) {
+            return Math.abs(q.x - e.x) < 205 && Math.abs(q.y - e.y) < 98;
+          });
+          var score = near.length * 100 - battleDist(u, e) * 0.08 + (e.isGen ? 12 : 0);
+          if (score > bestScore) { bestScore = score; best = { unit: e, near: near }; }
+        });
+        if (!best) return { x: u.x + u.dir * 220, y: u.y, unit: null, count: 0 };
+        return { x: best.near.reduce(function (a, q) { return a + q.x; }, 0) / best.near.length,
+                 y: best.near.reduce(function (a, q) { return a + q.y; }, 0) / best.near.length,
+                 unit: best.unit, count: best.near.length };
+      }
+
+      function skillPrimary(u, d, foes) {
+        if (!foes.length) return null;
+        var dir = u.dir || 1;
+        function nearest(list) {
+          return list.slice().sort(function (a, b) { return battleDist(u, a) - battleDist(u, b); })[0] || null;
+        }
+        var gens = foes.filter(function (e) { return e.isGen; });
+        if (d.shape === 'duel') return nearest(gens) || nearest(foes);
+        if (d.shape === 'execute' || skillHas(d, 'execute')) {
+          return (gens.length ? gens : foes).slice().sort(function (a, b) {
+            return (a.hp / a.max + battleDist(u, a) / 2400) - (b.hp / b.max + battleDist(u, b) / 2400);
+          })[0];
+        }
+        if (d.shape === 'snipe' || d.shape === 'backstab') {
+          return foes.slice().sort(function (a, b) {
+            function score(e) {
+              return (e.x - u.x) * dir + (e.ranged ? 190 : 0) + (e.isGen ? 150 : 0) -
+                     Math.abs(e.y - u.y) * 1.4 - Math.max(0, battleDist(u, e) - 680) * 2;
+            }
+            return score(b) - score(a);
+          })[0];
+        }
+        if (d.shape === 'multi') return nearest(gens) || nearest(foes);
+        if (['leap', 'rain', 'zone', 'trap', 'summon'].indexOf(d.shape) >= 0) return skillCluster(u, foes).unit;
+        return nearest(foes);
+      }
+      function makeSkillPlan(u, idx) {
+        var d = skillDesign(u.u, idx);
+        if (!d) return null;
+        var foes = enemiesOf(u), primary = skillPrimary(u, d, foes);
+        if (primary) u.dir = primary.x >= u.x ? 1 : -1;
+        var cluster = skillCluster(u, foes);
+        var ally = alliesOf(u, 620).slice().sort(function (a, b) {
+          return (a.hp / a.max + (a === u ? 0.12 : 0)) - (b.hp / b.max + (b === u ? 0.12 : 0));
+        })[0] || u;
+        var center = ['leap', 'rain', 'zone', 'trap', 'summon'].indexOf(d.shape) >= 0
+          ? { x: cluster.x, y: cluster.y }
+          : d.shape === 'rescue' ? { x: ally.x, y: ally.y }
+          : primary ? { x: primary.x, y: primary.y } : { x: u.x + u.dir * 220, y: u.y };
+        var hits = skillHits(u, idx), spec = skillSpec(u.u, idx), dur = skillDuration(u.u, idx);
+        var first = hits.length ? hits[0][0] : (spec ? spec.buffAt : 0.45);
+        var plan = { design: d, idx: idx, primary: primary, ally: ally, centerX: center.x,
+                     centerY: clamp(center.y, 0, 156), dir: u.dir, hitCount: 0,
+                     totalHits: Math.max(1, hits.length), activated: false,
+                     activateAt: idx === 2 || ['support', 'stance', 'aura', 'formation'].indexOf(d.shape) >= 0
+                       ? (spec ? spec.buffAt : 0.45)
+                       : d.shape === 'trap' ? 0.38 : Math.max(0.22, first - 0.10),
+                     startX: u.x, startY: u.y, moveToX: null, moveToY: null,
+                     seed: Math.floor(hash(u.u.id.length * 37 + idx * 101 + B.t * 13) * 10000) };
+        /* Lao/cứu/vòng sau đổi vị trí thật trong lúc hoạt ảnh đang chạy;
+           điểm dừng chừa khoảng cho rootX của tư thế nên không nhảy cóc. */
+        if (d.shape === 'charge' && primary) {
+          plan.moveToX = clamp(primary.x - u.dir * 118, 34, WORLD_W - 34);
+          plan.moveToY = clamp(primary.y, 0, 156);
+        } else if (d.shape === 'rescue') {
+          plan.moveToX = clamp(ally.x - u.dir * 82, 34, WORLD_W - 34); plan.moveToY = ally.y;
+        } else if (d.shape === 'backstab' && primary) {
+          plan.moveToX = clamp(primary.x + u.dir * 86, 34, WORLD_W - 34); plan.moveToY = primary.y;
+          plan.finalDir = -u.dir;
+        } else if (d.shape === 'leap') {
+          plan.moveToX = clamp(center.x - u.dir * 92, 34, WORLD_W - 34); plan.moveToY = plan.centerY;
+        } else if (d.shape === 'line' && idx === 3 && primary) {
+          plan.moveToX = clamp(u.x + u.dir * 170, 34, WORLD_W - 34); plan.moveToY = primary.y;
+        }
+        if (plan.moveToX != null && Math.abs(plan.moveToX - u.x) > 430)
+          plan.moveToX = u.x + Math.sign(plan.moveToX - u.x) * 430;
+        plan.moveStart = dur * 0.16; plan.moveEnd = Math.max(plan.moveStart + 0.25, Math.min(dur * 0.68, first + 0.18));
+        return plan;
+      }
+      function skillDamageMul(u, idx) {
+        return (u.side === 0 ? 0.89 : 0.65) * unitAttackMul(u) * (u.dmgMul || 1) *
+               duelMoraleMul(u) * (u.side === 0 ? evDamageMul() : 1) *
+               (u.isGen ? (u.u.dmg || 1) * levelMul(u.squad.level) *
+                 (1 + artBonus(u.squad).skill / 100) : 0.85);
+      }
+      function skillTargets(u, idx, hitIndex) {
+        var plan = u.skillPlan, d = plan ? plan.design : skillDesign(u.u, idx);
+        if (!d) return [];
+        var foes = enemiesOf(u), maxN = d.def.targets[idx], dir = plan ? plan.dir : u.dir;
+        var primary = plan && plan.primary && aliveUnit(plan.primary) ? plan.primary : skillPrimary(u, d, foes);
+        if (plan) plan.primary = primary;
+        if (!foes.length) return [];
+        function byDist(list, x, y) {
+          return list.slice().sort(function (a, b) {
+            return (Math.abs(a.x - x) + Math.abs(a.y - y) * 2.2) -
+                   (Math.abs(b.x - x) + Math.abs(b.y - y) * 2.2);
+          });
+        }
+        var out = [];
+        if (['duel', 'execute', 'snipe', 'multi', 'backstab'].indexOf(d.shape) >= 0) {
+          if (primary) out = [primary].concat(byDist(foes.filter(function (e) {
+            return e !== primary && Math.abs(e.x - primary.x) < 190 && Math.abs(e.y - primary.y) < 92;
+          }), primary.x, primary.y));
+        } else if (d.shape === 'chain') {
+          var cur = primary || byDist(foes, u.x, u.y)[0];
+          while (cur && out.length < maxN) {
+            out.push(cur);
+            cur = byDist(foes.filter(function (e) {
+              return out.indexOf(e) < 0 && Math.abs(e.x - cur.x) < 260 && Math.abs(e.y - cur.y) < 112;
+            }), cur.x, cur.y)[0];
+          }
+        } else if (d.shape === 'barrage') {
+          var pool = foes.filter(function (e) { return battleDist(u, e) < 760; });
+          pool.sort(function (a, b) {
+            return hash((plan ? plan.seed : 7) + hitIndex * 131 + B.units.indexOf(a) * 17) -
+                   hash((plan ? plan.seed : 7) + hitIndex * 131 + B.units.indexOf(b) * 17);
+          });
+          out = pool;
+        } else if (['leap', 'rain', 'zone', 'summon', 'rescue'].indexOf(d.shape) >= 0) {
+          var cx = plan ? plan.centerX : u.x + dir * 220, cy = plan ? plan.centerY : u.y;
+          if (d.shape === 'rescue' && plan && aliveUnit(plan.ally)) { cx = plan.ally.x; cy = plan.ally.y; }
+          out = byDist(foes.filter(function (e) {
+            return Math.abs(e.x - cx) < (idx === 3 ? 285 : 235) && Math.abs(e.y - cy) < 112;
+          }), cx, cy);
+        } else if (d.shape === 'vortex' || d.shape === 'sweep' || d.shape === 'clone') {
+          out = byDist(foes.filter(function (e) {
+            return Math.abs(e.x - u.x) < (idx === 3 ? 360 : 300) && Math.abs(e.y - u.y) < 118;
+          }), u.x, u.y);
+        } else if (d.shape === 'line' || d.shape === 'charge') {
+          out = foes.filter(function (e) {
+            var dx = (e.x - (plan ? plan.startX : u.x)) * dir;
+            return dx > -70 && dx < (idx === 3 ? 560 : 470) &&
+                   Math.abs(e.y - (plan ? plan.centerY : u.y)) < (idx === 3 ? 78 : 64);
+          }).sort(function (a, b) { return Math.abs(a.x - u.x) - Math.abs(b.x - u.x); });
+        } else if (d.shape === 'cleave') {
+          out = byDist(foes.filter(function (e) {
+            var dx = (e.x - u.x) * dir;
+            return dx > -95 && dx < 285 && Math.abs(e.y - u.y) < 105;
+          }), u.x, u.y);
+        } else {
+          out = foes.filter(function (e) {
+            var dx = (e.x - u.x) * dir;
+            return dx > -60 && dx < (idx === 3 ? 520 : 440) &&
+                   Math.abs(e.y - u.y) < 52 + Math.max(0, dx) * 0.20;
+          }).sort(function (a, b) { return battleDist(u, a) - battleDist(u, b); });
+        }
+        if (!out.length && primary && battleDist(u, primary) < 760) out = [primary];
+        return out.slice(0, maxN);
+      }
+      function statusFloat(e, text, color) {
+        if (e.isGen || Math.random() < 0.38)
+          addFloatB(e.x, e.y, text, color, false, e.isGen ? 258 : 164);
+      }
+      function applyOffensiveEffects(u, e, d, idx, hitIndex, totalHits, dealt, primary) {
+        ensureBattleStatus(e); ensureBattleStatus(u);
+        var n = skillNums(idx), first = hitIndex === 0, final = hitIndex >= totalHits - 1;
+        var ccMul = e.isGen ? 0.58 : 1, dir = e.x >= u.x ? 1 : -1;
+        if (skillHas(d, 'pull') && first) e.knockV += (u.x >= e.x ? 1 : -1) * (190 + idx * 35);
+        if (skillHas(d, 'knock')) e.knockV += dir * (135 + idx * 32) / Math.sqrt(totalHits);
+        if (skillHas(d, 'launch') && final) {
+          e.knockV += dir * (220 + idx * 45); e.liftT = e.liftDur = 0.62 + idx * 0.06;
+          e.liftAmp = e.isGen ? 42 : 68;
+        }
+        if (!first) {
+          if (skillHas(d, 'lifesteal') && dealt > 0)
+            u.hp = Math.min(u.max, u.hp + dealt * n.lifesteal / 100);
+          return;
+        }
+        if (skillHas(d, 'stun')) { e.stunT = Math.max(e.stunT, n.cc * ccMul); if (primary) statusFloat(e, 'CHOÁNG', '#ffe9a8'); }
+        if (skillHas(d, 'freeze')) {
+          e.freezeT = Math.max(e.freezeT, n.cc * 0.9 * ccMul);
+          e.slowT = Math.max(e.slowT, n.slowDur); e.slowPct = Math.max(e.slowPct, n.slow);
+          if (primary) statusFloat(e, 'ĐÓNG BĂNG', '#b8f2ff');
+        }
+        if (skillHas(d, 'fear')) {
+          e.fearT = Math.max(e.fearT, n.fear * (e.isGen ? 0.5 : 1)); e.fearDir = dir;
+          if (primary) statusFloat(e, 'SỢ HÃI', '#ffb09a');
+        }
+        if (skillHas(d, 'root')) { e.rootT = Math.max(e.rootT, (n.cc + 0.7) * ccMul); if (primary) statusFloat(e, 'TRÓI CHÂN', '#c8e6a0'); }
+        if (skillHas(d, 'charm')) { e.charmT = Math.max(e.charmT, n.cc * 1.15 * ccMul); if (primary) statusFloat(e, 'MÊ HOẶC', '#ffb8d4'); }
+        if (skillHas(d, 'slow')) { e.slowT = Math.max(e.slowT, n.slowDur); e.slowPct = Math.max(e.slowPct, n.slow); }
+        if (skillHas(d, 'vulnerable')) { e.vulnT = Math.max(e.vulnT, n.debuffDur); e.vulnPct = Math.max(e.vulnPct, n.vulnerable); }
+        if (skillHas(d, 'weaken')) { e.weakenT = Math.max(e.weakenT, n.debuffDur); e.weakenPct = Math.max(e.weakenPct, n.weaken); }
+        if (skillHas(d, 'mark')) { e.markT = Math.max(e.markT, n.debuffDur + 1); e.markBy = u; if (primary) statusFloat(e, 'ĐÃ KHÓA', '#ffd23e'); }
+        if (skillHas(d, 'burn')) {
+          e.burnT = Math.max(e.burnT, n.dot); e.burnDps = Math.max(e.burnDps, e.max * n.burnPct / 100);
+          e.burnSource = u;
+        }
+        if (skillHas(d, 'poison')) {
+          e.poisonT = Math.max(e.poisonT, n.dot + 1.5);
+          e.poisonDps = Math.max(e.poisonDps, e.max * n.poisonPct / 100); e.poisonSource = u;
+        }
+        if (skillHas(d, 'lifesteal') && dealt > 0)
+          u.hp = Math.min(u.max, u.hp + dealt * n.lifesteal / 100);
+      }
+      function applySupportEffect(u, q, effect, idx, scale) {
+        ensureBattleStatus(q);
+        var n = skillNums(idx); scale = scale == null ? 1 : scale;
+        if (effect === 'heal') q.hp = Math.min(q.max, q.hp + q.max * n.heal * scale / 100);
+        else if (effect === 'shield') {
+          q.shieldHp = Math.max(q.shieldHp, q.max * n.shield * scale / 100);
+          q.shieldT = Math.max(q.shieldT, n.buffDur);
+        } else if (effect === 'cleanse') cleanseUnit(q);
+        else if (effect === 'attack' || effect === 'morale' || effect === 'aim') {
+          q.attackT = Math.max(q.attackT, n.buffDur);
+          q.attackPct = Math.max(q.attackPct, n.attack + (effect === 'aim' ? 6 : effect === 'morale' ? 3 : 0));
+          if (effect === 'morale') { q.hasteT = Math.max(q.hasteT, n.buffDur); q.hastePct = Math.max(q.hastePct, 14); }
+        } else if (effect === 'haste') {
+          q.hasteT = Math.max(q.hasteT, n.buffDur); q.hastePct = Math.max(q.hastePct, n.haste);
+        } else if (effect === 'armor') {
+          q.defenseT = Math.max(q.defenseT, n.buffDur); q.defensePct = Math.max(q.defensePct, n.armor);
+        } else if (effect === 'regen') {
+          q.regenT = Math.max(q.regenT, n.buffDur); q.regenPct = Math.max(q.regenPct, n.regen);
+        } else if (effect === 'lifesteal') {
+          q.lifestealT = Math.max(q.lifestealT, n.buffDur); q.lifestealPct = Math.max(q.lifestealPct, n.lifesteal);
+        } else if (effect === 'rage') {
+          q.attackT = Math.max(q.attackT, n.buffDur); q.attackPct = Math.max(q.attackPct, n.attack + 8);
+          q.hasteT = Math.max(q.hasteT, n.buffDur); q.hastePct = Math.max(q.hastePct, 16);
+        } else if (effect === 'counter') {
+          q.counterT = Math.max(q.counterT, n.buffDur);
+          q.counterPower = Math.max(q.counterPower, n.counter * (q.isGen ? levelMul(q.squad.level) : 1));
+        } else if (effect === 'guard' && q !== u) {
+          q.guardBy = u; q.guardT = Math.max(q.guardT, n.buffDur);
+        }
+      }
+      function reviveTroop(u, idx) {
+        var dead = B.units.filter(function (q) {
+          return q.side === u.side && !q.isGen && q.st === 'dead' && (!q.gen || aliveUnit(q.gen));
+        }).sort(function (a, b) { return battleDist(u, a) - battleDist(u, b); })[0];
+        if (!dead) return false;
+        ensureBattleStatus(dead); cleanseUnit(dead);
+        dead.st = 'run'; dead.hp = dead.max * (idx === 3 ? 0.42 : 0.32); dead.deathT = 0;
+        dead.skill = -1; dead.atkT = -1; dead.target = null; dead.flash = 1;
+        addFloatB(dead.x, dead.y, 'DỰNG DẬY', '#8fe8ae', true, 190, { priority: true });
+        return true;
+      }
+
+      function skillZoneVisual(u, d) {
+        if (d.shape === 'clone') return u.u.id;
+        if (['masieu', 'madai', 'truonglieu', 'camninh'].indexOf(u.u.id) >= 0) return 'kyBinh';
+        if (u.u.id === 'vuongbinh' || u.u.id === 'tuthinh') return 'thuanBinh';
+        if (u.u.id === 'nguyetanh') return 'congThanh';
+        if (u.u.id === 'tangba') return 'songDao';
+        if (u.u.id === 'dengai') return 'truongThuong';
+        if (u.u.faction === 'wu') return 'thuyBinh';
+        return u.u.faction === 'wei' ? 'daoBinh' : 'thuongBinh';
+      }
+      function addSkillZone(u, plan, kind) {
+        B.skillZones = B.skillZones || [];
+        var d = plan.design, idx = plan.idx, n = skillNums(idx);
+        var z = { kind: kind, design: d, idx: idx, source: u, side: u.side, dir: plan.dir,
+                  x: ['aura', 'formation', 'clone'].indexOf(kind) >= 0 ? u.x : plan.centerX,
+                  y: ['aura', 'formation', 'clone'].indexOf(kind) >= 0 ? u.y : plan.centerY,
+                  t: 0, tick: 0.28, ticks: 0, seed: plan.seed + B.skillZones.length * 37,
+                  base: skillBaseDamage(u.u, idx), mul: skillDamageMul(u, idx),
+                  radius: idx === 3 ? 255 : kind === 'trap' ? 190 : 220,
+                  dur: kind === 'trap' ? 7 : kind === 'aura' || kind === 'formation' ? n.buffDur + 1
+                    : kind === 'summon' || kind === 'clone' ? n.summonDur : n.zoneDur,
+                  visualId: skillZoneVisual(u, d), count: idx === 3 ? 5 : idx === 2 ? 3 : 4 };
+        B.skillZones.push(z);
+        while (B.skillZones.length > 12) B.skillZones.shift(); /* trần hiệu năng điện thoại */
+        return z;
+      }
+      function skillTypeSound(u, d, idx) {
+        var name = skillHas(d, 'freeze') ? 'ice' : skillHas(d, 'burn') ? 'fire'
+          : skillHas(d, 'poison') ? 'ghost' : skillHas(d, 'fear') ? 'roar'
+          : d.shape === 'summon' ? 'horse' : d.shape === 'clone' ? 'teleport'
+          : d.shape === 'trap' ? 'chain' : d.shape === 'rain' ? 'rain'
+          : d.shape === 'zone' ? 'earth' : d.shape === 'support' ? 'heal'
+          : d.shape === 'formation' || d.shape === 'aura' ? 'banner'
+          : d.shape === 'charge' || d.shape === 'rescue' ? 'dash' : null;
+        if (name) sfx(name, idx === 3 ? 0.95 : 0.78, auUnitOpts(u, 'skillImpact'));
+      }
+      function activateSkillPlan(u) {
+        var plan = u.skillPlan;
+        if (!plan || plan.activated) return;
+        plan.activated = true;
+        var d = plan.design, idx = plan.idx, n = skillNums(idx);
+        if (idx === 3) {
+          B.ultFx = { t: 0, dur: 1.15, color: u.u.vfx, light: u.u.vfxLight,
+                      x: plan.centerX, y: plan.centerY, shape: d.shape, seed: plan.seed };
+          B.shake = Math.max(B.shake, 6);
+        }
+        skillTypeSound(u, d, idx);
+        if (B.skillLog) {
+          B.skillLog.push({ gen: u.u.id, idx: idx, shape: d.shape, effects: d.effects.slice() });
+          if (B.skillLog.length > 80) B.skillLog.shift();
+        }
+        if (['trap', 'zone', 'summon', 'clone', 'aura', 'formation'].indexOf(d.shape) >= 0)
+          addSkillZone(u, plan, d.shape);
+        if (skillHas(d, 'terrain')) addSkillZone(u, plan, 'zone');
+        if (skillHas(d, 'decoy')) { applySupportEffect(u, u, 'shield', idx, 1.15); cleanseUnit(u); }
+        var allies = alliesOf(u, 430);
+        if (d.shape === 'stance') {
+          d.effects.forEach(function (effect) {
+            if (['fear', 'freeze', 'burn', 'mark'].indexOf(effect) >= 0) {
+              var foes = effect === 'mark' && plan.primary ? [plan.primary]
+                : enemiesOf(u).filter(function (e) { return Math.abs(e.x - u.x) < 265 && Math.abs(e.y - u.y) < 110; });
+              foes.forEach(function (e, i) {
+                applyOffensiveEffects(u, e, { effects: [effect] }, idx, 0, 1, 0, i === 0);
+              });
+            } else if (effect === 'guard') applySupportEffect(u, plan.ally, 'guard', idx);
+            else applySupportEffect(u, u, effect, idx);
+          });
+          addFloatB(u.x, u.y, (skillSpec(u.u, idx) || {}).buffText || 'THẾ TRẬN', u.u.vfxLight, false, 272);
+          return;
+        }
+        if (d.shape === 'support') {
+          allies.forEach(function (q) {
+            d.effects.forEach(function (effect) { applySupportEffect(u, q, effect, idx); });
+          });
+          addFloatB(u.x, u.y, skillHas(d, 'heal') ? 'HỒI XUÂN' : 'HỘ QUÂN', '#8fe8ae', false, 272);
+          return;
+        }
+        if (d.shape === 'rescue' && aliveUnit(plan.ally)) {
+          cleanseUnit(plan.ally);
+          applySupportEffect(u, plan.ally, 'shield', idx, 1.2);
+          if (skillHas(d, 'guard')) applySupportEffect(u, plan.ally, 'guard', idx);
+          addFloatB(plan.ally.x, plan.ally.y, 'CỨU VIỆN', '#8fe8ae', true, 260, { priority: true });
+        }
+        /* Hiệu ứng phụ của chiêu sát thương: sĩ khí, khiên, hồi máu, hộ chủ... */
+        d.effects.forEach(function (effect) {
+          if (['heal', 'shield', 'morale', 'cleanse', 'haste', 'attack'].indexOf(effect) >= 0 &&
+              ['zone', 'aura', 'formation'].indexOf(d.shape) < 0) {
+            allies.forEach(function (q) {
+              applySupportEffect(u, q, effect, idx, effect === 'heal' || effect === 'shield' ? 0.68 : 0.85);
+            });
+          } else if (effect === 'armor' || effect === 'regen' || effect === 'rage') {
+            applySupportEffect(u, u, effect, idx, 0.85);
+          } else if (effect === 'guard') applySupportEffect(u, plan.ally, 'guard', idx);
+          else if (effect === 'revive') reviveTroop(u, idx);
+        });
+      }
+      function updateSkillZones(dt) {
+        B.skillZones = B.skillZones || [];
+        if (B.ultFx) { B.ultFx.t += dt; if (B.ultFx.t >= B.ultFx.dur) B.ultFx = null; }
+        for (var zi = B.skillZones.length - 1; zi >= 0; zi--) {
+          var z = B.skillZones[zi], u = z.source, d = z.design, idx = z.idx;
+          z.t += dt;
+          if ((z.kind === 'aura' || z.kind === 'clone') && aliveUnit(u)) { z.x = u.x; z.y = u.y; }
+          if (z.kind === 'summon') z.x = clamp(z.x + z.dir * 24 * dt, 40, WORLD_W - 40);
+          var foes = B.units.filter(function (e) {
+            return e.side !== z.side && aliveUnit(e) && Math.abs(e.x - z.x) < z.radius &&
+                   Math.abs(e.y - z.y) < 118;
+          });
+          if (z.kind === 'trap') {
+            if (z.t > 0.55 && foes.length) {
+              foes.slice(0, d.def.targets[idx]).forEach(function (e, i) {
+                var dealt = hurt(e, z.base * d.def.mul * z.mul * (e.isGen ? 0.92 : 0.52), idx === 3, u);
+                applyOffensiveEffects(u, e, d, idx, 0, 1, dealt, i === 0);
+              });
+              B.shake = Math.max(B.shake, idx === 3 ? 9 : 5);
+              addFloatB(z.x, z.y, 'BẪY SẬP', '#ffd23e', true, 250, { priority: true });
+              sfx('earth', 0.9, auUnitOpts(u, 'skillImpact'));
+              B.skillZones.splice(zi, 1);
+              continue;
+            }
+          } else {
+            z.tick -= dt;
+            if (z.tick <= 0) {
+              z.tick = z.kind === 'summon' || z.kind === 'clone' ? 0.65 : 0.5;
+              var first = z.ticks++ === 0;
+              var allies = B.units.filter(function (q) {
+                return q.side === z.side && aliveUnit(q) && Math.abs(q.x - z.x) < z.radius + 80;
+              });
+              if (z.kind === 'aura' || z.kind === 'formation') {
+                allies.forEach(function (q) {
+                  d.effects.forEach(function (effect) {
+                    if (['vulnerable', 'burn', 'fear'].indexOf(effect) < 0)
+                      applySupportEffect(u, q, effect, idx, 0.78);
+                  });
+                });
+                if (first) foes.forEach(function (e, i) {
+                  var bad = d.effects.filter(function (x) { return ['vulnerable', 'burn', 'fear'].indexOf(x) >= 0; });
+                  if (bad.length) applyOffensiveEffects(u, e, { effects: bad }, idx, 0, 1, 0, i === 0);
+                });
+              } else {
+                var targets = foes.slice().sort(function (a, b) {
+                  return Math.abs(a.x - z.x) - Math.abs(b.x - z.x);
+                }).slice(0, z.kind === 'zone' ? d.def.targets[idx] : z.count + 2);
+                targets.forEach(function (e, i) {
+                  var rate = z.kind === 'zone' ? 0.035 : 0.048;
+                  var dealt = hurt(e, z.base * rate * z.mul * (e.isGen ? 0.92 : 0.52), false, u, { quiet: !first });
+                  if (first) applyOffensiveEffects(u, e, d, idx, 0, 1, dealt, i === 0);
+                });
+                if (skillHas(d, 'shield') || skillHas(d, 'heal')) allies.forEach(function (q) {
+                  if (skillHas(d, 'shield')) applySupportEffect(u, q, 'shield', idx, 0.72);
+                  if (skillHas(d, 'heal') && first) applySupportEffect(u, q, 'heal', idx, 0.65);
+                });
+              }
+            }
+          }
+          if (z.t >= z.dur || (z.kind === 'aura' && !aliveUnit(u))) B.skillZones.splice(zi, 1);
+        }
+      }
+      function updateBattleStatus(u, dt) {
+        ensureBattleStatus(u);
+        ['stunT', 'freezeT', 'fearT', 'rootT', 'charmT', 'slowT', 'hasteT', 'vulnT', 'weakenT',
+         'attackT', 'defenseT', 'regenT', 'lifestealT', 'counterT', 'counterCd', 'markT',
+         'guardT', 'shieldT', 'liftT'].forEach(function (k) { u[k] = Math.max(0, u[k] - dt); });
+        if (!u.shieldT) u.shieldHp = 0;
+        if (!u.guardT || (u.guardBy && !aliveUnit(u.guardBy))) u.guardBy = null;
+        if (!u.markT) u.markBy = null;
+        if (aliveUnit(u) && u.regenT > 0) u.hp = Math.min(u.max, u.hp + u.max * u.regenPct / 100 * dt);
+        [['burn', 'burnT', 'burnDps', 'burnSource', 'burnTick'],
+         ['poison', 'poisonT', 'poisonDps', 'poisonSource', 'poisonTick']].forEach(function (q) {
+          if (!aliveUnit(u) || u[q[1]] <= 0) return;
+          u[q[1]] = Math.max(0, u[q[1]] - dt); u[q[4]] -= dt;
+          if (u[q[4]] <= 0) {
+            u[q[4]] = 0.5;
+            hurt(u, u[q[2]] * 0.5, false, u[q[3]] && aliveUnit(u[q[3]]) ? u[q[3]] : null,
+                 { dot: true, quiet: Math.random() < 0.55 });
+          }
+          if (!u[q[1]]) u[q[2]] = 0;
+        });
+        if (aliveUnit(u) && Math.abs(u.knockV) > 2 &&
+            !(u.skill >= 0 && u.skillPlan && u.skillPlan.moveToX != null)) {
+          u.x = clamp(u.x + u.knockV * dt, 28, WORLD_W - 28);
+          u.knockV *= Math.pow(0.012, dt);
+        } else if (u.skill >= 0 && u.skillPlan && u.skillPlan.moveToX != null) u.knockV = 0;
+      }
+      function skillEffectText(d, idx) {
+        var n = skillNums(idx), out = [];
+        if (d.shape === 'zone' || skillHas(d, 'terrain')) out.push('vùng đất ' + String(n.zoneDur).replace('.', ',') + 's');
+        if (d.shape === 'trap') out.push('bẫy tồn tại 7s');
+        if (d.shape === 'summon') out.push('ảnh quân đánh ' + String(n.summonDur).replace('.', ',') + 's');
+        if (d.shape === 'clone') out.push('phân thân đánh ' + String(n.summonDur).replace('.', ',') + 's');
+        if (d.shape === 'aura' || d.shape === 'formation') out.push('duy trì ' + (n.buffDur + 1) + 's');
+        d.effects.forEach(function (e) {
+          if (e === 'knock') out.push('đẩy lùi');
+          else if (e === 'launch') out.push('hất tung');
+          else if (e === 'pull') out.push('kéo địch vào tâm chiêu');
+          else if (e === 'stun') out.push('choáng ' + String(n.cc).replace('.', ',') + 's');
+          else if (e === 'freeze') out.push('đóng băng rồi chậm ' + n.slow + '%');
+          else if (e === 'fear') out.push('sợ hãi bỏ chạy ' + String(n.fear).replace('.', ',') + 's');
+          else if (e === 'root') out.push('trói chân ' + String(n.cc + 0.7).replace('.', ',') + 's');
+          else if (e === 'charm') out.push('mê hoặc ' + String(Math.round(n.cc * 1.15 * 10) / 10).replace('.', ',') + 's');
+          else if (e === 'slow') out.push('chậm ' + n.slow + '% trong ' + String(n.slowDur).replace('.', ',') + 's');
+          else if (e === 'burn') out.push('cháy ' + String(n.burnPct).replace('.', ',') + '% máu tối đa/s trong ' + String(n.dot).replace('.', ',') + 's');
+          else if (e === 'poison') out.push('độc ' + String(n.poisonPct).replace('.', ',') + '% máu tối đa/s trong ' + String(n.dot + 1.5).replace('.', ',') + 's');
+          else if (e === 'vulnerable') out.push('phá giáp, nhận thêm ' + n.vulnerable + '% sát thương');
+          else if (e === 'weaken') out.push('giảm ' + n.weaken + '% Công địch');
+          else if (e === 'mark') out.push('khóa mục tiêu, tướng này đánh thêm 18%');
+          else if (e === 'execute') out.push('thêm ' + n.execute + '% sát thương khi địch dưới 35% máu');
+          else if (e === 'lifesteal') out.push('hút ' + n.lifesteal + '% sát thương thành máu');
+          else if (e === 'heal') out.push('hồi tới ' + n.heal + '% máu đồng đội');
+          else if (e === 'shield') out.push('khiên tới ' + n.shield + '% máu tối đa');
+          else if (e === 'cleanse') out.push('giải choáng/chậm/cháy/độc');
+          else if (e === 'attack') out.push('+' + n.attack + '% Công');
+          else if (e === 'morale') out.push('sĩ khí +' + (n.attack + 3) + '% Công và nhanh hơn');
+          else if (e === 'aim') out.push('ngắm chuẩn +' + (n.attack + 6) + '% Công');
+          else if (e === 'haste') out.push('nhanh ' + n.haste + '%');
+          else if (e === 'armor') out.push('giảm ' + n.armor + '% sát thương nhận');
+          else if (e === 'regen') out.push('hồi ' + String(n.regen).replace('.', ',') + '% máu/s');
+          else if (e === 'rage') out.push('cuồng nộ +' + (n.attack + 8) + '% Công');
+          else if (e === 'counter') out.push('phản kích kẻ đánh mình trong ' + n.buffDur + 's');
+          else if (e === 'guard') out.push('đỡ 55% sát thương cho đồng đội yếu nhất');
+          else if (e === 'revive') out.push('dựng dậy một đội lính đã ngã');
+          else if (e === 'decoy') out.push('ảnh mồi giải khống chế và tạo khiên');
+        });
+        return out.join(' · ');
+      }
+      function skillAudit() {
+        var shapes = {}, effects = {}, kits = {}, combos = {}, rows = [];
+        Object.keys(SKILL_KITS).forEach(function (id) {
+          var u = unitById(id), kit = SKILL_KITS[id].slice(1).join('|');
+          kits[kit] = (kits[kit] || 0) + 1;
+          var output = 0;
+          for (var idx = 0; idx < 4; idx++) {
+            var d = skillDesign(u, idx), spec = skillSpec(u, idx);
+            shapes[d.shape] = (shapes[d.shape] || 0) + 1;
+            d.effects.forEach(function (e) { effects[e] = (effects[e] || 0) + 1; });
+            combos[(spec ? spec.fx : id + idx) + '|' + d.code] = 1;
+            if (idx !== 2 || ['trap', 'clone', 'zone'].indexOf(d.shape) >= 0) {
+              var base = skillBaseDamage(u, idx);
+              var factor = d.shape === 'barrage' ? 1.35 : 1 + (d.def.targets[idx] - 1) * 0.30;
+              var total = base * Math.max(d.def.mul, d.shape === 'formation' ? 0.82 : 0) * factor;
+              if (['zone', 'summon', 'clone'].indexOf(d.shape) >= 0) total += base * 0.25 * factor;
+              if (skillHas(d, 'burn') || skillHas(d, 'poison')) total += base * 0.16 * factor;
+              output += total / skillCooldown(u, idx);
+            }
+          }
+          rows.push({ id: id, name: u.name, role: SKILL_KITS[id][0], kit: kit,
+                      cooldowns: [0, 1, 2, 3].map(function (i) { return skillCooldown(u, i); }),
+                      outputPerSecond: Math.round(output * 10) / 10 });
+        });
+        return { generals: rows.length, skills: rows.length * 4, shapes: shapes, effects: effects,
+                 uniqueKits: Object.keys(kits).length, uniqueCombos: Object.keys(combos).length, rows: rows };
+      }
+
+      function hurt(u, dmg, big, source, opts) {
+        opts = opts || {};
         if (!aliveUnit(u) || dmg <= 0) return 0;
+        ensureBattleStatus(u); if (source) ensureBattleStatus(source);
+        if (u.guardBy && aliveUnit(u.guardBy) && u.guardBy !== u && !opts.noGuard &&
+            source && source.side !== u.side) {
+          hurt(u.guardBy, dmg * 0.55, big, source, { noGuard: true, noCounter: opts.noCounter, dot: opts.dot });
+          dmg *= 0.45;
+        }
+        if (u.vulnT > 0) dmg *= 1 + u.vulnPct / 100;
+        if (source && u.markT > 0 && u.markBy === source) dmg *= 1.18;
         if (u.buffT > 0) dmg *= 0.78;
+        if (u.defenseT > 0) dmg *= 1 - u.defensePct / 100;
         if (u.isGen) dmg *= 1 - artSpecialPct(u.squad, 'shield') / 100; /* thần thuẫn */
-        var crit = !!(source && source.isGen && Math.random() * 100 < artSpecialPct(source.squad, 'crit'));
+        var crit = !opts.dot && !!(source && source.isGen && Math.random() * 100 < artSpecialPct(source.squad, 'crit'));
         if (crit) { dmg *= 1.6; big = true; }
         /* Tường thành là HP khiên thật: hút nửa sát thương vào quân thủ
            cho tới khi vỡ, nâng Tường/Thành làm trận thủ bền hơn rõ rệt. */
@@ -20135,9 +20822,14 @@
           var absorbed = Math.min(B.wallHp, dmg * 0.5);
           B.wallHp -= absorbed; dmg -= absorbed;
         }
+        if (u.shieldHp > 0) {
+          var shieldHit = Math.min(u.shieldHp, dmg);
+          u.shieldHp -= shieldHit; dmg -= shieldHit;
+          if (dmg <= 0) { u.flash = Math.max(u.flash, 0.55); return 0; }
+        }
         var dealt = Math.min(dmg, Math.max(0, u.hp)), defeated = false;
         u.hp -= dmg; u.flash = 1;
-        if (dmg >= 55 || big || Math.random() < 0.12) {
+        if (!opts.quiet && (dmg >= 55 || big || Math.random() < 0.12)) {
           addFloatB(u.x, u.y, String(Math.round(dmg)), u.side === 0 ? '#ffb09a' : (big ? '#ffd23e' : '#ffffff'), big, u.isGen ? 215 : 128);
         }
         if (u.isGen && u.hp > 0 && u.hp <= u.max * 0.12) {
@@ -20159,6 +20851,14 @@
         if (source && source.isGen && dealt > 0) { /* hút máu của thần khí */
           var ls = artSpecialPct(source.squad, 'lifesteal');
           if (ls && source.hp > 0) source.hp = Math.min(source.max, source.hp + dealt * ls / 100);
+        }
+        if (source && dealt > 0 && source.lifestealT > 0 && aliveUnit(source))
+          source.hp = Math.min(source.max, source.hp + dealt * source.lifestealPct / 100);
+        if (aliveUnit(u) && source && source.side !== u.side && aliveUnit(source) &&
+            !opts.noCounter && !opts.dot && u.counterT > 0 && u.counterCd <= 0) {
+          u.counterCd = 0.85;
+          addFloatB(u.x, u.y, 'PHẢN KÍCH', '#ffe9a8', false, u.isGen ? 262 : 170);
+          hurt(source, u.counterPower, false, u, { noCounter: true });
         }
         if (source && dealt > 0) {
           /* Sát thương của lính tính cho tướng dẫn đội; đồn trú không có
@@ -20186,18 +20886,22 @@
       function castSkill(u, idx) {
         if (!B || !u || !aliveUnit(u) || u.skill >= 0 || u.cds[idx] > 0) return false;
         if (u.isGen && !skillUnlocked(u.squad, idx)) return false;
+        ensureBattleStatus(u);
         u.skill = idx; u.skillT = 0; u.fired = {}; u.atkT = -1;
-        var foe = pickTarget(u);
-        if (foe) u.dir = foe.x >= u.x ? 1 : -1;
+        u.skillPlan = u.isGen ? makeSkillPlan(u, idx) : null;
+        if (!u.skillPlan) {
+          var foe = pickTarget(u);
+          if (foe) u.dir = foe.x >= u.x ? 1 : -1;
+        }
         if (u.isGen) {
-          u.cds[idx] = SKILLS[idx].cd * (u.side === 1 ? 1.4 : 1) * (1 - artSpecialPct(u.squad, 'cd') / 100);
+          u.cds[idx] = skillCooldown(u.u, idx) * (u.side === 1 ? 1.4 : 1) * (1 - artSpecialPct(u.squad, 'cd') / 100);
           u.castLog.push(idx);
           addFloatB(u.x, u.y, u.u.skills[idx],
                     idx === 3 ? '#ffd23e' : u.side === 0 ? '#a9f5c8' : '#ffd0c2',
                     idx === 3, 302, { priority: true, kind: 'skill', skillIdx: idx, fac: u.fac });
           if (idx === 3) B.shake = Math.max(B.shake, 5);
         } else u.cds[1] = 9 + Math.random() * 4;
-        if (u.isGen && idx !== 2) {
+        if (u.isGen && (idx !== 2 || (u.skillPlan && ['trap', 'clone'].indexOf(u.skillPlan.design.shape) >= 0))) {
           /* skill hoành tráng theo hệ khí: tụ khí, trống trầm, nguyên tố,
              vuốt đàn tranh; ULT thêm kèn, trống dồn và bè trầm */
           var el = auElementOf(u.u);
@@ -20207,63 +20911,96 @@
       }
 
       function fireSkillHit(u, idx, hit) {
-        var reach = u.isGen ? (idx === 3 ? 400 : 305) : 220;
-        var mul = (u.side === 0 ? 0.89 : 0.65) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) *
-                  duelMoraleMul(u) * (u.side === 0 ? evDamageMul() : 1) *
-                  (u.isGen ? (u.u.dmg || 1) * levelMul(u.squad.level) * (1 + artBonus(u.squad).skill / 100) : 0.85);
-        var targets = B.units.filter(function (e) {
-          if (e.side === u.side || !aliveUnit(e)) return false;
-          var dx = (e.x - u.x) * u.dir;
-          if (dx < -80 || dx > reach) return false;
-          if (idx !== 3 && Math.abs(e.y - u.y) > 80) return false;
-          return true;
-        }).sort(function (a, b) {
-          return (Math.abs(a.x - u.x) + Math.abs(a.y - u.y)) - (Math.abs(b.x - u.x) + Math.abs(b.y - u.y));
-        }).slice(0, u.isGen ? (idx === 3 ? 9 : 6) : 4);
-        targets.forEach(function (e) {
-          hurt(e, hit[1] * mul * (e.isGen ? 0.92 : 0.52), idx === 3 || hit[1] > 200, u);
+        var mul = skillDamageMul(u, idx);
+        if (!u.isGen) {
+          var reach = 220;
+          var troopTargets = B.units.filter(function (e) {
+            if (e.side === u.side || !aliveUnit(e)) return false;
+            var dx = (e.x - u.x) * u.dir;
+            return dx >= -80 && dx <= reach && Math.abs(e.y - u.y) <= 80;
+          }).sort(function (a, b) { return battleDist(u, a) - battleDist(u, b); }).slice(0, 4);
+          troopTargets.forEach(function (e, i) {
+            var dealt = hurt(e, hit[1] * mul * (e.isGen ? 0.92 : 0.52), hit[1] > 200, u);
+            var reaction = { burn: 'burn', stun: 'stun', launch: 'launch', pull: 'pull',
+                             soak: 'slow', freeze: 'freeze', push: 'knock', slam: 'knock',
+                             earth: 'stun', poison: 'poison' }[hit[2]];
+            if (reaction) applyOffensiveEffects(u, e, { effects: [reaction] }, 1, 0, 1, dealt, i === 0);
+          });
+          if (troopTargets.length) sfx('qiBoom', 0.45, auUnitOpts(u, 'skillImpact'));
+          return troopTargets.length;
+        }
+        if (!u.skillPlan) u.skillPlan = makeSkillPlan(u, idx);
+        var plan = u.skillPlan, d = plan.design;
+        activateSkillPlan(u);
+        if (d.shape === 'trap' || d.shape === 'support' || d.shape === 'stance' || d.shape === 'aura') return 0;
+        var hitIndex = plan.hitCount++;
+        var targets = skillTargets(u, idx, hitIndex);
+        var shapeMul = d.def.mul || (d.shape === 'formation' ? 0.82 : 0);
+        targets.forEach(function (e, i) {
+          var falloff = d.shape === 'chain' ? Math.pow(0.82, i)
+            : ['duel', 'execute', 'snipe', 'multi', 'backstab'].indexOf(d.shape) >= 0 && i ? 0.55
+            : i ? 0.90 : 1;
+          var bonus = 1;
+          if ((d.shape === 'execute' || skillHas(d, 'execute')) && e.hp < e.max * 0.35)
+            bonus *= 1 + skillNums(idx).execute / 100;
+          if (d.shape === 'backstab' && i === 0) bonus *= 1.15;
+          if (d.shape === 'duel' && e.isGen) bonus *= 1.10;
+          var dealt = hurt(e, hit[1] * shapeMul * mul * falloff * bonus *
+                              (e.isGen ? 0.92 : 0.52), idx === 3 || hit[1] > 200, u);
+          applyOffensiveEffects(u, e, d, idx, hitIndex, plan.totalHits, dealt, i === 0);
         });
-        var n = targets.length;
-        if (n && idx === 3) { B.shake = Math.max(B.shake, 9); sfx('ultImpact', 0.95, auUnitOpts(u, 'skillImpact')); }
-        else if (n) sfx(u.isGen ? 'skillImpact' : 'qiBoom', u.isGen ? 0.8 : 0.45, auUnitOpts(u, 'skillImpact'));
-        return n;
+        if (targets.length && idx === 3) {
+          B.shake = Math.max(B.shake, hitIndex >= plan.totalHits - 1 ? 11 : 7);
+          if (hitIndex >= plan.totalHits - 1) B.hitStop = Math.max(B.hitStop || 0, 0.065);
+          sfx('ultImpact', 0.95, auUnitOpts(u, 'skillImpact'));
+        } else if (targets.length) sfx('skillImpact', 0.8, auUnitOpts(u, 'skillImpact'));
+        return targets.length;
       }
       function genThink(u) {
-        /* Mọi tướng hai bên tự đánh: chỉ xét skill đã mở, hộ thể khi quân
-           bị thương, ULT chờ địch đông/cụm lại hoặc trận đã kéo dài. */
+        /* AI đọc đúng chiêu của mình: sát thủ chờ tuyến sau/yếu máu, pháp
+           sư chờ cụm, hộ chủ chờ đồng đội nguy, trận pháp chờ đủ quân.
+           Chiêu giữ quá lâu vẫn được tung khi có địch để trận tự đánh
+           không bị treo một nút mãi mãi. */
         var target = pickTarget(u);
         if (!target) return;
         u.target = target; u.dir = target.x >= u.x ? 1 : -1;
-        var foes = B.units.filter(function (e) {
-          var dx = (e.x - u.x) * u.dir;
-          return e.side !== u.side && aliveUnit(e) && dx > -80 && dx < 400;
-        });
-        var close = foes.filter(function (e) {
-          return (e.x - u.x) * u.dir < 300 && Math.abs(e.y - u.y) < 96;
-        });
-        var cluster = 0;
-        foes.forEach(function (e) {
-          var n = foes.filter(function (q) {
-            return Math.abs(q.x - e.x) < 175 && Math.abs(q.y - e.y) < 88;
-          }).length;
-          cluster = Math.max(cluster, n);
-        });
-        var alliesHurt = B.units.filter(function (q) {
-          return q.side === u.side && aliveUnit(q) && Math.abs(q.x - u.x) < 380 && q.hp < q.max * 0.68;
-        }).length;
-        if (skillUnlocked(u.squad, 2) && u.cds[2] <= 0 &&
-            (u.hp < u.max * 0.62 || alliesHurt >= 3)) { castSkill(u, 2); return; }
+        var foes = enemiesOf(u).filter(function (e) { return battleDist(u, e) < 780; });
         if (!foes.length) return;
-        if (skillUnlocked(u.squad, 3) && u.cds[3] <= 0 &&
-            (foes.length >= 4 || cluster >= 3 || (B.t > 30 && foes.length >= 2) || B.t > 48)) {
-          castSkill(u, 3); return;
+        var close = foes.filter(function (e) { return battleDist(u, e) < 390; });
+        var mid = foes.filter(function (e) { return battleDist(u, e) < 580; });
+        var cluster = skillCluster(u, foes).count;
+        var allies = alliesOf(u, 460);
+        var alliesHurt = allies.filter(function (q) { return q.hp < q.max * 0.68; }).length;
+        var low = foes.some(function (e) { return e.hp < e.max * 0.46; });
+        var backline = foes.some(function (e) { return e.ranged || e.isGen; });
+        function condition(idx) {
+          var d = skillDesign(u.u, idx);
+          if (!d) return false;
+          if (d.shape === 'support') return alliesHurt >= 2 || u.hp < u.max * 0.66;
+          if (d.shape === 'stance') return close.length >= 1 || u.hp < u.max * 0.78;
+          if (d.shape === 'aura' || d.shape === 'formation') return allies.length >= 2 && mid.length >= 2;
+          if (d.shape === 'rescue') return alliesHurt >= 1 && mid.length >= 1;
+          if (d.shape === 'execute' || skillHas(d, 'execute')) return (low && mid.length) || close.length >= 2;
+          if (d.shape === 'snipe') return backline;
+          if (d.shape === 'backstab') return backline && mid.length;
+          if (d.shape === 'vortex') return close.length >= 2;
+          if (d.shape === 'leap') return mid.length >= 2 && cluster >= 2;
+          if (['rain', 'zone', 'trap'].indexOf(d.shape) >= 0)
+            return cluster >= (idx === 3 ? 3 : 2) && foes.length >= 2;
+          if (d.shape === 'summon') return mid.length >= 2;
+          if (d.shape === 'clone') return close.length >= 1;
+          if (d.shape === 'barrage' || d.shape === 'chain') return mid.length >= 2;
+          return close.length >= 1;
         }
-        if (!close.length) return;
-        if (skillUnlocked(u.squad, 1) && u.cds[1] <= 0 &&
-            (close.length >= 2 || Math.abs(target.x - u.x) < 195) && Math.random() < 0.88) {
-          castSkill(u, 1); return;
+        function ready(idx) {
+          if (!skillUnlocked(u.squad, idx) || u.cds[idx] > 0) return false;
+          var grace = idx === 3 ? -7 : idx === 2 ? -5 : -3.5;
+          return condition(idx) || u.cds[idx] < grace;
         }
-        if (skillUnlocked(u.squad, 0) && u.cds[0] <= 0) castSkill(u, 0);
+        if (ready(3) && (condition(3) || B.t > 42)) { castSkill(u, 3); return; }
+        if (ready(2) && (u.hp < u.max * 0.72 || alliesHurt >= 2 || condition(2))) { castSkill(u, 2); return; }
+        if (ready(1)) { castSkill(u, 1); return; }
+        if (ready(0)) castSkill(u, 0);
       }
 
       /* ================= ĐƠN ĐẤU TƯỚNG =================
@@ -20592,10 +21329,12 @@
           if (fl.age >= (fl.kind ? 1.55 : 1.25)) { B.floats.splice(fi, 1); B.floatPool.push(fl); }
         }
         if (B.duel) { updateDuel(dt); return; }
+        if (B.hitStop > 0) { B.hitStop = Math.max(0, B.hitStop - dt); return; }
         B.t += dt;
         B.morale.forEach(function (m) { m.t = Math.max(0, m.t - dt); });
         updateReinforcements(dt);
         if (maybeStartDuel(dt)) return;
+        updateSkillZones(dt);
         /* đạn tên / cầu lửa */
         for (var pi = B.projs.length - 1; pi >= 0; pi--) {
           var prj = B.projs[pi];
@@ -20611,7 +21350,8 @@
           u.flash = Math.max(0, u.flash - dt * 5);
           u.buffT = Math.max(0, u.buffT - dt);
           u.levelFlashT = Math.max(0, (u.levelFlashT || 0) - dt);
-          for (var i = 0; i < u.cds.length; i++) u.cds[i] = Math.max(0, u.cds[i] - dt);
+          for (var i = 0; i < u.cds.length; i++) u.cds[i] = Math.max(-30, u.cds[i] - dt);
+          updateBattleStatus(u, dt);
           if (u.st === 'dead') { u.deathT += dt; return; }
           if (u.st === 'flee' || u.st === 'rout') {
             u.dir = u.side === 0 ? -1 : 1;
@@ -20622,6 +21362,7 @@
           if (u.st === 'gone') return;
           /* đang tung skill: chạy hoạt ảnh gốc, nổ sát thương đúng nhịp hit */
           if (u.skill >= 0) {
+            if (u.stunT > 0 || u.freezeT > 0) return; /* choáng/băng giữ nguyên tư thế, chiêu chậm lại thật */
             var idx = u.skill, dur = skillDuration(u.u, idx);
             var before = u.skillT;
             u.skillT += dt;
@@ -20629,25 +21370,37 @@
             if (spec && spec.cues) spec.cues.forEach(function (cue, ci) {
               if (before < cue[0] && u.skillT >= cue[0] && ['dust', 'crack', 'shake'].indexOf(cue[1]) < 0) sfx(cue[1], 0.75, auUnitOpts(u, 'cue'));
             });
+            if (u.isGen && u.skillPlan) {
+              var plan = u.skillPlan;
+              if (plan.moveToX != null) {
+                var mp = clamp((u.skillT - plan.moveStart) / Math.max(0.05, plan.moveEnd - plan.moveStart), 0, 1);
+                var me = mp * mp * (3 - 2 * mp);
+                u.x = lerp(plan.startX, plan.moveToX, me);
+                u.y = clamp(lerp(plan.startY, plan.moveToY, me), 0, 156);
+              }
+              if (u.skillT >= plan.activateAt) activateSkillPlan(u);
+            }
             skillHits(u, idx).forEach(function (hit, hi) {
               if (before < hit[0] && u.skillT >= hit[0] && !u.fired[hi]) { u.fired[hi] = 1; fireSkillHit(u, idx, hit); }
             });
-            if (idx === 2 && u.isGen && before < 0.45 && u.skillT >= 0.45) {
-              B.units.forEach(function (q) {
-                if (q.side === u.side && aliveUnit(q) && Math.abs(q.x - u.x) < 380) {
-                  q.hp = Math.min(q.max, q.hp + q.max * 0.13); q.buffT = 7;
-                }
-              });
-              addFloatB(u.x, u.y, 'Hộ thể · hồi máu', '#8fe8ae', false);
-              sfx('heal', 0.8, auUnitOpts(u, 'skillImpact'));
-            }
             if (u.u.isTroop && u.u.id === 'yBinh' && idx === 1 && before < 0.5 && u.skillT >= 0.5) {
               B.units.forEach(function (q) {
                 if (q.side === u.side && aliveUnit(q) && Math.abs(q.x - u.x) < 300) q.hp = Math.min(q.max, q.hp + q.max * 0.16);
               });
               sfx('heal', 0.7, auUnitOpts(u, 'skillImpact'));
             }
-            if (u.skillT >= dur) { u.skill = -1; u.atkCd = Math.max(u.atkCd, 0.25); }
+            if (u.skillT >= dur) {
+              if (u.skillPlan && u.skillPlan.finalDir) u.dir = u.skillPlan.finalDir;
+              u.skill = -1; u.skillPlan = null; u.atkCd = Math.max(u.atkCd, 0.25);
+            }
+            return;
+          }
+          if (u.stunT > 0 || u.freezeT > 0 || u.charmT > 0) {
+            u.st = 'idle'; u.atkT = -1; return;
+          }
+          if (u.fearT > 0) {
+            u.st = 'run'; u.dir = u.fearDir; u.atkT = -1;
+            u.x = clamp(u.x + u.dir * u.speed * 1.28 * unitSpeedMul(u) * dt, 30, WORLD_W - 30);
             return;
           }
           /* Tất cả tự đánh: tướng hai bên tự tung skill đã mở, lính tự dùng skill riêng */
@@ -20667,7 +21420,7 @@
             u.atkT += dt;
             if (!u.atkHit && u.atkT >= u.atkDur * 0.48) {
               u.atkHit = true;
-              var mul = (u.side === 0 ? 1.08 : 0.88) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) * duelMoraleMul(u) * (u.side === 0 ? evDamageMul() : 1);
+              var mul = (u.side === 0 ? 1.08 : 0.88) * unitAttackMul(u) * (u.dmgMul || 1) * duelMoraleMul(u) * (u.side === 0 ? evDamageMul() : 1);
               var dmg = (u.isGen ? 82 * (u.u.dmg || 1) * levelMul(u.squad.level) * (1 + artBonus(u.squad).atk / 100) : (u.u.id === 'yBinh' ? 12 : u.ranged ? 30 : 37)) * mul;
               if (u.ranged) {
                 if (B.projs.length < perfCfg().projs) {
@@ -20709,12 +21462,14 @@
             if (u.atkCd <= 0) {
               u.atkT = 0; u.atkHit = false;
               if (!u.ranged) sfx('swing' + auWeaponName(auWeaponKind(u.u)), u.isGen ? 0.9 : 0.55, auUnitOpts(u, 'swing'));
-              u.atkDur = u.isGen ? 0.95 : clamp(skillDuration(u.u, 0), 0.7, 1.25);
+              u.atkDur = (u.isGen ? 0.95 : clamp(skillDuration(u.u, 0), 0.7, 1.25)) / clamp(unitSpeedMul(u), 0.68, 1.35);
             }
+          } else if (u.rootT > 0) {
+            u.st = 'idle';
           } else {
             u.st = 'run';
-            u.x += u.dir * u.speed * dt;
-            if (Math.abs(dy) > 8) u.y += clamp(dy, -14 * dt, 14 * dt);
+            u.x += u.dir * u.speed * unitSpeedMul(u) * dt;
+            if (Math.abs(dy) > 8) u.y += clamp(dy, -14 * unitSpeedMul(u) * dt, 14 * unitSpeedMul(u) * dt);
             u.y = clamp(u.y, 0, 156);
             u.x = clamp(u.x, 30, WORLD_W - 30);
           }
@@ -22131,6 +22886,183 @@
         }
         c.restore();
       }
+      function drawSkillZones(c, X, Y, s) {
+        (B.skillZones || []).forEach(function (z) {
+          var d = z.design, px = X(z.x), py = Y(z.y) + 4;
+          var fade = clamp(Math.min(z.t / 0.35, (z.dur - z.t) / 0.55), 0, 1);
+          if (fade <= 0) return;
+          var rgb = skillHas(d, 'burn') ? '255,105,28' : skillHas(d, 'freeze') ? '126,220,255'
+            : skillHas(d, 'poison') ? '154,92,255' : skillHas(d, 'shield') ? '82,190,255'
+            : z.kind === 'trap' ? '255,190,62' : vfxRgb(z.source.u);
+          var rx = z.radius * s, ry = Math.max(13, 58 * s);
+          c.save(); c.globalAlpha = fade; c.globalCompositeOperation = 'lighter';
+          c.save(); c.translate(px, py); c.scale(1, ry / rx);
+          var g = c.createRadialGradient(0, 0, 2, 0, 0, rx);
+          g.addColorStop(0, 'rgba(' + rgb + ',0.30)');
+          g.addColorStop(0.62, 'rgba(' + rgb + ',0.16)');
+          g.addColorStop(1, 'rgba(' + rgb + ',0)');
+          c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore();
+          /* Mép lửa/nước/trận pháp là đường tự do gợn sóng, không khung vuông. */
+          for (var ring = 0; ring < 2; ring++) {
+            c.beginPath();
+            for (var i = 0; i <= 36; i++) {
+              var a = i / 36 * TAU;
+              var wobble = 1 + Math.sin(a * 7 + B.t * 3.2 + z.seed) * 0.035 + Math.sin(a * 13 - B.t * 2) * 0.018;
+              var x = px + Math.cos(a) * rx * (0.82 + ring * 0.13) * wobble;
+              var y = py + Math.sin(a) * ry * (0.82 + ring * 0.13) * wobble;
+              if (i) c.lineTo(x, y); else c.moveTo(x, y);
+            }
+            c.strokeStyle = 'rgba(' + rgb + ',' + (ring ? 0.38 : 0.72) + ')';
+            c.lineWidth = ring ? 1.2 : 2.2; c.stroke();
+          }
+          var n = Math.round((z.kind === 'trap' ? 9 : 15) * perfCfg().detail) + 5;
+          for (var j = 0; j < n; j++) {
+            var f = hash(z.seed + j * 19), f2 = hash(z.seed + j * 31);
+            var zx = px + (f - 0.5) * rx * 1.65, zy = py + (f2 - 0.5) * ry * 1.25;
+            var pulse = 0.72 + Math.sin(B.t * 7 + j * 1.7) * 0.28;
+            if (skillHas(d, 'burn')) {
+              var fh = (22 + f2 * 34) * s * pulse + 7;
+              c.beginPath(); c.moveTo(zx - 5 * s - 2, zy);
+              c.quadraticCurveTo(zx - 7 * s, zy - fh * 0.55, zx + Math.sin(B.t * 9 + j) * 5, zy - fh);
+              c.quadraticCurveTo(zx + 8 * s, zy - fh * 0.48, zx + 5 * s + 2, zy); c.closePath();
+              c.fillStyle = j % 3 ? 'rgba(255,105,28,0.62)' : 'rgba(255,210,80,0.78)'; c.fill();
+            } else if (skillHas(d, 'freeze')) {
+              var ih = (24 + f2 * 30) * s + 8;
+              c.beginPath(); c.moveTo(zx - 5, zy); c.lineTo(zx, zy - ih); c.lineTo(zx + 6, zy); c.closePath();
+              c.fillStyle = 'rgba(180,242,255,0.72)'; c.fill();
+            } else if (z.kind === 'trap') {
+              c.strokeStyle = 'rgba(255,220,130,0.9)'; c.lineWidth = 2; c.lineCap = 'round';
+              c.beginPath(); c.moveTo(zx - 6, zy); c.lineTo(zx, zy - 13 * pulse - 5); c.lineTo(zx + 6, zy); c.stroke();
+            } else if (skillHas(d, 'poison')) {
+              c.beginPath(); c.arc(zx, zy - (B.t * 13 + j * 9) % 34, 2.5 + f * 4, 0, TAU);
+              c.fillStyle = 'rgba(190,130,255,0.62)'; c.fill();
+            } else {
+              c.beginPath(); c.arc(zx, zy - Math.sin(B.t * 4 + j) * 5, 1.6 + f * 2.4, 0, TAU);
+              c.fillStyle = 'rgba(' + rgb + ',0.82)'; c.fill();
+            }
+          }
+          if (z.kind === 'formation' || z.kind === 'aura') {
+            c.strokeStyle = 'rgba(' + rgb + ',0.85)'; c.lineWidth = 1.6; c.lineCap = 'round';
+            for (var k = 0; k < 8; k++) {
+              var aa = k / 8 * TAU + B.t * 0.55;
+              var gx = px + Math.cos(aa) * rx * 0.68, gy = py + Math.sin(aa) * ry * 0.68;
+              c.beginPath(); c.arc(gx, gy, 5 + Math.sin(B.t * 5 + k) * 1.5, aa, aa + 4.2); c.stroke();
+              c.beginPath(); c.moveTo(gx - 5, gy); c.lineTo(gx + 5, gy); c.stroke();
+            }
+          }
+          c.restore();
+        });
+      }
+      function drawSkillPhantoms(c, X, Y, s) {
+        (B.skillZones || []).filter(function (z) { return z.kind === 'summon' || z.kind === 'clone'; })
+          .forEach(function (z) {
+            var unit = unitById(z.visualId) || z.source.u;
+            var fade = clamp(Math.min(z.t / 0.3, (z.dur - z.t) / 0.5), 0, 1);
+            for (var i = 0; i < z.count; i++) {
+              var lane = clamp(z.y + (i - (z.count - 1) / 2) * 27 + Math.sin(B.t * 3 + i) * 5, 0, 156);
+              var wx = z.x + z.dir * ((i % 3) * 54 - 48) + Math.sin(B.t * 2.2 + i * 2.1) * 18;
+              var px = X(wx), py = Y(lane), H = 150 * (unit.scale / 1.25) * s * (z.kind === 'clone' ? 0.94 : 0.86);
+              c.save(); c.globalAlpha = 0.62 * fade; c.globalCompositeOperation = 'lighter';
+              c.beginPath(); c.ellipse(px, py + 3, 34 * s + 7, 8 * s + 2, 0, 0, TAU);
+              c.fillStyle = 'rgba(' + vfxRgb(z.source.u) + ',0.30)'; c.fill();
+              c.globalCompositeOperation = 'source-over';
+              c.translate(px, py); c.scale(z.dir * H, H);
+              drawUnitSprite(c, unit, z.source.fac, z.kind === 'clone' ? 'act' : 'run',
+                             B.t * 1.25 + i * 0.37, false);
+              c.restore();
+            }
+          });
+      }
+      function drawBattleStatus(c, u, px, py, s) {
+        if (!aliveUnit(u) || !u._statusReady) return;
+        var top = py - (u.isGen ? 150 : 82) * s, t = B.t + u.t * 0.37;
+        c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        if (u.shieldHp > 0) {
+          c.beginPath(); c.ellipse(px, py - (u.isGen ? 82 : 48) * s,
+            (u.isGen ? 62 : 38) * s + 8, (u.isGen ? 96 : 58) * s + 10, 0, 0, TAU);
+          c.strokeStyle = 'rgba(120,220,255,0.78)'; c.lineWidth = 2; c.stroke();
+          c.beginPath(); c.ellipse(px, py - (u.isGen ? 82 : 48) * s,
+            (u.isGen ? 54 : 32) * s + 6, (u.isGen ? 88 : 52) * s + 8, 0, -2.5, -0.5);
+          c.strokeStyle = 'rgba(220,250,255,0.9)'; c.stroke();
+        }
+        if (u.burnT > 0 || u.poisonT > 0) {
+          for (var i = 0; i < 6; i++) {
+            var x = px + Math.sin(t * 7 + i * 2.4) * (18 * s + 5);
+            var y = py - ((t * 42 + i * 19) % (u.isGen ? 118 : 70)) * s;
+            c.beginPath(); c.arc(x, y, 2.5 + (i % 3), 0, TAU);
+            c.fillStyle = u.burnT > 0 ? (i % 2 ? 'rgba(255,105,28,0.9)' : 'rgba(255,210,80,0.95)')
+                                      : 'rgba(190,130,255,0.88)';
+            c.fill();
+          }
+        }
+        if (u.freezeT > 0) {
+          c.fillStyle = 'rgba(180,242,255,0.78)';
+          [-24, 0, 24].forEach(function (off, i) {
+            var x = px + off * s, h = ((u.isGen ? 92 : 58) - i * 12) * s + 12;
+            c.beginPath(); c.moveTo(x - 7, py); c.lineTo(x, py - h); c.lineTo(x + 8, py); c.closePath(); c.fill();
+          });
+        }
+        if (u.rootT > 0) {
+          c.strokeStyle = 'rgba(110,220,120,0.9)'; c.lineWidth = 2.2;
+          for (var r = 0; r < 5; r++) {
+            c.beginPath(); c.moveTo(px + (r - 2) * 10 * s, py + 3);
+            c.quadraticCurveTo(px + Math.sin(r * 3) * 18 * s, py - 28 * s,
+                               px + (2 - r) * 8 * s, py - (u.isGen ? 62 : 38) * s); c.stroke();
+          }
+        }
+        if (u.stunT > 0 || u.charmT > 0 || u.fearT > 0) {
+          for (var k = 0; k < 4; k++) {
+            var a = t * 5 + k / 4 * TAU;
+            var sx = px + Math.cos(a) * (30 * s + 8), sy = top + Math.sin(a) * 7;
+            c.beginPath();
+            if (u.charmT > 0) {
+              c.moveTo(sx, sy + 5); c.bezierCurveTo(sx - 8, sy - 2, sx - 4, sy - 9, sx, sy - 4);
+              c.bezierCurveTo(sx + 4, sy - 9, sx + 8, sy - 2, sx, sy + 5);
+              c.fillStyle = 'rgba(255,130,180,0.95)'; c.fill();
+            } else {
+              c.arc(sx, sy, u.fearT > 0 ? 3 : 3.8, 0, TAU);
+              c.fillStyle = u.fearT > 0 ? 'rgba(170,120,255,0.95)' : 'rgba(255,220,90,0.98)'; c.fill();
+            }
+          }
+        }
+        if (u.markT > 0) {
+          c.strokeStyle = 'rgba(255,210,62,0.95)'; c.lineWidth = 2;
+          c.beginPath(); c.arc(px, top - 8, 9 + Math.sin(t * 8) * 2, 0, TAU); c.stroke();
+          c.beginPath(); c.moveTo(px - 14, top - 8); c.lineTo(px - 6, top - 8);
+          c.moveTo(px + 6, top - 8); c.lineTo(px + 14, top - 8);
+          c.moveTo(px, top - 22); c.lineTo(px, top - 14); c.stroke();
+        }
+        if (u.counterT > 0) {
+          c.strokeStyle = 'rgba(255,220,110,0.9)'; c.lineWidth = 2.4;
+          c.beginPath(); c.arc(px, py - (u.isGen ? 80 : 46) * s, (u.isGen ? 58 : 36) * s + 7,
+                               t * 2.4, t * 2.4 + 3.8); c.stroke();
+        }
+        c.restore();
+      }
+      function drawUltFx(c, w, h, X, Y, s) {
+        var f = B.ultFx;
+        if (!f) return;
+        var p = clamp(f.t / f.dur, 0, 1), alpha = Math.sin(p * Math.PI);
+        var rgb = hexRgb(f.color || '#f2b821').join(','), px = X(f.x), py = Y(f.y) - 70 * s;
+        c.save();
+        var g = c.createRadialGradient(px, py, 20, px, py, Math.max(w, h) * 0.78);
+        g.addColorStop(0, 'rgba(' + rgb + ',' + (0.16 * alpha) + ')');
+        g.addColorStop(0.42, 'rgba(8,10,24,' + (0.10 * alpha) + ')');
+        g.addColorStop(1, 'rgba(4,6,16,' + (0.46 * alpha) + ')');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        for (var i = 0; i < 18; i++) {
+          var a = i / 18 * TAU + hash(f.seed + i) * 0.24;
+          var r0 = 35 + p * 130, r1 = r0 + 45 + hash(f.seed + i * 7) * 90;
+          c.beginPath(); c.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0 * 0.62);
+          c.lineTo(px + Math.cos(a) * r1, py + Math.sin(a) * r1 * 0.62);
+          c.strokeStyle = 'rgba(' + rgb + ',' + (0.55 * alpha) + ')';
+          c.lineWidth = i % 3 ? 1.4 : 2.6; c.stroke();
+        }
+        c.beginPath(); c.ellipse(px, Y(f.y) + 4, (70 + p * 330) * s + 20, (16 + p * 62) * s + 5, 0, 0, TAU);
+        c.strokeStyle = 'rgba(' + rgb + ',' + (0.8 * alpha) + ')'; c.lineWidth = 3; c.stroke();
+        c.restore();
+      }
       function drawBattle(c) {
         var w = CV.w, h = CV.h;
         /* Đúng một nửa công thức cũ (582→1164, 370→740): thân tướng/lính và
@@ -22150,6 +23082,7 @@
         c.drawImage(battleBackground(B._view), X(-240), 0, (WORLD_W + 480) * s, h);
         FX_DETAIL = perfCfg().detail;
         FX_PARTICLE_BUDGET = perfCfg().particles;
+        drawSkillZones(c, X, Y, s);
 
         /* đơn vị theo chiều sâu */
         var troopFxN = 0;
@@ -22157,6 +23090,7 @@
         units.forEach(function (u) {
           if (u.st === 'gone') return;
           var px = X(u.x), py = Y(u.y);
+          if (u.liftT > 0) py -= Math.sin(Math.PI * clamp(1 - u.liftT / u.liftDur, 0, 1)) * u.liftAmp * s;
           var duelWatch = !!B.duel && u !== B.duel.a && u !== B.duel.b && aliveUnit(u);
           if (duelWatch) py -= Math.abs(Math.sin(B.duel.t * 7 + u.t * 2.1)) * 3.2; /* quân hò reo tại chỗ */
           if (px < -260 * s || px > w + 260 * s) return;
@@ -22195,6 +23129,7 @@
             drawSkillScene(c, u.u, u.skill, u.skillT, p, 'front');
           }
           c.restore();
+          drawBattleStatus(c, u, px, py, s);
           if (u.isGen && u.levelFlashT > 0) {
             var lq = clamp(u.levelFlashT / 1.45, 0, 1), lgrow = 1 - lq;
             c.save(); c.globalAlpha = lq; c.globalCompositeOperation = 'lighter';
@@ -22230,6 +23165,10 @@
             var frac = clamp(u.hp / u.max, 0, 1);
             c.fillStyle = u.side === 0 ? (frac < 0.3 ? '#e5482e' : '#3fd96e') : '#e5482e';
             c.fillRect(px - bw / 2, by3, bw * frac, bh);
+            if (u.shieldHp > 0) {
+              c.fillStyle = '#7ee7ff';
+              c.fillRect(px - bw / 2, by3 - 3.2, bw * clamp(u.shieldHp / u.max, 0, 1), 2.4);
+            }
             if (u.isGen) {
               c.font = '900 ' + clamp(24 * s, 10.5, 13) + 'px "Be Vietnam Pro", sans-serif';
               c.textAlign = 'center'; c.lineJoin = 'round';
@@ -22261,7 +23200,7 @@
                   c.beginPath(); c.arc(pipX, pipY, 1.35, 0, TAU);
                   c.fillStyle = '#ffffff'; c.fill();
                 } else {
-                  var maxCd = SKILLS[si].cd * (u.side === 1 ? 1.4 : 1);
+                  var maxCd = skillCooldown(u.u, si) * (u.side === 1 ? 1.4 : 1);
                   var ready = clamp(1 - u.cds[si] / maxCd, 0, 1);
                   c.beginPath(); c.arc(pipX, pipY, pipR, 0, TAU);
                   c.fillStyle = '#24313d'; c.fill();
@@ -22307,6 +23246,8 @@
             c.restore();
           }
         });
+        drawSkillPhantoms(c, X, Y, s);
+        drawUltFx(c, w, h, X, Y, s);
         /* số sát thương */
         B.floats.forEach(function (f) {
           var life = f.kind ? 1.55 : 1.25;
@@ -23314,13 +24255,21 @@
       }
       function skillDetail(q, idx) {
         var u = unitById(q.gen), hits = skillHits({ u: u }, idx) || [];
-        var base = hits.reduce(function (a, h) { return a + (h[1] || 0); }, 0);
+        var design = skillDesign(u, idx), n = skillNums(idx);
+        var hitBase = hits.reduce(function (a, h) { return a + (h[1] || 0); }, 0);
+        var base = skillBaseDamage(u, idx);
+        var shapeMul = design.def.mul || (design.shape === 'formation' && hitBase ? 0.82 : 0);
+        var total = design.shape === 'trap' ? base * shapeMul : hitBase * shapeMul;
+        if (design.shape === 'zone' || skillHas(design, 'terrain'))
+          total += base * 0.035 * (n.zoneDur / 0.5);
+        if (design.shape === 'summon' || design.shape === 'clone')
+          total += base * 0.048 * (n.summonDur / 0.65);
         var mul = 0.89 * evDamageMul() * (u.dmg || 1) * levelMul(q.level) *
                   (1 + artBonus(q).skill / 100);
-        var cd = SKILLS[idx].cd * (1 - artSpecialPct(q, 'cd') / 100);
-        return { hits: hits.length, general: Math.round(base * mul * 0.92),
-                 troops: Math.round(base * mul * 0.52), cd: cd,
-                 targets: idx === 3 ? 9 : 6 };
+        var cd = skillCooldown(u, idx) * (1 - artSpecialPct(q, 'cd') / 100);
+        return { hits: hits.length, general: Math.round(total * mul * 0.92),
+                 troops: Math.round(total * mul * 0.52), cd: cd, design: design,
+                 targets: design.def.targets[idx], effectText: skillEffectText(design, idx) };
       }
       function fmtCd(cd) {
         return String(Math.round(cd * 10) / 10).replace('.', ',') + 's';
@@ -23366,16 +24315,15 @@
             : '<div class="rtk5-weapon"><span class="none">👑</span><span><b>Chưa lắp thần khí</b>' +
               '<small>Kho ' + PN() + ' có ' + ownedArtifacts(PF()).length + '/40 món · thần khí chỉ đến từ sự kiện</small></span></div>') +
           '<div class="rtk5-section">Skill <span>' + unlockedSkillCount(q.level) + '/4 đã mở</span></div>' +
+          '<p class="rtk2-note"><b>Lối đánh:</b> ' + SKILL_KITS[u.id][0] + '</p>' +
           '<div class="rtk5-skills">' + u.skills.map(function (name, i) {
             var d = skillDetail(q, i), unlocked = skillUnlocked(q, i), effect;
-            if (i === 2) {
-              effect = 'Hồi 13% máu cho đồng đội gần, +18% Công và giảm 22% sát thương nhận trong 7s' +
-                (d.general ? ' · thêm ~' + d.general + ' ST lên tướng địch' : '');
-            } else {
-              effect = (i === 3 ? 'Tuyệt chiêu diện rộng' : i === 1 ? 'Chiêu mạnh phía trước' : 'Chiêu chủ lực phía trước') +
-                ' · ' + d.hits + ' nhịp · tối đa ' + d.targets + ' mục tiêu · ~' + d.general +
-                ' ST lên tướng, ~' + d.troops + ' lên lính mỗi mục tiêu';
-            }
+            effect = (i === 3 ? 'ULT · ' : '') + d.design.def.label +
+              (d.design.shape === 'stance' ? '' : ' · tối đa ' + d.targets + ' mục tiêu') +
+              (d.hits ? ' · ' + d.hits + ' nhịp' : '') +
+              (d.general ? ' · ~' + d.general + ' ST lên tướng, ~' + d.troops + ' lên lính' +
+                (d.design.shape === 'barrage' ? ' cho cả chuỗi' : ' nếu trúng đủ') : '') +
+              (d.effectText ? ' · ' + d.effectText : '');
             return '<div class="rtk5-skill' + (i === 3 ? ' ult' : '') + (unlocked ? '' : ' locked') + '">' +
               '<span class="no">' + (unlocked ? (i === 3 ? 'ULT' : i + 1) : '🔒') + '</span>' +
               '<span><b>' + name + '<span>' +
@@ -24352,7 +25300,9 @@
       window.__rtk = {
         get G() { return G; }, get B() { return B; },
         NODES: NODES, NODE: NODE, moveSquad: moveSquad, startBattle: startBattle,
-        castSkill: castSkill,
+        castSkill: castSkill, SKILL_KITS: SKILL_KITS, SKILL_SHAPES: SKILL_SHAPES,
+        skillDesign: skillDesign, skillCooldown: skillCooldown, skillAudit: skillAudit,
+        skillEffectText: skillEffectText, updateSkillZones: updateSkillZones,
         newGame: function (fac) { hideFactionSelect(); clearSave(); factionSelectPending = false;
           newGame(fac); infoNode = null; panelNodeId = null; panelView = 'home';
           closeBattle(); refreshTop(); refreshInfo(); },
