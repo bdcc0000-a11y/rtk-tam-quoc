@@ -1572,6 +1572,37 @@
       .rtk3-objective small { font-size: 13.5px; }
       .rtk-zone-actions .rtk2-btn { padding: 5px 3px; }
       .rtk-zone-actions .rtk2-btn .main { white-space: nowrap; }
+      /* ===== HEADER MỎNG CÒN 1/2 (62-68px → 32px) =====
+         Điểm của ta và các màn chi tiết Điều đi / Tuyển lính / Nâng cấp:
+         tên + sao và vàng/lương (hay dòng phụ) gộp một hàng duy nhất,
+         phần cao tiết kiệm trả hết cho danh sách bên dưới. Nút ✕/← vẽ
+         nhỏ theo hàng, vùng chạm nới vô hình bằng ::after (~42x44px)
+         nên ngón tay vẫn bấm trúng. Chật quá thì số liệu tự xuống một
+         dòng phụ mỏng thay vì tràn ngang. Khung bản đồ/panel không đổi. */
+      .rtk2-head.rtk3-slim { min-height: 32px; gap: 6px; padding: 2px 5px 2px 9px; }
+      .rtk3-slim .rtk2-title { display: flex; align-items: center; flex-wrap: wrap; gap: 1px 8px; }
+      .rtk3-slim .rtk2-title-line { flex-wrap: nowrap; gap: 5px; }
+      .rtk3-slim .rtk2-title-line b { font-size: 16px; white-space: nowrap; }
+      .rtk3-slim .rtk2-title-line b.rtk3-detail-title { font-size: 16px; }
+      .rtk3-slim .rtk2-title-line > .rtk-ico { width: 14px; height: 14px; }
+      .rtk2-head.rtk3-slim .rtk-stars .rtk-ico { width: 10px; height: 10px; }
+      .rtk3-slim .rtk2-stats { margin: 0 0 0 auto; flex-wrap: nowrap; gap: 6px;
+        font-size: 13px; line-height: 1.2; }
+      .rtk3-slim .rtk2-stats b { font-size: 13.5px; }
+      .rtk3-slim .rtk2-stats .rtk-ico { width: 13px; height: 13px; }
+      .rtk3-slim .rtk2-stats .rtk3-per { font-size: 12px; }
+      .rtk3-slim .rtk2-stats .rtk3-detail-sub { font-size: 13px; white-space: nowrap; }
+      .rtk3-slim .rtk2-x { position: relative; z-index: 2; width: 28px; height: 26px;
+        min-width: 28px; min-height: 26px; border-radius: 8px; font-size: 13px; }
+      .rtk3-slim .rtk2-x.back { width: 32px; min-width: 32px; font-size: 17px; }
+      .rtk3-slim .rtk2-x::after { content: ""; position: absolute; inset: -9px -8px -13px; }
+      .rtk3-slim .rtk2-x.back::after { inset: -9px -6px -13px; }
+      @media (max-width: 374px) {
+        .rtk3-slim .rtk2-title { gap: 1px 6px; }
+        .rtk2-head.rtk3-slim .rtk-stars .rtk-ico { width: 9px; height: 9px; }
+        .rtk3-slim .rtk2-stats { gap: 5px; }
+        .rtk3-slim .rtk2-stats .rtk3-detail-sub { font-size: 12.5px; }
+      }
     </style>
   </head>
   <body>
@@ -19819,8 +19850,8 @@
           '<div class="rtk-zone-scroll"><div class="rtk2-stack">' + content + '</div></div></section>' +
           (dock ? '<div class="rtk-zone-actions">' + dock + '</div>' : '') + '</div>';
       }
-      function panelHeadHtml(lead, titleLine, stats, end) {
-        return '<div class="rtk2-head">' + lead +
+      function panelHeadHtml(lead, titleLine, stats, end, cls) {
+        return '<div class="rtk2-head' + (cls ? ' ' + cls : '') + '">' + lead +
           '<div class="rtk2-title"><div class="rtk2-title-line">' + titleLine + '</div>' +
           (stats ? '<div class="rtk2-stats">' + stats + '</div>' : '') + '</div>' + (end || '') + '</div>';
       }
@@ -19866,18 +19897,20 @@
       function ownHeaderHtml(n) {
         var lv = n.type === 'city' ? upLevel(n, 'city') : upLevel(n, 'yield');
         var inc = nodeIncome(n);
-        var stats = n.type === 'city'
-          ? statSpan('gold', null, 'Vàng <b>+' + inc.gold + '</b>') +
-            statSpan('food', null, 'Lương <b>+' + inc.food + '</b>') +
-            '<span class="rtk3-per">/ 5 giây</span>'
-          : statSpan(n.type, null, (n.type === 'gold' ? 'Vàng' : 'Lương') + ' <b>+' +
-              (n.type === 'gold' ? inc.gold : inc.food) + '</b>') +
-            '<span class="rtk3-per">/ 5 giây</span>';
+        /* Hàng mỏng 32px: biểu tượng vàng/lương như thanh trên cùng,
+           bỏ chữ lặp để tên + sao + thu nhập nằm chung một hàng. */
+        var stats = (n.type === 'city'
+          ? '<span title="Vàng">' + ico('gold') + '<b>+' + inc.gold + '</b></span>' +
+            '<span title="Lương">' + ico('food') + '<b>+' + inc.food + '</b></span>'
+          : '<span title="' + (n.type === 'gold' ? 'Vàng' : 'Lương') + '">' + ico(n.type) +
+            '<b>+' + (n.type === 'gold' ? inc.gold : inc.food) + '</b></span>') +
+          '<span class="rtk3-per">/5s</span>';
         return panelHeadHtml(
           '',
           '<b>' + n.name + '</b>' + (n.capital ? ico('crown') : '') + starsHtml(lv),
           stats,
-          '<button class="rtk2-x" data-ctx-x="1" aria-label="Đóng menu">✕</button>');
+          '<button class="rtk2-x" data-ctx-x="1" aria-label="Đóng menu">✕</button>',
+          'rtk3-slim');
       }
       function targetHeaderHtml(n) {
         var men = enemyTroopsAt(n), inc = nodeIncome(n);
@@ -19904,7 +19937,7 @@
             '" aria-label="Quay lại">←</button>',
           '<b class="rtk3-detail-title">' + title + '</b>',
           sub ? '<span class="rtk3-detail-sub">' + sub + '</span>' : '',
-          '');
+          '', 'rtk3-slim');
       }
       function recruitBannerHtml() {
         if (!G.offer) return '';
@@ -20203,8 +20236,9 @@
         var mode = dispatchFlow.mode;
         var title = mode === 'call' && n ? 'Gọi tướng tới ' + n.name
           : mode === 'own' && n ? 'Điều đi từ ' + n.name : 'Chọn tướng xuất quân';
-        var sub = mode === 'call' ? 'Tướng gần nhất đã tick sẵn'
-          : 'Tick tướng, bấm Xuất quân, rồi chạm nơi đến';
+        /* Dòng phụ ngắn cho hàng mỏng; nút Xuất quân ở chân đã ghi
+           rõ số tướng/lính và bước chạm nơi đến tiếp theo. */
+        var sub = mode === 'call' ? 'Gần nhất tick sẵn' : 'Tick tướng';
         return simplePanelHtml('detail', detailHeadHtml(title, sub, 'home'),
           dispatchContentHtml(n), dispatchActionsHtml());
       }
@@ -20222,7 +20256,7 @@
             ico('arrow', '#f2cd6a') + '</button>';
         }).join('');
         return simplePanelHtml('detail',
-          detailHeadHtml('Danh sách tướng · ' + ps.length, 'Chạm một tướng để mở điểm đóng quân', 'home'),
+          detailHeadHtml('Danh sách tướng · ' + ps.length, 'Chạm để mở', 'home'),
           content, '');
       }
       function contextPanelHtml(n, s) {
@@ -20240,10 +20274,9 @@
         var men = sel.reduce(function (a, q) { return a + q.troops; }, 0);
         var head = panelHeadHtml(
           '<button class="rtk2-x back" data-dispatch-back="1" aria-label="Chọn lại tướng">←</button>',
-          '<b class="rtk3-detail-title">Chạm nơi đến trên bản đồ</b>',
-          '<span class="rtk3-detail-sub">' + sel.length + ' tướng · ' + men +
-            ' lính · điểm sáng vàng</span>',
-          '');
+          '<b class="rtk3-detail-title">Chạm điểm sáng vàng</b>',
+          '<span class="rtk3-detail-sub">' + sel.length + ' tướng · ' + men + ' lính</span>',
+          '', 'rtk3-slim');
         var content = sel.map(function (g) {
           var at = stationedAt(g);
           return '<div class="rtk2-row on"><span class="rtk2-fig"><canvas data-pick-fig="' + g.i +
