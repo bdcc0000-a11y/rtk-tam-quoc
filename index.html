@@ -106,25 +106,12 @@
         margin: 0 0 10px; font-size: 12.5px; font-weight: 800;
         letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
       }
-      .unit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-      .unit-btn {
-        border: 2px solid var(--line); background: var(--card); border-radius: 14px;
-        padding: 6px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px;
-        min-height: 44px; transition: border-color .12s, background .12s;
-      }
-      .unit-btn canvas { width: 72px; height: 62px; display: block; }
-      .unit-btn .un { font-size: 13px; font-weight: 700; line-height: 1.15; text-align: center; }
-      .unit-btn[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
       .roster-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--card);
         border: 1.5px solid var(--line); border-radius: 12px; padding: 3px; margin-bottom: 10px; }
       .roster-tabs button { border: 0; background: transparent; border-radius: 9px; min-height: 46px;
         font-weight: 800; font-size: 13.5px; padding: 4px 6px; line-height: 1.15; color: var(--muted); }
       .roster-tabs button[aria-pressed="true"] { background: var(--sel-bg); color: var(--sel-ink); }
       .roster-tabs button[data-tab="troops"] { grid-column: 1 / -1; }
-      .unit-grid.generals { max-height: 438px; overflow-y: auto; overscroll-behavior: contain;
-        padding: 2px 5px 2px 2px; scrollbar-width: thin; }
-      .unit-grid.generals .unit-btn { min-height: 96px; }
-      .unit-grid.generals .unit-btn .un { font-size: 12px; }
       .contact-grid { position: absolute; inset: 0; z-index: 4; display: none; overflow-y: auto;
         overscroll-behavior: contain; padding: 82px 14px 16px;
         background: linear-gradient(180deg, #6fb0dc 0%, #a8d3ea 46%, #7d9b6a 100%); }
@@ -140,6 +127,7 @@
       .contact-card .ct { display: block; text-align: center; color: rgba(253,243,216,.86); font-weight: 700;
         font-size: 9.5px; line-height: 1.12; text-shadow: 0 1px 3px rgba(30,20,8,.85); white-space: nowrap;
         overflow: hidden; text-overflow: ellipsis; }
+      .contact-card[aria-pressed="true"] { border: 2.5px solid #f2b821; box-shadow: 0 0 0 2px rgba(242,184,33,.45), 0 4px 12px rgba(15,35,50,.22); }
       .stage-name { z-index: 5; }
       .view-switch { z-index: 8; }
       .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -254,8 +242,6 @@
         .stage-name { left: 14px; top: 12px; }
         .view-switch button { padding: 0 12px; font-size: 12.5px; }
         .panel { padding: 16px 14px 18px; }
-        .unit-btn canvas { width: 66px; height: 58px; }
-        .unit-grid.generals { max-height: 392px; }
         .contact-grid { padding: 72px 8px 12px; }
         .contact-grid.open { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
         .contact-card { min-height: 130px; }
@@ -266,12 +252,8 @@
         .stage-name .en { font-size: 9.5px; letter-spacing: .06em; }
         .stage-name .act { font-size: 11px; padding: 4px 8px; }
         .view-switch button { padding: 0 9px; font-size: 11.5px; }
-        .unit-grid.generals .unit-btn .un { font-size: 11.5px; }
         .contact-card .cn { font-size: 11.5px; }
         .contact-card .ct { display: none; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .unit-btn { transition: none; }
       }
     </style>
     <style>
@@ -2188,6 +2170,14 @@
       .rtk8-steps i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
         background: #f2c94c; color: #2a1c02; font-style: normal; font-weight: 900; font-size: 14px; }
       .rtk8-steps p { margin: 1px 0 0; font-size: 14px; }
+      /* Hướng dẫn 3 bước phải vừa trọn khung bản đồ trên điện thoại:
+         nút Vào trận luôn thấy, không cuộn trong thẻ mới bấm được. */
+      .rtk-card.rtk-tutorial { padding: 14px 15px 13px; }
+      .rtk-card.rtk-tutorial h3 { font-size: 20px; margin-bottom: 2px; }
+      .rtk-tutorial .rtk8-steps { gap: 7px; margin: 8px 0 2px; }
+      .rtk-tutorial .rtk8-steps div { gap: 9px; }
+      .rtk-tutorial .rtk8-steps p { font-size: 13px; line-height: 1.42; }
+      .rtk-tutorial .rtk-big-btn { min-height: 46px; margin-top: 9px; }
       #err-overlay { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
         z-index: 99; width: min(360px, calc(100% - 24px)); background: #1d2f42; color: #e8f0f6;
         border: 2px solid #c9962a; border-radius: 14px; padding: 13px 15px; font-size: 14px; }
@@ -2195,7 +2185,7 @@
       #err-overlay button { min-height: 44px; border: 0; border-radius: 10px; padding: 0 16px;
         margin-right: 7px; font-weight: 900; background: #f2c94c; color: #2a1c02; }
       #err-overlay button + button { background: #33506c; color: #e8f0f6; }
-      .contact-grid, .unit-grid.generals { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+      .contact-grid { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
     </style>
   </head>
   <body>
@@ -2285,7 +2275,6 @@
             <button data-tab="wu" aria-pressed="false">25 Tướng Đông Ngô</button>
             <button data-tab="troops" aria-pressed="false">20 Loại Lính</button>
           </div>
-          <div class="unit-grid generals" id="unit-grid"></div>
         </section>
 
         <section>
@@ -6909,6 +6898,7 @@
       return { hp: DUMMY_MAX, flash: 0, kx: 0, kv: 0, y: 0, vy: 0,
                stun: 0, jitter: 0, squash: 0, burn: 0, soak: 0, freeze: 0, dead: 0, lastHit: 9 };
     }
+    var saveSettingsHook = null; /* game RTK gắn saveGame vào đây để nút tiếng ở màn xem cũng vào bản lưu */
     var state = {
       view: 'all', tab: 'generals', unitId: 'quanyu', action: 'idle', facing: 1, team: 'blue',
       speed: 1, joints: false, sound: true, paused: false,
@@ -16705,40 +16695,8 @@
         c.translate((Math.random() - 0.5) * state.shake * 2, (Math.random() - 0.5) * state.shake * 1.4);
       }
       var pal = TEAMS[state.team];
-      if (state.view === 'all' && state.tab !== 'stick') {
-        drawStage(c, w, h, h * 0.83); /* lưới 20 tướng vẽ ở contact-grid phía trên */
-      } else if (state.view === 'all') {
-        var groundY = h * 0.83;
-        drawStage(c, w, h, groundY);
-        var H = Math.min(h * 0.34, w / 6.1);
-        var weights = [1.02, 0.98, 1.0, 1.08, 1.0, 1.30];
-        var total = weights.reduce(function (a, b) { return a + b; }, 0);
-        var x = w * 0.025, usable = w * 0.95;
-        state.actors.forEach(function (a, i) {
-          var slot = usable * weights[i] / total;
-          var cx = x + slot / 2;
-          x += slot;
-          if (state.facing < 0) cx = w - cx;
-          cx -= (a.unit.id === 'giant' ? H * 0.10 : H * 0.06) * state.facing;
-          var Hu = H * a.unit.scale * (a.unit.id === 'spear' ? 1 : 1);
-          var p = getPose(a.unit, state.action, a.t);
-          c.save();
-          c.translate(cx, groundY);
-          c.scale(state.facing * Hu, Hu);
-          drawCharacter(c, a.unit, p, pal, {
-            joints: state.joints,
-            shieldArrow: a.shieldArrowAge >= 0 ? (a.shieldArrowAge < 1.1 ? 1 : 1 - (a.shieldArrowAge - 1.1) / 0.4) : 0
-          });
-          drawActorFx(c, a, pal);
-          c.restore();
-          c.save();
-          c.textAlign = 'center';
-          c.font = '800 ' + clamp(w / 58, 10.5, 16) + 'px system-ui, sans-serif';
-          c.shadowColor = 'rgba(30,20,8,0.8)'; c.shadowBlur = 4; c.shadowOffsetY = 1;
-          c.fillStyle = '#fdf3d8';
-          c.fillText(a.unit.name, cx, groundY + clamp(h * 0.075, 30, 52));
-          c.restore();
-        });
+      if (state.view === 'all') {
+        drawStage(c, w, h, h * 0.83); /* lưới nhân vật duy nhất vẽ ở contact-grid phía trên */
       } else {
         var a0 = state.actors[0], u = a0.unit;
         var isGen = !!u.isGeneral;
@@ -16812,24 +16770,6 @@
        UI
        ===================================================================== */
     var ACTION_LABELS = { idle: 'Đứng chờ', run: 'Chạy', hurt: 'Trúng đòn', death: 'Ngã chết' };
-    var thumbCanvases = {};
-    function drawThumbs() {
-      var pal = TEAMS[state.team];
-      UNITS.forEach(function (u) {
-        var cv = thumbCanvases[u.id];
-        if (!cv) return;
-        var dpr = Math.min(IS_TOUCH ? 1.5 : 2, window.devicePixelRatio || 1);
-        var W = 72, Hh = 62;
-        cv.width = W * dpr; cv.height = Hh * dpr;
-        var c = cv.getContext('2d');
-        c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        c.clearRect(0, 0, W, Hh);
-        var H = u.id === 'giant' ? 52 : u.isTroop ? (u.horse || u.siege ? 27 : 32) : u.isGeneral ? 38 : u.id === 'magi' ? 40 : 44;
-        c.translate(u.id === 'giant' ? 40 : u.siege ? 22 : u.horse ? 32 : u.isGeneral ? 30 : 33, Hh - 3);
-        c.scale(H, H);
-        drawCharacter(c, u, getPose(u, 'idle', 0.55), pal, { noGold: true });
-      });
-    }
     function refreshLabels() {
       var u = unitById(state.unitId);
       var sigBtn = document.getElementById('act-signature');
@@ -16880,7 +16820,7 @@
         document.getElementById('stage-act').textContent =
           state.action === 'act' ? 'Hành động đặc trưng' : ACTION_LABELS[state.action];
         document.getElementById('unit-desc').textContent =
-          'Sáu chủng lính trên cùng một đường mặt đất, chung một bộ xương 11 khớp — Khổng lồ cao gấp 2,2 lần lính thường. Đổi động tác để xem cả đội cùng chạy, cùng ra đòn hoặc cùng ngã.';
+          'Sáu chủng lính chung một bộ xương 11 khớp — Khổng lồ cao gấp 2,2 lần lính thường. Đổi động tác để xem cả đội cùng chạy, cùng ra đòn hoặc cùng ngã; chạm một ô để xem riêng nhân vật đó.';
         document.getElementById('unit-chips').innerHTML =
           ['11 khớp', 'Khuỷu + gối IK', 'Chân bám đất', '60 FPS', '0 KB ảnh'].map(function (s) {
             return '<span class="chip">' + s + '</span>';
@@ -16897,8 +16837,8 @@
             return '<span class="chip">' + s + '</span>';
           }).join('');
       }
-      document.querySelectorAll('.unit-btn').forEach(function (b) {
-        b.setAttribute('aria-pressed', String(b.dataset.unit === state.unitId && state.view === 'solo'));
+      document.querySelectorAll('.contact-card').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.unit === state.unitId));
       });
       document.querySelectorAll('.act-btn').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.dataset.action === state.action));
@@ -16907,11 +16847,10 @@
       document.getElementById('view-all').setAttribute('aria-pressed', String(state.view === 'all'));
       document.getElementById('skill-bar').style.display =
         (state.view === 'solo' && u.isGeneral) ? 'grid' : 'none';
-      var contactOpen = state.view === 'all' && state.tab !== 'stick';
-      document.getElementById('contact-grid').classList.toggle('open', contactOpen);
-      /* Một lưới duy nhất: lưới lớn đang mở thì lưới chọn ở panel ẩn,
-         không còn hai lưới 25 tướng trùng nhau với hai vùng cuộn. */
-      document.getElementById('unit-grid').style.display = contactOpen ? 'none' : '';
+      /* MỘT lưới nhân vật duy nhất cho mọi tab (tướng, lính, người que):
+         lưới thẻ trên sân khấu ở chế độ xem tất cả; panel chỉ còn tab và
+         điều khiển, không còn lưới chọn thứ hai trùng từng nhân vật. */
+      document.getElementById('contact-grid').classList.toggle('open', state.view === 'all');
       document.getElementById('view-all').textContent = state.tab === 'troops' ? '20 lính' : state.tab !== 'stick' ? '25 tướng' : 'Cả 6 lính';
       document.querySelectorAll('#roster-tabs button').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab));
@@ -16939,31 +16878,12 @@
       ensureAudio();
       state.unitId = u.id; state.view = 'solo'; state.action = 'idle';
       var newTab = u.isTroop ? 'troops' : u.isGeneral ? (u.faction === 'wei' ? 'wei' : u.faction === 'wu' ? 'wu' : 'generals') : 'stick';
-      if (newTab !== state.tab) { state.tab = newTab; buildSelector(); buildContact(); }
+      if (newTab !== state.tab) { state.tab = newTab; buildContact(); }
       state.skill.cooldowns = [0, 0, 0, 0]; state.skill.floats = [];
       state.skill.dummy = makeDummy();
       rebuildActors(); refreshLabels();
     }
 
-    var grid = document.getElementById('unit-grid');
-    function buildSelector() {
-      grid.innerHTML = ''; thumbCanvases = {};
-      grid.classList.toggle('generals', state.tab !== 'stick');
-      rosterFor(state.tab).forEach(function (u) {
-        var b = document.createElement('button');
-        b.className = 'unit-btn'; b.dataset.unit = u.id;
-        b.setAttribute('aria-pressed', 'false');
-        b.setAttribute('aria-label', 'Xem ' + u.name + (u.title ? ' — ' + u.title : ''));
-        var cv = document.createElement('canvas');
-        thumbCanvases[u.id] = cv;
-        var nm = document.createElement('span');
-        nm.className = 'un'; nm.textContent = u.name;
-        b.appendChild(cv); b.appendChild(nm);
-        b.addEventListener('click', function () { selectUnit(u); });
-        grid.appendChild(b);
-      });
-      drawThumbs();
-    }
     document.querySelectorAll('#roster-tabs button').forEach(function (b) {
       b.addEventListener('click', function () {
         ensureAudio();
@@ -16971,22 +16891,23 @@
         if (rosterFor(state.tab).indexOf(unitById(state.unitId)) < 0) {
           state.unitId = state.tab === 'troops' ? 'kiemBinh' : state.tab === 'wei' ? 'caocao' : state.tab === 'wu' ? 'tonkien' : state.tab === 'generals' ? 'quanyu' : 'miner';
         }
-        buildSelector(); buildContact(); rebuildActors(); refreshLabels();
+        buildContact(); rebuildActors(); refreshLabels();
       });
     });
-    /* Lưới 20 tướng: mỗi ô một canvas động, chạm để chọn tướng */
+    /* Lưới nhân vật duy nhất: mỗi ô một canvas động, chạm để chọn tướng */
     var contactCells = [];
     function buildContact() {
       var wrap = document.getElementById('contact-grid');
       wrap.innerHTML = ''; contactCells = [];
-      wrap.setAttribute('aria-label', state.tab === 'troops' ? 'Cả 20 loại lính' : state.tab === 'wei' ? 'Cả 25 tướng Ngụy' : state.tab === 'wu' ? 'Cả 25 tướng Đông Ngô' : 'Cả 25 tướng Thục');
-      rosterFor(state.tab === 'stick' ? 'generals' : state.tab).forEach(function (u, i) {
+      wrap.setAttribute('aria-label', state.tab === 'troops' ? 'Cả 20 loại lính' : state.tab === 'stick' ? 'Cả 6 lính người que' : state.tab === 'wei' ? 'Cả 25 tướng Ngụy' : state.tab === 'wu' ? 'Cả 25 tướng Đông Ngô' : 'Cả 25 tướng Thục');
+      rosterFor(state.tab).forEach(function (u, i) {
         var b = document.createElement('button');
         b.className = 'contact-card'; b.dataset.unit = u.id;
-        b.setAttribute('aria-label', 'Chọn ' + u.name + ' — ' + u.title);
+        b.setAttribute('aria-pressed', String(u.id === state.unitId));
+        b.setAttribute('aria-label', 'Chọn ' + u.name + ' — ' + (u.title || u.act));
         var cv = document.createElement('canvas');
         var nm = document.createElement('span'); nm.className = 'cn'; nm.textContent = u.name;
-        var tt = document.createElement('span'); tt.className = 'ct'; tt.textContent = u.title;
+        var tt = document.createElement('span'); tt.className = 'ct'; tt.textContent = u.title || u.act;
         b.appendChild(cv); b.appendChild(nm); b.appendChild(tt);
         b.addEventListener('click', function () { selectUnit(u); });
         wrap.appendChild(b);
@@ -16994,7 +16915,7 @@
       });
     }
     function drawContact() {
-      if (!(state.view === 'all' && state.tab !== 'stick')) return;
+      if (state.view !== 'all') return;
       var pal = TEAMS[state.team];
       contactCells.forEach(function (cell) {
         var cv = cell.canvas, r = cv.getBoundingClientRect();
@@ -17005,12 +16926,13 @@
         var c = cv.getContext('2d');
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.clearRect(0, 0, W, Hh);
-        var H = Math.min(Hh * 0.505, W * 0.44) * cell.unit.scale * (cell.unit.isTroop ? 1.42 : 1);
+        var H = Math.min(Math.min(Hh * 0.505, W * 0.44) * cell.unit.scale * (cell.unit.isTroop ? 1.42 : 1), Hh * 0.86);
         var cxr = cell.unit.isTroop ? (state.facing > 0 ? 0.56 : 0.44) : (state.facing > 0 ? 0.42 : 0.58);
         c.translate(W * cxr, Hh - 4);
         c.scale(state.facing * H, H);
         if (cell.unit.isTroop) drawGeneralScaleRef(c, cell.unit, pal, -1.05, false);
-        drawCharacter(c, cell.unit, getPose(cell.unit, 'idle', state.time + cell.phase), pal,
+        drawCharacter(c, cell.unit,
+                      getPose(cell.unit, state.tab === 'stick' ? state.action : 'idle', state.time + cell.phase), pal,
                       { joints: state.joints, noGold: true });
       });
     }
@@ -17043,7 +16965,6 @@
         document.querySelectorAll('#team-seg button').forEach(function (x) {
           x.setAttribute('aria-pressed', String(x === b));
         });
-        drawThumbs();
       });
     });
     var speedEl = document.getElementById('speed');
@@ -17057,7 +16978,7 @@
       b.addEventListener('click', function () {
         ensureAudio();
         state[key] = !state[key];
-        if (key === 'sound') auApplyMute();
+        if (key === 'sound') { auApplyMute(); if (saveSettingsHook) saveSettingsHook(); }
         b.setAttribute('aria-pressed', String(state[key]));
       });
     }
@@ -17106,7 +17027,7 @@
       }
       state.shake *= Math.pow(0.0018, dt);
       if (state.shake < 0.05) state.shake = 0;
-      if (state.view === 'all' && state.tab !== 'stick') {
+      if (state.view === 'all') {
         state.actors.forEach(function (a) { a.t += dt; });
       } else {
         state.actors.forEach(function (a) { updateActor(a, dt); });
@@ -17125,8 +17046,8 @@
     function ensureViewer() {
       if (viewerBuilt) return;
       viewerBuilt = true;
-      buildContact(); buildSelector(); rebuildActors(); refreshLabels(); resize();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawThumbs(); });
+      buildContact(); rebuildActors(); refreshLabels(); resize();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawContact(); });
     }
     function viewerFrame(now) {
       var dt = Math.min(0.1, (now - last) / 1000);
@@ -17342,7 +17263,7 @@
       state.action = saved.action; state.paused = saved.paused;
       state.skill.cooldowns = [0, 0, 0, 0]; state.skill.floats = [];
       state.skill.dummy = makeDummy();
-      buildSelector(); buildContact(); rebuildActors(); refreshLabels();
+      buildContact(); rebuildActors(); refreshLabels();
       out.armMax = SK.upperArm + SK.foreArm; out.legMax = SK.thigh + SK.shin;
       return out;
     };
@@ -17433,7 +17354,7 @@
       state.action = saved.action; state.paused = saved.paused;
       state.skill.cooldowns = [0, 0, 0, 0]; state.skill.floats = [];
       state.skill.dummy = makeDummy();
-      buildSelector(); buildContact(); rebuildActors(); refreshLabels();
+      buildContact(); rebuildActors(); refreshLabels();
       out.armMax = SK.upperArm + SK.foreArm; out.legMax = SK.thigh + SK.shin;
       return out;
     };
@@ -17535,14 +17456,14 @@
       state.action = saved.action; state.paused = saved.paused;
       state.skill.cooldowns = [0, 0, 0, 0]; state.skill.floats = [];
       state.skill.dummy = makeDummy();
-      buildSelector(); buildContact(); rebuildActors(); refreshLabels();
+      buildContact(); rebuildActors(); refreshLabels();
       out.armMax = SK.upperArm + SK.foreArm; out.legMax = SK.thigh + SK.shin;
       return out;
     };
-    if (/[?&]qa=1/.test(window.location.search || '')) window.__rig = { state: state, getPose: getPose, UNITS: UNITS, solve2BoneIK: solve2BoneIK, rebuildActors: rebuildActors, refreshLabels: refreshLabels, SKILLS: SKILLS, triggerSkill: triggerSkill, skillPose: skillPose, damageDummy: damageDummy, DUMMY_X: DUMMY_X, dist: dist, GENERALS: GENERALS, WEI: WEI, WU: WU, TROOPS: TROOPS, QUAN: QUAN, STICK_UNITS: STICK_UNITS, buildContact: buildContact, rosterFor: rosterFor, selectUnit: selectUnit, buildSelector: buildSelector, update: update, drawContact: drawContact, SKILL_ANIMS: SKILL_ANIMS, skillSpec: skillSpec, skillDuration: skillDuration, drawSkillScene: drawSkillScene, render: render, dragonQiTransform: dragonQiTransform };
+    if (/[?&]qa=1/.test(window.location.search || '')) window.__rig = { state: state, getPose: getPose, UNITS: UNITS, solve2BoneIK: solve2BoneIK, rebuildActors: rebuildActors, refreshLabels: refreshLabels, SKILLS: SKILLS, triggerSkill: triggerSkill, skillPose: skillPose, damageDummy: damageDummy, DUMMY_X: DUMMY_X, dist: dist, GENERALS: GENERALS, WEI: WEI, WU: WU, TROOPS: TROOPS, QUAN: QUAN, STICK_UNITS: STICK_UNITS, buildContact: buildContact, rosterFor: rosterFor, selectUnit: selectUnit, update: update, drawContact: drawContact, SKILL_ANIMS: SKILL_ANIMS, skillSpec: skillSpec, skillDuration: skillDuration, drawSkillScene: drawSkillScene, render: render, dragonQiTransform: dragonQiTransform };
 
-    /* Mở trang là vào game: lưới 86 nhân vật và ảnh thu nhỏ chỉ dựng khi
-       người chơi thật sự mở tab Xem nhân vật (ensureViewer). */
+    /* Mở trang là vào game: lưới nhân vật chỉ dựng khi người chơi thật
+       sự mở tab Xem nhân vật (ensureViewer). */
     rebuildActors();
     /* =====================================================================
        GAME RTK TAM QUỐC (MVP) — bản đồ dọc kiểu Romance of the Three
@@ -17553,6 +17474,33 @@
     (function () {
       function $(id) { return document.getElementById(id); }
       var MEM_SAVE = null, MEM_SAVE_AT = 0; /* tự lưu đầy đủ trong phiên chơi (trang tĩnh không có máy chủ lưu trữ) */
+      /* Cài đặt đi CHUNG một đường duy nhất với ván chơi: saveGame ghi
+         settings {sound, tutorialSeen, difficulty} + tutorialSeen và
+         difficulty ở cấp trên cùng, loadGame đọc lại và áp ngay. Bản phát
+         hành vá lưu bền bên ngoài chỉ cần giữ nguyên chuỗi bản lưu là
+         tiếng, độ khó và hướng dẫn đã xem đều nhớ qua lần tải lại. */
+      var tutorialSeen = false;
+      function currentSettings() {
+        return { sound: !!state.sound, tutorialSeen: !!tutorialSeen,
+                 difficulty: (G && G.difficulty) || 'normal' };
+      }
+      function syncSoundBtns() {
+        ['rtk-sound', 'tog-sound'].forEach(function (id) {
+          var b = $(id); if (b) b.setAttribute('aria-pressed', String(!!state.sound));
+        });
+      }
+      function applySettings(d) {
+        if (!d) return;
+        var st = d.settings && typeof d.settings === 'object' ? d.settings : {};
+        if (typeof st.sound === 'boolean') state.sound = st.sound;
+        tutorialSeen = !!(d.tutorialSeen || st.tutorialSeen);
+        /* bản lưu cũ chưa có trường này mà đã chơi thật thì coi như đã xem
+           hướng dẫn, không bắt xem lại giữa ván */
+        if (!tutorialSeen && d.tutorialSeen == null && st.tutorialSeen == null &&
+            ((d.time || 0) > 30 || (d.battles || 0) > 0 || (d.captures || 0) > 0)) tutorialSeen = true;
+        syncSoundBtns(); auApplyMute();
+      }
+      saveSettingsHook = function () { syncSoundBtns(); saveGame(); };
 
       var FAC = {
         shu: { name: 'Thục', color: '#1d7a4a', light: '#3fae6e', dark: '#0d4027', tint: '29,122,74', flag: '蜀' },
@@ -18140,12 +18088,16 @@
       /* Đo bằng mô phỏng trận thật: thành yếu 1 tướng đầu ván lấy gọn,
          Tương Dương 245 quân + tường dày thì 1 tướng đơn độc mất nửa đội
          hoặc thua, điều 2 đội mới chắc ăn. */
-      /* Mở ván tướng yếu cấp 1-2 nên thành sát kinh đô nhẹ tay hơn:
-         1 đội đầu ván lấy được Ba Quận/Hán Trung (đo bằng mô phỏng trận
-         thật), trung tâm và thành lớn giữ nguyên độ cứng. */
-      var NEUTRAL_MEN = { baquan: 96, hantrung: 102, truongan: 106, huxuong: 110,
-                          nghiepthanh: 116, hopphi: 124, truongsa: 132, duchuong: 136,
-                          saitang: 142, kinhchau: 215, giangha: 235, tuongduong: 252,
+      /* Trận mở màn phải nhẹ: thành kề kinh đô chỉ 64-70 quân đồn trú
+         (Ba Quận/Hán Trung của Thục, Hứa Xương của Ngụy, Hợp Phì của Ngô)
+         để một tướng mở ván ~120 lính lấy gọn mà vẫn mất ít quân thật và
+         phải phá tường; vòng hai leo 84-108, trung tâm và 3 thành lớn giữ
+         nguyên độ cứng. Đo bằng mô phỏng trận thật ở bản sửa vòng test 2.
+         Thành sát biên vẫn tuyển thêm dân binh nếu người chơi chần chừ
+         (neutralGarrisonMen), nên nhẹ chỉ ở đầu ván. */
+      var NEUTRAL_MEN = { baquan: 64, hantrung: 70, huxuong: 66, hopphi: 68,
+                          truongan: 84, nghiepthanh: 88, saitang: 96, truongsa: 104,
+                          duchuong: 108, kinhchau: 215, giangha: 235, tuongduong: 252,
                           tanduong: 240, thoxuan: 256, hoike: 230 };
       /* Thành lớn thỉnh thoảng có một tướng tự do trấn giữ cùng thân binh,
          ngoài đồn trú và tường dày; tướng này không mở đất hay chiêu mộ. */
@@ -18354,6 +18306,7 @@
           var savedAt = Date.now();
           MEM_SAVE = JSON.stringify({
             v: 13, playerFac: PF(), playMode: G.playMode || 'realtime', difficulty: G.difficulty || 'normal',
+            tutorialSeen: !!tutorialSeen, settings: currentSettings(),
             month: G.month || 1, commands: G.commands || 0, commandsMax: G.commandsMax || 0,
             turnPhase: G.turnPhase === 'resolve' ? 'player' : (G.turnPhase || 'player'),
             turnRecruited: G.turnRecruited || {}, savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
@@ -18406,7 +18359,9 @@
           if (!d || (d.v !== 10 && d.v !== 11 && d.v !== 12 && d.v !== 13) || !Array.isArray(d.owners) ||
               d.owners.length !== NODES.length || !Array.isArray(d.squads)) return false;
           newGame(FACTION_IDS.indexOf(d.playerFac) >= 0 ? d.playerFac : 'shu',
-                  d.playMode === 'turn' ? 'turn' : 'realtime', d.difficulty);
+                  d.playMode === 'turn' ? 'turn' : 'realtime',
+                  d.difficulty || (d.settings && d.settings.difficulty));
+          applySettings(d); /* tiếng + hướng dẫn đã xem theo đúng bản lưu */
           G.month = Math.max(1, Math.round(d.month || 1));
           G.turnPhase = 'player'; G.turnStage = null; G.turnQueue = [];
           G.turnRecruited = d.turnRecruited && typeof d.turnRecruited === 'object' ? d.turnRecruited : {};
@@ -20665,7 +20620,7 @@
       function incomeMul() { return turnMode() ? TURN_TUNING.incomeTicks : 1; }
       function incomePer() { return turnMode() ? 'mỗi tháng' : 'mỗi 5 giây'; }
       function turnPhaseText() {
-        return G.turnPhase === 'resolve' ? 'Đang xử lý tháng' : 'Lượt của anh';
+        return G.turnPhase === 'resolve' ? 'Đang xử lý tháng' : 'Lượt của bạn';
       }
       function spendCommands(n, label) {
         if (!turnMode()) return true;
@@ -25023,7 +24978,14 @@
       }
 
       /* ---------- Vẽ trận đấu ---------- */
-      var BATTLE_LANE_SCALE = 1.9;
+      /* Tỉ lệ thân trong trận: tướng chỉ cao khoảng 1,6 lần lính (tướng
+         thường 1,17-1,22 so với lính 0,60-0,63 sau hệ số 0,90/1,08), đủ
+         nổi bật nhờ giáp, choàng, tên và huy hiệu cấp chứ không còn khổng
+         lồ gấp mấy lần quân. Lính nhích to lên nên đọc được binh chủng.
+         Màn xem nhân vật giữ tỉ lệ trưng bày riêng, không đổi. */
+      function battleFigH(u, isGen, s) {
+        return 150 * (u.scale / 1.25) * s * (isGen ? 0.90 : 1.08);
+      }
       function battleBackground(v) {
         var s = v.s, h = CV.h, margin = 240;
         var worldPx = (WORLD_W + margin * 2) * s;
@@ -25035,7 +24997,7 @@
         var c = bg.getContext('2d');
         c.setTransform(CV.dpr, 0, 0, CV.dpr, 0, 0);
         function X(x) { return (x + margin) * s; }
-        function Y(lane) { return v.groundY + (lane - 78) * s * BATTLE_LANE_SCALE; }
+        function Y(lane) { return v.groundY + (lane - 78) * s * v.laneScale; }
         /* Toàn bộ trời, núi, thành, đất, cỏ và cờ chỉ vẽ một lần cho mỗi
            kích thước/thành; khung hình thường chỉ chép ảnh đệm này. */
         var sky = c.createLinearGradient(0, 0, 0, v.groundY);
@@ -25109,7 +25071,8 @@
         gg.addColorStop(0, '#7d9b5e'); gg.addColorStop(0.35, '#67854e'); gg.addColorStop(1, '#4a5f38');
         c.fillStyle = gg; c.fillRect(0, groundTop, worldPx, h - groundTop);
         c.fillStyle = 'rgba(146,116,72,0.50)';
-        c.beginPath(); c.ellipse(X(WORLD_W / 2), v.groundY + 4, 620 * s, h * 0.145, 0, 0, TAU); c.fill();
+        c.beginPath(); c.ellipse(X(WORLD_W / 2), v.groundY + 6, 650 * s,
+          Math.max(h * 0.145, (Y(166) - Y(-10)) / 2), 0, 0, TAU); c.fill();
         c.strokeStyle = 'rgba(46,74,38,0.72)'; c.lineWidth = Math.max(1, 1.6 * s); c.lineCap = 'round';
         for (var gI = 0; gI < 110; gI++) {
           var gx = hash(gI * 19 + 2) * WORLD_W, gy2 = hash(gI * 29 + 5) * 172 - 12;
@@ -25336,7 +25299,7 @@
             for (var i = 0; i < z.count; i++) {
               var lane = clamp(z.y + (i - (z.count - 1) / 2) * 27 + Math.sin(B.t * 3 + i) * 5, 0, 156);
               var wx = z.x + z.dir * ((i % 3) * 54 - 48) + Math.sin(B.t * 2.2 + i * 2.1) * 18;
-              var px = X(wx), py = Y(lane), H = 150 * (unit.scale / 1.25) * s * (z.kind === 'clone' ? 0.94 : 0.86);
+              var px = X(wx), py = Y(lane), H = battleFigH(unit, !unit.isTroop, s) * (z.kind === 'clone' ? 0.98 : 0.92);
               c.save(); c.globalAlpha = 0.62 * fade; c.globalCompositeOperation = 'lighter';
               c.beginPath(); c.ellipse(px, py + 3, 34 * s + 7, 8 * s + 2, 0, 0, TAU);
               c.fillStyle = 'rgba(' + vfxRgb(z.source.u) + ',0.30)'; c.fill();
@@ -25350,14 +25313,14 @@
       }
       function drawBattleStatus(c, u, px, py, s) {
         if (!aliveUnit(u) || !u._statusReady) return;
-        var top = py - (u.isGen ? 150 : 82) * s, t = B.t + u.t * 0.37;
+        var top = py - (u.isGen ? 142 : 88) * s, t = B.t + u.t * 0.37;
         c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
         if (u.shieldHp > 0) {
-          c.beginPath(); c.ellipse(px, py - (u.isGen ? 82 : 48) * s,
-            (u.isGen ? 62 : 38) * s + 8, (u.isGen ? 96 : 58) * s + 10, 0, 0, TAU);
+          c.beginPath(); c.ellipse(px, py - (u.isGen ? 72 : 50) * s,
+            (u.isGen ? 56 : 38) * s + 8, (u.isGen ? 84 : 60) * s + 10, 0, 0, TAU);
           c.strokeStyle = 'rgba(120,220,255,0.78)'; c.lineWidth = 2; c.stroke();
-          c.beginPath(); c.ellipse(px, py - (u.isGen ? 82 : 48) * s,
-            (u.isGen ? 54 : 32) * s + 6, (u.isGen ? 88 : 52) * s + 8, 0, -2.5, -0.5);
+          c.beginPath(); c.ellipse(px, py - (u.isGen ? 72 : 50) * s,
+            (u.isGen ? 48 : 32) * s + 6, (u.isGen ? 76 : 54) * s + 8, 0, -2.5, -0.5);
           c.strokeStyle = 'rgba(220,250,255,0.9)'; c.stroke();
         }
         if (u.burnT > 0 || u.poisonT > 0) {
@@ -25438,6 +25401,123 @@
         c.strokeStyle = 'rgba(' + rgb + ',' + (0.8 * alpha) + ')'; c.lineWidth = 3; c.stroke();
         c.restore();
       }
+      function drawBattleBars(c, ui, s, h) {
+        /* Thanh máu là một lớp riêng vẽ sau thân quân, không vẽ kèm từng
+           người theo chiều sâu nữa: tướng đặt trước (tên + thanh + huy
+           hiệu + chấm chiêu là một khối), lính chỉ hiện khi đã mất máu,
+           thanh nhỏ và ôm sát đầu, so le cố định theo ô quân rồi né va
+           chạm theo bậc dọc — trong cụm giao tranh không thanh nào đè
+           thanh nào. Lệch nhiều thì có sợi chỉ nối về đúng người, và độ
+           lệch được làm mượt nên thanh không nhảy giật từng khung. */
+        ui.sort(function (a, b) {
+          return (b.u.isGen ? 1 : 0) - (a.u.isGen ? 1 : 0) || a.py - b.py;
+        });
+        var placed = [];
+        B._barRects = placed; /* QA đếm chồng chéo trực tiếp từ đây */
+        ui.forEach(function (q) {
+          var u = q.u, px = q.px, py = q.py;
+          var bw = u.isGen ? clamp(80 * s, 42, 55) : clamp(38 * s, 20, 28);
+          var bh = u.isGen ? 5 : 3.5;
+          var nameFont = '900 ' + clamp(20 * s, 11, 13) + 'px system-ui, sans-serif';
+          var nameW = 0;
+          if (u.isGen) { c.font = nameFont; nameW = c.measureText(u.u.name).width; }
+          var rectW = u.isGen ? Math.max(bw + 28, nameW + 8) : bw + 6;
+          var rectH = u.isGen ? 38 : 11;
+          var rectTop = u.isGen ? 19 : 4; /* phần khối nằm trên thanh */
+          var stagger = u.isGen ? 0 : (((u._uiSlot || 0) % 3) - 1) * 5;
+          var baseY = py - q.H * (u.isGen ? 1.10 : 1.08) - (u.isGen ? 16 : 6) + stagger;
+          /* Ứng viên lệch dọc sinh thẳng từ các khối đã đặt (sát trên /
+             sát dưới từng khối), lấy ứng viên gần đầu người nhất mà không
+             chạm khối nào và còn trong khung dưới thanh trận — cụm 6
+             tướng đứng khít vẫn tách đủ, không hết bậc cố định. */
+          var cands = [0];
+          placed.forEach(function (r) {
+            if (Math.abs(r.x - px) >= (r.w + rectW) / 2 + 2) return;
+            cands.push(r.y - rectH - 2 - (baseY - rectTop));
+            cands.push(r.y + r.h + 2 - (baseY - rectTop));
+          });
+          cands.sort(function (a, b) { return Math.abs(a) - Math.abs(b) || a - b; });
+          var dy = 0;
+          for (var oi = 0; oi < cands.length; oi++) {
+            var ty = baseY + cands[oi] - rectTop;
+            if (ty < 58 || ty + rectH > h - 22) continue;
+            var hit = placed.some(function (r) {
+              return Math.abs(r.x - px) < (r.w + rectW) / 2 + 2 &&
+                     ty < r.y + r.h + 2 && ty + rectH + 2 > r.y;
+            });
+            if (!hit) { dy = cands[oi]; break; }
+          }
+          placed.push({ x: px, y: baseY + dy - rectTop, w: rectW, h: rectH,
+                        gen: !!u.isGen, id: u.u.id });
+          if (u._barDy == null) u._barDy = dy;
+          u._barDy += (dy - u._barDy) * 0.4;
+          if (Math.abs(dy - u._barDy) < 0.6) u._barDy = dy;
+          var by = baseY + u._barDy;
+          if (Math.abs(u._barDy) >= 14) {
+            c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1;
+            c.beginPath();
+            c.moveTo(px, by + bh + (u.isGen ? 13 : 2));
+            c.lineTo(px, py - q.H * 1.02);
+            c.stroke();
+          }
+          c.fillStyle = 'rgba(8,14,20,0.85)';
+          c.beginPath();
+          if (c.roundRect) c.roundRect(px - bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3, 3.5);
+          else c.rect(px - bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3);
+          c.fill();
+          var frac = clamp(u.hp / u.max, 0, 1);
+          c.fillStyle = u.side === 0 ? (frac < 0.3 ? '#e5482e' : '#3fd96e') : '#e5482e';
+          c.fillRect(px - bw / 2, by, bw * frac, bh);
+          if (u.shieldHp > 0) {
+            c.fillStyle = '#7ee7ff';
+            c.fillRect(px - bw / 2, by - 3.4, bw * clamp(u.shieldHp / u.max, 0, 1), 2.2);
+          }
+          if (!u.isGen) return;
+          c.font = nameFont; c.textAlign = 'center'; c.lineJoin = 'round';
+          c.strokeStyle = 'rgba(10,10,20,0.92)'; c.lineWidth = 3;
+          c.strokeText(u.u.name, px, by - 5);
+          c.fillStyle = u.side === 0 ? '#ffffff' : '#ffe1d8';
+          c.fillText(u.u.name, px, by - 5);
+          var badgeX = px - bw / 2 - 6, badgeY = by + 2;
+          c.beginPath(); c.arc(badgeX, badgeY, 8, 0, TAU);
+          c.fillStyle = '#f2b821'; c.fill();
+          c.strokeStyle = '#6d4c06'; c.lineWidth = 1.5; c.stroke();
+          c.fillStyle = '#2a1c02'; c.font = '900 10px system-ui, sans-serif';
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText(String(u.squad.level), badgeX, badgeY + 0.5);
+          c.textBaseline = 'alphabetic';
+          for (var si = 0; si < 4; si++) {
+            var pipX = px + (si - 1.5) * 11, pipY = by + 12, pipR = si === 3 ? 4.1 : 3.5;
+            c.beginPath(); c.arc(pipX, pipY, pipR + 1.4, 0, TAU);
+            c.fillStyle = 'rgba(8,14,20,0.88)'; c.fill();
+            if (!skillUnlocked(u.squad, si)) {
+              c.beginPath(); c.arc(pipX, pipY, pipR, 0, TAU);
+              c.fillStyle = '#66737e'; c.fill();
+              c.strokeStyle = '#a9b8c4'; c.lineWidth = 1.1;
+              c.beginPath(); c.arc(pipX, pipY - 1.2, 2.1, Math.PI, 0); c.stroke();
+              c.fillStyle = '#c4d0da'; c.fillRect(pipX - 2.5, pipY - 1.2, 5, 4.2);
+            } else if (u.cds[si] <= 0.05) {
+              c.beginPath(); c.arc(pipX, pipY, pipR, 0, TAU);
+              c.fillStyle = si === 3 ? '#ffd23e' : '#3fd96e'; c.fill();
+              c.beginPath(); c.arc(pipX, pipY, 1.3, 0, TAU);
+              c.fillStyle = '#ffffff'; c.fill();
+            } else {
+              var maxCd = skillCooldown(u.u, si) * (u.side === 1 ? 1.2 : 1);
+              var ready = clamp(1 - u.cds[si] / maxCd, 0, 1);
+              c.beginPath(); c.arc(pipX, pipY, pipR, 0, TAU);
+              c.fillStyle = '#24313d'; c.fill();
+              c.beginPath(); c.moveTo(pipX, pipY);
+              c.arc(pipX, pipY, pipR, -Math.PI / 2, -Math.PI / 2 + TAU * ready);
+              c.closePath();
+              c.fillStyle = si === 3 ? '#d99a1e' : '#2e9e5a'; c.fill();
+            }
+            if (u.skill === si) {
+              c.beginPath(); c.arc(pipX, pipY, pipR + 2.5, 0, TAU);
+              c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+            }
+          }
+        });
+      }
       function drawBattle(c) {
         var w = CV.w, h = CV.h;
         /* Đúng một nửa công thức cũ (582→1164, 370→740): thân tướng/lính và
@@ -25461,10 +25541,22 @@
         var half = w / (2 * s);
         var camX = half * 2 >= WORLD_W + 80 ? WORLD_W / 2
           : clamp(B.camX, half - 30, WORLD_W - half + 30);
-        var groundY = h * 0.62;
-        B._view = { s: s, camX: camX, groundY: groundY, half: half, laneScale: BATTLE_LANE_SCALE };
+        /* Sân neo thẳng vào khung thay vì mặt đất cố định 62%: hàng sau
+           đứng ở 43,5% chiều cao, hàng trước chạm sát đáy trên minimap,
+           chiều sâu làn giãn theo đúng phần khung còn lại ở mọi mức zoom.
+           Trước đây ở zoom thường hàng trước chỉ tới khoảng 80% khung nên
+           đáy thừa một dải xanh trống ~25%; nay quân trải kín từ chân núi
+           tới đáy và các hàng xa nhau hơn nên cụm giao tranh thoáng hẳn. */
+        var fieldBot = h - 28;
+        var fieldTop = Math.min(h * 0.435, fieldBot - 140);
+        /* làn 146 là hàng trước thực tế (156 là trần hiếm khi chạm):
+           neo theo 146 thì quân thường cũng xuống sát đáy */
+        var laneScale = (fieldBot - fieldTop) / (146 * s);
+        var groundY = fieldTop + 78 * s * laneScale;
+        B._view = { s: s, camX: camX, groundY: groundY, half: half, laneScale: laneScale,
+                    fieldTop: fieldTop, fieldBot: fieldBot };
         function X(x) { return (x - camX) * s + w / 2; }
-        function Y(lane) { return groundY + (lane - 78) * s * BATTLE_LANE_SCALE; }
+        function Y(lane) { return groundY + (lane - 78) * s * laneScale; }
         c.save();
         if (B.shake > 0.2) c.translate((Math.random() - 0.5) * B.shake * 0.9, (Math.random() - 0.5) * B.shake * 0.65);
         c.drawImage(battleBackground(B._view), X(-240), 0, (WORLD_W + 480) * s, h);
@@ -25473,7 +25565,8 @@
         drawSkillZones(c, X, Y, s);
 
         /* đơn vị theo chiều sâu */
-        var troopFxN = 0; B._labels = [];
+        var troopFxN = 0, barUi = [];
+        B.units.forEach(function (u, i) { if (u._uiSlot == null) u._uiSlot = i; });
         var units = B.drawOrder.sort(function (a, b) { return a.y - b.y || (a.isGen ? 1 : 0) - (b.isGen ? 1 : 0); });
         units.forEach(function (u) {
           if (u.st === 'gone') return;
@@ -25482,7 +25575,7 @@
           var duelWatch = !!B.duel && u !== B.duel.a && u !== B.duel.b && aliveUnit(u);
           if (duelWatch) py -= Math.abs(Math.sin(B.duel.t * 7 + u.t * 2.1)) * 3.2; /* quân hò reo tại chỗ */
           if (px < -260 * s || px > w + 260 * s) return;
-          var H = 150 * (u.u.scale / 1.25) * s;
+          var H = battleFigH(u.u, u.isGen, s);
           /* Thân nhân vật lấy từ sprite đệm; chỉ tướng/lính đang tung skill
              mới tính tư thế chính xác để VFX riêng bám đúng quỹ đạo. */
           var action, actionT, p = null;
@@ -25541,78 +25634,8 @@
             }
             c.restore();
           }
-          /* thanh máu; tướng có huy hiệu cấp + 4 chấm hồi chiêu */
-          if (aliveUnit(u) && (u.isGen || u.hp < u.max)) {
-            var uiS = Math.max(0.40, s * 1.28);
-            var bw = u.isGen ? clamp(122 * s, 54, 76) : 40 * uiS, bh = u.isGen ? 5 : 3.2;
-            var by3 = py - (u.isGen ? 204 : 104) * s;
-            c.fillStyle = 'rgba(8,14,20,0.82)';
-            c.beginPath();
-            if (c.roundRect) c.roundRect(px - bw / 2 - 2, by3 - 2, bw + 4, bh + 4, 4); else c.rect(px - bw / 2 - 2, by3 - 2, bw + 4, bh + 4);
-            c.fill();
-            var frac = clamp(u.hp / u.max, 0, 1);
-            c.fillStyle = u.side === 0 ? (frac < 0.3 ? '#e5482e' : '#3fd96e') : '#e5482e';
-            c.fillRect(px - bw / 2, by3, bw * frac, bh);
-            if (u.shieldHp > 0) {
-              c.fillStyle = '#7ee7ff';
-              c.fillRect(px - bw / 2, by3 - 3.2, bw * clamp(u.shieldHp / u.max, 0, 1), 2.4);
-            }
-            if (u.isGen) {
-              c.font = '900 ' + clamp(24 * s, 10.5, 13) + 'px system-ui, sans-serif';
-              c.textAlign = 'center'; c.lineJoin = 'round';
-              var ly = by3 - 5, tries = 0;
-              while (tries++ < 5 && B._labels.some(function (L) {
-                       return Math.abs(L.x - px) < 72 && Math.abs(L.y - ly) < 15;
-                     })) ly -= 16;
-              B._labels.push({ x: px, y: ly });
-              if (ly < by3 - 8) {
-                c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 1;
-                c.beginPath(); c.moveTo(px + 5, ly + 3); c.lineTo(px + 5, by3 - 3); c.stroke();
-              }
-              c.strokeStyle = 'rgba(10,10,20,0.92)'; c.lineWidth = 3;
-              c.strokeText(u.u.name, px + 5, ly);
-              c.fillStyle = u.side === 0 ? '#ffffff' : '#ffe1d8';
-              c.fillText(u.u.name, px + 5, ly);
-              var badgeX = px - bw / 2 - 8, badgeY = by3 + 2;
-              c.beginPath(); c.arc(badgeX, badgeY, 9, 0, TAU);
-              c.fillStyle = '#f2b821'; c.fill();
-              c.strokeStyle = '#6d4c06'; c.lineWidth = 1.6; c.stroke();
-              c.fillStyle = '#2a1c02'; c.font = '900 10.5px system-ui, sans-serif';
-              c.textAlign = 'center'; c.textBaseline = 'middle';
-              c.fillText(String(u.squad.level), badgeX, badgeY + 0.5);
-              c.textBaseline = 'alphabetic';
-              for (var si = 0; si < 4; si++) {
-                var pipX = px + (si - 1.5) * 11.5, pipY = by3 + 13, pipR = si === 3 ? 4.3 : 3.7;
-                c.beginPath(); c.arc(pipX, pipY, pipR + 1.5, 0, TAU);
-                c.fillStyle = 'rgba(8,14,20,0.88)'; c.fill();
-                if (!skillUnlocked(u.squad, si)) {
-                  c.beginPath(); c.arc(pipX, pipY, pipR, 0, TAU);
-                  c.fillStyle = '#66737e'; c.fill();
-                  c.strokeStyle = '#a9b8c4'; c.lineWidth = 1.1;
-                  c.beginPath(); c.arc(pipX, pipY - 1.2, 2.1, Math.PI, 0); c.stroke();
-                  c.fillStyle = '#c4d0da'; c.fillRect(pipX - 2.5, pipY - 1.2, 5, 4.2);
-                } else if (u.cds[si] <= 0.05) {
-                  c.beginPath(); c.arc(pipX, pipY, pipR, 0, TAU);
-                  c.fillStyle = si === 3 ? '#ffd23e' : '#3fd96e'; c.fill();
-                  c.beginPath(); c.arc(pipX, pipY, 1.35, 0, TAU);
-                  c.fillStyle = '#ffffff'; c.fill();
-                } else {
-                  var maxCd = skillCooldown(u.u, si) * (u.side === 1 ? 1.2 : 1);
-                  var ready = clamp(1 - u.cds[si] / maxCd, 0, 1);
-                  c.beginPath(); c.arc(pipX, pipY, pipR, 0, TAU);
-                  c.fillStyle = '#24313d'; c.fill();
-                  c.beginPath(); c.moveTo(pipX, pipY);
-                  c.arc(pipX, pipY, pipR, -Math.PI / 2, -Math.PI / 2 + TAU * ready);
-                  c.closePath();
-                  c.fillStyle = si === 3 ? '#d99a1e' : '#2e9e5a'; c.fill();
-                }
-                if (u.skill === si) {
-                  c.beginPath(); c.arc(pipX, pipY, pipR + 2.6, 0, TAU);
-                  c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
-                }
-              }
-            }
-          }
+          if (aliveUnit(u) && (u.isGen || u.hp < u.max - 0.5))
+            barUi.push({ u: u, px: px, py: py, H: H });
         });
         PERF.lastParticles = perfCfg().particles - Math.max(0, FX_PARTICLE_BUDGET);
         FX_DETAIL = 1; FX_PARTICLE_BUDGET = Infinity;
@@ -25645,6 +25668,7 @@
         });
         drawSkillPhantoms(c, X, Y, s);
         drawUltFx(c, w, h, X, Y, s);
+        drawBattleBars(c, barUi, s, h);
         /* số sát thương */
         B.floats.forEach(function (f) {
           var life = f.kind ? 1.55 : 1.25;
@@ -25653,7 +25677,7 @@
           c.globalAlpha = a;
           c.font = '900 ' + (f.big ? clamp(34 * s, 14, 18) : clamp(28 * s, 11.5, 15)) + 'px system-ui, sans-serif';
           c.lineJoin = 'round';
-          var fy = Y(f.y) - ((f.lift || 215) + f.age * (f.kind ? 34 : 66)) * s;
+          var fy = Math.max(72, Y(f.y) - ((f.lift || 215) + f.age * (f.kind ? 34 : 66)) * s);
           if (f.kind) {
             /* Tên skill/cấp mới là huy hiệu có biểu tượng, không phải nút bấm. */
             var pillW = Math.min(w - 12, c.measureText(f.text).width + 46);
@@ -27460,15 +27484,16 @@
               capitalOf().name + (turnMode() ? ' · ' + turnDateText() + ' · ' + G.commandsMax + ' lệnh' : ''), 2800);
         refreshTurnBar();
         drum();
-        if (firstTime) showTutorial();
+        if (firstTime && !tutorialSeen) showTutorial();
       }
       function showTutorial() {
+        tutorialSeen = true; saveGame(); /* nhớ ngay trong bản lưu, tải lại không hiện lại */
         var ov = showOverlay('<h3>Cách chơi trong 3 bước</h3>' +
           '<div class="rtk8-steps">' +
-          '<div><i>1</i><p><b>Chạm thành của mình</b> để điều tướng đi, tuyển lính và nâng cấp. Chạm thành địch để tick tướng sát bên rồi tấn công.</p></div>' +
-          '<div><i>2</i><p><b>Trận tự đánh.</b> Tướng tự tung skill, lên cấp 5/10/20 mở chiêu mới. Anh chỉ cần chọn đúng quân mang theo và rút lui khi cần.</p></div>' +
-          '<div><i>3</i><p><b>Giữ lương và biên giới.</b> Hết lương lính đào ngũ; địch sẽ đánh thành trống phía sau. Chiếm hết 18 thành là thống nhất.</p></div>' +
-          '</div><button class="rtk-big-btn" data-rtk="close">Vào trận</button>');
+          '<div><i>1</i><p><b>Chạm thành của mình</b> để điều tướng, tuyển lính, nâng cấp. Chạm thành địch, tick tướng sát bên rồi tấn công.</p></div>' +
+          '<div><i>2</i><p><b>Trận tự đánh.</b> Tướng tự tung skill, cấp 5/10/20 mở chiêu mới. Bạn chỉ cần chọn đúng quân và rút lui khi cần.</p></div>' +
+          '<div><i>3</i><p><b>Giữ lương và biên giới.</b> Hết lương lính đào ngũ; địch đánh thành trống phía sau. Chiếm hết 18 thành là thắng.</p></div>' +
+          '</div><button class="rtk-big-btn" data-rtk="close">Vào trận</button>', 'rtk-tutorial');
         return ov;
       }
       function showFactionSelect(canCancel) {
@@ -27606,14 +27631,14 @@
           '<button data-rtk="new"' + (B ? ' disabled' : '') + '>Ván mới</button>' +
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
-          '<p>Anh cầm quân <b style="color:' + FAC[PF()].light + '">' + PN() + '</b> từ một mình <b>' + capitalOf().name + '</b> với 3 tướng yếu nhất của ' + PN() + ' cấp 1-2, không thần khí — ' + foeNames + ' cũng chỉ có 3 tướng yếu nhất. Danh tướng mạnh phải chiêu mộ dần, thần khí đến từ sự kiện hiếm hoặc tước đoạt trong trận. ' + foeHomes + '; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
-          '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Danh sách tướng</b> (xem chỉ số, skill, lắp thần khí và điều đi) và <b>Danh sách thần khí</b>. Điều quân vẫn làm khi chạm điểm của ta hoặc điểm địch. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
+          '<p>Bạn cầm quân <b style="color:' + FAC[PF()].light + '">' + PN() + '</b> từ một mình <b>' + capitalOf().name + '</b> với 3 tướng yếu nhất của ' + PN() + ' cấp 1-2, không thần khí — ' + foeNames + ' cũng chỉ có 3 tướng yếu nhất. Danh tướng mạnh phải chiêu mộ dần, thần khí đến từ sự kiện hiếm hoặc tước đoạt trong trận. ' + foeHomes + '; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
+          '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Danh sách tướng</b> (xem chỉ số, skill, lắp thần khí và điều đi) và <b>Danh sách thần khí</b>. Điều quân vẫn làm khi chạm điểm của ta hoặc điểm địch. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; bạn chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân ' + PN() + ' đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
           '<p><b>Đơn đấu tướng:</b> khi hai phe đều có tướng trong trận, có tỉ lệ hai tướng thách đấu một chọi một — tối đa một lần mỗi trận, cấp càng gần và càng nổi danh càng dễ xảy ra. Hai quân ngừng tay xem hai tướng trao đổi 4-5 đòn bằng skill thật; kết quả theo cấp, chỉ số, thần khí, máu hiện tại và một phần may rủi nên kẻ yếu vẫn có thể lật kèo. Tướng thua mất 25-40% máu tối đa, lính phe thắng +15% công còn phe thua -10% trong 20 giây. Bấm BỎ QUA hoặc nút tốc độ để qua hoạt cảnh; đang đơn đấu chưa rút lui được.</p>' +
           '<p><b>Số phận tướng:</b> không tướng nào chết vĩnh viễn hay bị xử trảm nữa, cả 3 phe như nhau — 75 tướng đủ chơi cả ván. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: phần lớn <b>bỏ chạy</b> trọng thương về thành gần nhất, một tỉ lệ thấp <b>bị bắt sống</b>, hoặc <b>bị tước đoạt thần khí</b> rồi chạy tay không. Tướng ngã xuống của phe thua đang cầm thần khí: gốc <b>82% chạy · 10% bị bắt · 8% bị tước thần khí</b>; không cầm thần khí thì phần tước đoạt thành bỏ chạy. Thua đơn đấu hay bị vây kín thì dễ bị bắt hơn nhưng <b>không bao giờ quá 15%</b>, tướng còn đứng thì rất khó bị bắt, tướng ngã xuống của phe thắng luôn được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b> với ba lệnh: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng, giam tiếp hoặc thả trọng thương, không giết người. Đội hình dưới 5 tướng thì tướng phiêu bạt và cơ hội chiêu mộ tới thường hơn.</p>' +
           '<p><b style="color:#ff9c8a">Địch đánh trả thật:</b> từ 2:00 ' + foeNames + ' tiến đánh thành, mỏ, ruộng ' + PN() + ' sát biên — ưu tiên thành trống không tướng, thành vừa chiếm và thành xa quân ta nhất, còn chặn đường đạo ta đang hành quân nếu mạnh hơn. Thám báo báo ngay khi địch <b>gom quân</b>: kèn, dòng cảnh báo, <b>mũi tên đỏ</b> và <b>chip đếm ngược</b> trên điểm bị đánh, địch phải gom quân tại chỗ trước khi lên đường nên đòn từ điểm kề luôn còn <b>8-10 giây</b> để kéo quân về (ở tốc độ ×1). Địch không lao vào như thiêu thân nữa: họ <b>giữ quân, xây dựng, huấn luyện và tập kết trước</b>, chỉ đánh thành khi quân ước lượng hơn lực thủ cộng viện binh gần đó ít nhất <b>1,25 lần</b> (kinh đô, thành lớn, tường dày hay từ 2 tướng giữ phải <b>1,5 lần</b>), kéo viện binh đủ mạnh về là họ hủy đòn; thua ở đâu thì về hồi phục, lần sau phải mang thêm ít nhất 30% quân mới dám đánh lại chỗ đó. ' + PN() + ' giữ <b>5 thành</b> (hoặc 4 thành mà hơn mỗi nước 2 thành) thì <b>' + foePlus + ' liên minh chống ' + PN() + '</b>: bỏ đánh nhau, đánh hai mặt trận cùng lúc vào phía sau; 8 thành là tổng tấn công. Thành ' + PN() + ' không tướng đóng thì dân binh yếu đi, càng xa ' + capitalOf().name + ' càng yếu (tới -30%); địch càng bị ép càng chiêu mộ, bổ quân, nâng cấp nhanh, thành tự do sát biên ta cũng tuyển thêm dân binh. Để 5 tướng đi càn một hướng mà bỏ trống nhà là mất thành phía sau — chừa tướng giữ biên. Chỉ còn <b>một thành</b> mà địch đã mạnh thì họ <b>vây hãm thật</b>: cắt mỏ/ruộng quanh thành, tập kết chủ lực rồi tổng công, hụt một đợt là đợt sau lực gấp rưỡi và thêm tướng; bị vây thì đồn trú không hồi, lương cạn nhanh, tường vỡ không sửa được — chiếm lại thành thứ hai là vòng vây tan.</p>' +
           '<p><b>Sự kiện</b> đến mỗi 100-150 giây và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Thần khí hiếm thật: khoảng 10% sự kiện ngẫu nhiên có thần khí, kho thành mới chiếm chỉ <b>15%</b> (thành lớn trúng thì món xịn hơn) — muốn thêm món thì đánh tướng địch đang cầm thần khí để tước đoạt. Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
-          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, tuyển lính, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh, trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Ra lệnh điều quân thì tướng <b>ở nguyên trong thành</b> với mũi tên lệnh chờ trên bản đồ — hủy hoặc đổi đích trước Qua tháng không mất lệnh. Bấm nút <b>END</b> nhỏ ở dải trên, mọi đạo mới xuất hiện hành quân: hai nước AI dùng <b>đúng cùng công thức điểm lệnh</b> (mở ván ai cũng 4 lệnh), điều mỗi đạo cũng tốn 1 lệnh như anh, thủ và đánh trước rồi lệnh còn lại mới xây dựng, chiêu mộ, huấn luyện, chữa thương và bổ quân — không quân AI nào đi miễn phí. Mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
+          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, tuyển lính, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh, trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Ra lệnh điều quân thì tướng <b>ở nguyên trong thành</b> với mũi tên lệnh chờ trên bản đồ — hủy hoặc đổi đích trước Qua tháng không mất lệnh. Bấm nút <b>END</b> nhỏ ở dải trên, mọi đạo mới xuất hiện hành quân: hai nước AI dùng <b>đúng cùng công thức điểm lệnh</b> (mở ván ai cũng 4 lệnh), điều mỗi đạo cũng tốn 1 lệnh như bạn, thủ và đánh trước rồi lệnh còn lại mới xây dựng, chiêu mộ, huấn luyện, chữa thương và bổ quân — không quân AI nào đi miễn phí. Mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
           '</div></details>' + eventLogHtml() +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
       });
@@ -27636,12 +27661,11 @@
         ensureAudio();
         if (B && B.duel) { skipDuel(); return; } /* chạm tốc độ trong duel = bỏ qua */
         G.speed = G.speed === 1 ? 2 : 1;
-        syncSpeedBtn();
+        syncSpeedBtn(); saveGame(); /* tốc độ bản đồ cũng vào bản lưu */
       });
       $('rtk-sound').addEventListener('click', function () {
         ensureAudio(); state.sound = !state.sound; auApplyMute();
-        this.setAttribute('aria-pressed', String(state.sound));
-        var t = $('tog-sound'); if (t) t.setAttribute('aria-pressed', String(state.sound));
+        syncSoundBtns(); saveGame(); /* tắt/mở tiếng nhớ qua bản lưu */
         if (state.sound) drum();
       });
       $('rtk-hint-x').addEventListener('click', function () { $('rtk-hint').hidden = true; G.hintT = 0; });
@@ -27971,7 +27995,8 @@
         aiDesperation: aiDesperation, aiLeader: aiLeader, storageCap: storageCap,
         aiSiegeUpdate: aiSiegeUpdate, aiSiegeTrigger: aiSiegeTrigger, defenseHpMax: defenseHpMax,
         goldUpkeep: goldUpkeep, applyStarvation: applyStarvation, skillBudgetMul: skillBudgetMul,
-        showTutorial: showTutorial, DIFFICULTY: DIFFICULTY,
+        showTutorial: showTutorial, DIFFICULTY: DIFFICULTY, currentSettings: currentSettings,
+        get tutorialSeen() { return tutorialSeen; },
         aiPlans: aiPlans, aiPlanOf: aiPlanOf, aiSetPhase: aiSetPhase, aiMemoryOf: aiMemoryOf,
         aiRecordLoss: aiRecordLoss, aiRecordWin: aiRecordWin, aiRequiredPower: aiRequiredPower,
         aiRequiredRatio: aiRequiredRatio, aiReliefPower: aiReliefPower, aiStrongCity: aiStrongCity,
