@@ -13,6 +13,7 @@
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
 
+
     </style>
     <style>
       :root {
@@ -1996,6 +1997,39 @@
       .rtk-toast-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis;
         white-space: nowrap; }
       .rtk-status .rtk-toast .rtk-ico { width: 16px; height: 16px; vertical-align: -3px; }
+      /* Chế độ truyền thống: chọn chế độ ở màn chọn phe, footer Qua
+         tháng luôn thấy trong panel, bản đồ không đổi khung. */
+      .rtk7-modes { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+      .rtk7-mode { min-height: 52px; border: 2px solid #33506c; border-radius: 13px;
+        background: #162636; color: #c4d5e4; text-align: left; padding: 6px 11px; }
+      .rtk7-mode b { display: block; font-size: 14.5px; font-weight: 900; color: #ffffff; line-height: 1.15; }
+      .rtk7-mode small { display: block; margin-top: 2px; font-size: 11px; font-weight: 800;
+        color: #93a9bd; line-height: 1.25; }
+      .rtk7-mode[aria-pressed="true"] { border-color: #f2b821; background: #24384e;
+        box-shadow: inset 0 0 0 1.5px rgba(242,184,33,.55); }
+      .rtk7-mode[aria-pressed="true"] small { color: #f2cd6a; }
+      #rtk-game.rtk-short .rtk7-mode { min-height: 46px; padding: 4px 9px; }
+      #rtk-game.rtk-short .rtk7-mode b { font-size: 13.5px; }
+      #rtk-map-ui { display: flex; flex-direction: column; gap: 5px; }
+      #rtk-map-ui .rtk-info { flex: 1; min-height: 0; height: auto; }
+      .rtk-turn-bar { flex: none; display: flex; align-items: center; gap: 9px;
+        padding: 4px 4px 4px 12px; border: 1.5px solid #33506c; border-radius: 13px;
+        background: linear-gradient(180deg, #1b2a3a, #101b27); color: #e8f0f6; }
+      .rtk-turn-bar .tx { flex: 1; min-width: 0; line-height: 1.15; }
+      .rtk-turn-bar .tx b { font-size: 14.5px; font-weight: 900; color: #ffe9a8; }
+      .rtk-turn-bar .tx small { display: block; font-size: 11.5px; font-weight: 850; color: #a9c2d8; }
+      .rtk-turn-bar .tx small b { font-size: 11.5px; color: #8fe8ae; }
+      .rtk-end-turn { flex: none; min-height: 46px; padding: 4px 18px; border: 0;
+        border-radius: 11px; background: linear-gradient(180deg, #f2c94c, #d99a1e);
+        color: #2a1c02; font-size: 16px; font-weight: 900;
+        box-shadow: 0 6px 16px rgba(0,0,0,.32); }
+      .rtk-end-turn:disabled { opacity: .55; box-shadow: none; }
+      .rtk7-gen canvas { height: 48px; }
+      .rtk7-card { padding-top: 7px; padding-bottom: 6px; }
+      .rtk7-gens { margin-top: 4px; }
+      #rtk-game.rtk-short .rtk7-roster { display: none; }
+      #rtk-game.rtk-short .rtk7-gen canvas { height: 40px; }
+      #rtk-game.rtk-short .rtk7-style { font-size: 11px; }
     </style>
   </head>
   <body>
@@ -2040,6 +2074,10 @@
         <div class="rtk-info" id="rtk-info">
           <div class="tx" id="rtk-info-tx"></div>
           <button class="rtk-act-btn" id="rtk-info-btn" hidden aria-label="Mua lính bằng vàng"></button>
+        </div>
+        <div class="rtk-turn-bar" id="rtk-turn-bar" hidden>
+          <span class="tx" id="rtk-turn-tx"></span>
+          <button class="rtk-end-turn" id="rtk-end-turn">Qua tháng ▶</button>
         </div>
       </div>
 
@@ -17239,6 +17277,7 @@
       function buyUpgrade(n, key) {
         var cost = n && upgradeCost(n, key);
         if (!n || n.owner !== PF() || cost == null || G.gold < cost) { if (n && cost != null) sfx('invalid', 0.9); return false; }
+        if (!spendCommands(1, 'Nâng cấp')) return false;
         G.gold -= cost;
         if (!applyUpgrade(n, key)) { G.gold += cost; return false; }
         sfx('upgrade', 1);
@@ -17400,7 +17439,7 @@
         }
       }
 
-      function newGame(fac) {
+      function newGame(fac, playMode) {
         /* Phe nào cũng mở ván như nhau: 1 kinh đô, 3 tướng yếu nhất cấp
            1-2, 620 vàng, 520 lương, không thần khí. Khác biệt chỉ còn địa
            lý, binh chủng kinh đô và đội hình 20 tướng của phe đó. */
@@ -17420,10 +17459,15 @@
           eventT: 100 + Math.random() * 50, eventQueue: [], eventCount: 0, eventsSinceArtifact: 0, eventGapT: 0, lastEvent: '',
           buffs: {}, eventLog: [], treasure: null, aiEventT: 100 + Math.random() * 50,
           aiGold: {}, aiFood: {}, aiCityAt: {},
-          aiRecruitT: {}, aiBuyT: {}, aiUpgradeT: {},
+          aiRecruitT: {}, aiBuyT: {}, aiUpgradeT: {}, aiTrainT: {}, aiSpendT: {},
+          aiPlan: {}, aiMemory: {}, aiCoalitionAt: -999,
           troopJoinT: {}, eliminated: {},
-          nodeTakenAt: {}, threatSeen: 0, aiWarnAt: {}
+          nodeTakenAt: {}, threatSeen: 0, aiWarnAt: {},
+          playMode: playMode === 'turn' ? 'turn' : 'realtime',
+          month: 1, commands: 0, commandsMax: 0, turnPhase: 'player',
+          turnStage: null, turnQueue: [], turnRecruited: {}, turnReport: null
         };
+        G.commandsMax = commandPointsFor(fac); G.commands = G.commandsMax;
         FACTION_IDS.forEach(function (f) {
           G.aiGold[f] = 480; G.aiFood[f] = 420; G.eliminated[f] = false;
           G.troopJoinT[f] = 72;
@@ -17431,7 +17475,10 @@
         aiFactions().forEach(function (f, i) {
           /* hai AI so le nhịp kinh tế như bản cũ, bất kể người chơi là ai */
           G.aiRecruitT[f] = [65, 80][i]; G.aiBuyT[f] = [9, 12][i];
-          G.aiUpgradeT[f] = [45, 60][i]; G.troopJoinT[f] = [48, 60][i];
+          G.aiUpgradeT[f] = [16, 24][i]; G.aiTrainT[f] = [22, 30][i];
+          G.aiSpendT[f] = [2.5, 4][i]; G.troopJoinT[f] = [48, 60][i];
+          G.aiPlan[f] = { phase: 'develop', target: null, stage: null, since: 0, recoverUntil: 0 };
+          G.aiMemory[f] = {};
         });
         G.squads = startingDefs().map(function (d, i) {
           var n = NODE[d.node];
@@ -17462,13 +17509,19 @@
         try {
           var savedAt = Date.now();
           MEM_SAVE = JSON.stringify({
-            v: 13, playerFac: PF(), savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
+            v: 13, playerFac: PF(), playMode: G.playMode || 'realtime',
+            month: G.month || 1, commands: G.commands || 0, commandsMax: G.commandsMax || 0,
+            turnPhase: G.turnPhase === 'resolve' ? 'player' : (G.turnPhase || 'player'),
+            turnRecruited: G.turnRecruited || {}, savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
             incomeT: G.incomeT, aiT: G.aiT, speed: B ? B.mapSpeed : G.speed, sel: G.sel,
             battles: G.battles, captures: G.captures, offer: G.offer,
             owners: NODES.map(function (n) { return n.owner; }),
             gars: NODES.map(function (n) { return n.gar; }), ups: NODES.map(function (n) { return ensureUpgrades(n); }),
             pools: G.pools, poolCd: G.poolCd, aiGold: G.aiGold, aiFood: G.aiFood, aiCityAt: G.aiCityAt || {},
-            aiRecruitT: G.aiRecruitT, aiBuyT: G.aiBuyT, aiUpgradeT: G.aiUpgradeT, troopJoinT: G.troopJoinT, wanderT: G.wanderT,
+            aiRecruitT: G.aiRecruitT, aiBuyT: G.aiBuyT, aiUpgradeT: G.aiUpgradeT,
+            aiTrainT: G.aiTrainT || {}, aiSpendT: G.aiSpendT || {}, aiPlan: G.aiPlan || {},
+            aiMemory: G.aiMemory || {}, aiCoalitionAt: G.aiCoalitionAt == null ? -999 : G.aiCoalitionAt,
+            troopJoinT: G.troopJoinT, wanderT: G.wanderT,
             nodeTakenAt: G.nodeTakenAt || {}, threatSeen: G.threatSeen || 0, aiWarnAt: G.aiWarnAt || {},
             eliminated: G.eliminated, eventT: G.eventT, eventQueue: G.eventQueue,
             eventCount: G.eventCount, eventsSinceArtifact: G.eventsSinceArtifact || 0, lastEvent: G.lastEvent, buffs: G.buffs,
@@ -17506,7 +17559,13 @@
              người. Cũ hơn nữa bị từ chối an toàn. */
           if (!d || (d.v !== 10 && d.v !== 11 && d.v !== 12 && d.v !== 13) || !Array.isArray(d.owners) ||
               d.owners.length !== NODES.length || !Array.isArray(d.squads)) return false;
-          newGame(FACTION_IDS.indexOf(d.playerFac) >= 0 ? d.playerFac : 'shu');
+          newGame(FACTION_IDS.indexOf(d.playerFac) >= 0 ? d.playerFac : 'shu',
+                  d.playMode === 'turn' ? 'turn' : 'realtime');
+          G.month = Math.max(1, Math.round(d.month || 1));
+          G.turnPhase = 'player'; G.turnStage = null; G.turnQueue = [];
+          G.turnRecruited = d.turnRecruited && typeof d.turnRecruited === 'object' ? d.turnRecruited : {};
+          if (d.commandsMax) G.commandsMax = d.commandsMax;
+          G.commands = d.commands == null ? G.commandsMax : clamp(d.commands, 0, 20);
           G.gold = Number(d.gold) || 0; G.food = Number(d.food) || 0; G.time = Number(d.time) || 0;
           G.incomeT = d.incomeT == null ? 5 : d.incomeT; G.aiT = d.aiT == null ? 18 : d.aiT;
           G.speed = d.speed === 2 ? 2 : 1; G.offer = d.offer && unitById(d.offer.gen) ? d.offer : null;
@@ -17516,6 +17575,11 @@
           G.aiFood = d.aiFood || G.aiFood; G.aiCityAt = d.aiCityAt || {}; G.aiRecruitT = d.aiRecruitT || G.aiRecruitT;
           if (d.aiBuyT && typeof d.aiBuyT === 'object') G.aiBuyT = d.aiBuyT;
           G.aiUpgradeT = d.aiUpgradeT || G.aiUpgradeT;
+          if (d.aiTrainT && typeof d.aiTrainT === 'object') G.aiTrainT = d.aiTrainT;
+          if (d.aiSpendT && typeof d.aiSpendT === 'object') G.aiSpendT = d.aiSpendT;
+          if (d.aiPlan && typeof d.aiPlan === 'object') G.aiPlan = d.aiPlan;
+          if (d.aiMemory && typeof d.aiMemory === 'object') G.aiMemory = d.aiMemory;
+          G.aiCoalitionAt = d.aiCoalitionAt == null ? -999 : d.aiCoalitionAt;
           G.troopJoinT = d.troopJoinT || G.troopJoinT; G.wanderT = d.wanderT || 70;
           G.eliminated = d.eliminated || {};
           /* bản lưu cũ chỉ có khóa của hai AI thời đó: bù khóa còn thiếu
@@ -17525,7 +17589,14 @@
             if (G.aiFood[f] == null) G.aiFood[f] = 420;
             if (G.aiRecruitT[f] == null) G.aiRecruitT[f] = 70;
             if (G.aiBuyT[f] == null) G.aiBuyT[f] = 10;
-            if (G.aiUpgradeT[f] == null) G.aiUpgradeT[f] = 50;
+            if (G.aiUpgradeT[f] == null) G.aiUpgradeT[f] = 24;
+            if (!G.aiTrainT || G.aiTrainT[f] == null) { G.aiTrainT = G.aiTrainT || {}; G.aiTrainT[f] = 24; }
+            if (!G.aiSpendT || G.aiSpendT[f] == null) { G.aiSpendT = G.aiSpendT || {}; G.aiSpendT[f] = 3; }
+            G.aiPlan = G.aiPlan || {}; G.aiMemory = G.aiMemory || {};
+            if (!G.aiPlan[f] || typeof G.aiPlan[f] !== 'object') {
+              G.aiPlan[f] = { phase: 'develop', target: null, stage: null, since: 0, recoverUntil: 0 };
+            }
+            if (!G.aiMemory[f] || typeof G.aiMemory[f] !== 'object') G.aiMemory[f] = {};
             if (G.troopJoinT[f] == null) G.troopJoinT[f] = f === PF() ? 72 : 54;
             if (G.eliminated[f] == null) G.eliminated[f] = false;
             if (!Array.isArray(G.pools[f])) G.pools[f] = [];
@@ -17689,6 +17760,10 @@
         s.grace = 9; s.capNode = null; s.pendingNode = null; s.aiIntercept = null;
         if (!homes.length) { s.alive = false; s.path = []; s.mode = 'idle'; return; }
         homes.sort(function (a, b) { return nodeDist(a, s) - nodeDist(b, s); });
+        if (isAiFac(s.fac)) {
+          var safe = homes.filter(function (n) { return atNode(s) === n || aiSafePath(s, n.id); });
+          if (safe.length) homes = safe;
+        }
         if (atNode(s) === homes[0]) { s.path = []; s.mode = 'idle'; return; }
         if (!moveSquad(s, homes[0].id)) {
           /* Đang ở giữa đường sát thành nhà thì tìm đường theo nút có thể
@@ -17880,6 +17955,10 @@
         /* Ba lệnh của người chơi với tù binh trong Danh sách tướng — không xử trảm. */
         opts = opts || {};
         if (!s || s.prisonerOf !== PF()) return null;
+        if (['recruit', 'ransom', 'free'].indexOf(act) >= 0 &&
+            !(act === 'recruit' && (playerSquads().length >= PLAYER_SQUAD_CAP ||
+              G.gold < recruitPrisonerCost(s) || (s.recruitTryT || 0) > G.time)) &&
+            !spendCommands(1, 'Xử lý tù binh')) return null;
         var name = squadName(s), art = artForSquad(s);
         if (act === 'recruit') {
           var cost = recruitPrisonerCost(s);
@@ -18099,7 +18178,7 @@
         resolveArrival(s, n, true);
       }
       function resolveSquadStates() {
-        if (!G || G.over) return;
+        if (!G || G.over || turnMode()) return; /* hàng trận theo lượt lo mọi đạo tới nơi */
         /* Đội đầu có thể mở trận; vòng vẫn chạy tiếp để mọi đội đang chờ
            cùng điểm nhập trận ngay, đội ở điểm khác giữ hàng chờ. */
         G.squads.slice().forEach(resolveSquadState);
@@ -18142,6 +18221,18 @@
         /* Ngụy–Ngô tự phân thắng thua ngoài màn hình, tính đúng đội đang
            đóng tại điểm + đồn trú, không kéo tướng ở xa vào. */
         var defs = node ? squadsAt(node.id, attacker).filter(function (q) { return q.fac === defFac; }) : [];
+        /* Cả cụm tập kết tới cùng lúc thì đánh cùng nhau ngoài màn hình,
+           không để đạo đầu tiên nộp mạng một mình như bản cũ. */
+        var attackers = [attacker];
+        if (node) G.squads.forEach(function (q) {
+          if (q === attacker || !q.alive || q.fac !== attacker.fac) return;
+          if ((q.mode === 'move' && squadDestId(q) === node.id && nodeDist(q, node) <= 7) ||
+              q.pendingNode === node.id || stationedAt(q) === node) {
+            q.node = node.id; q.x = node.x; q.y = node.y; q.path = []; q.mode = 'idle';
+            q.pendingNode = null; q.marchDelay = 0; attackers.push(q);
+          }
+        });
+        var attackPower = attackers.reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
         var garMen = node && node.type === 'city' && node.owner === defFac ? compTotal(node.gar || {}) : 0;
         /* Ngoài màn hình cũng có đúng một cơ hội đơn đấu: tướng thua trọng
            thương trước, phe thắng được sĩ khí trong sức mạnh và thương vong. */
@@ -18163,7 +18254,8 @@
                                nodeId: autoDuel.nodeId };
           }
         }
-        var aPow = strength(attacker) * (0.88 + Math.random() * 0.3) *
+        var aPow = attackers.reduce(function (t, q) { return t + strength(q); }, 0) *
+                   (0.88 + Math.random() * 0.3) *
                    (autoDuel ? autoDuel.attackerWon ? 1.10 : 0.94 : 1);
         var dPow = (defs.reduce(function (t, q) { return t + strength(q); }, 0) + garMen * 2.6 + (node ? defenseHp(node) / 14 : 0)) *
                    (0.92 + Math.random() * 0.3) * (autoDuel ? autoDuel.attackerWon ? 0.94 : 1.10 : 1);
@@ -18196,46 +18288,52 @@
           return res;
         }
         if (attackerWon) {
-          losses(attacker, clamp((defs.length || garMen ? 0.18 : 0.04) + aLossAdj, 0.02, 0.55));
+          attackers.forEach(function (q) {
+            losses(q, clamp((defs.length || garMen ? 0.18 : 0.04) + aLossAdj, 0.02, 0.55));
+          });
           defs.forEach(function (q) {
             losses(q, clamp(0.38 + dLossAdj, 0.02, 0.55));
             autoFate(q, loserCondition(), attacker.fac, false);
           });
           if ((defs.length || garMen) && Math.random() < 0.05) autoFate(attacker, 'down', defFac, true);
-          if (node && attacker.alive) { attacker.node = node.id; attacker.x = node.x; attacker.y = node.y; captureNode(attacker, node); }
-          if (attacker.alive) { attacker.mode = 'idle'; attacker.path = []; }
+          var capturer = attackers.filter(function (q) { return q.alive; })[0];
+          if (node && capturer) {
+            attackers.forEach(function (q) { if (q.alive) { q.node = node.id; q.x = node.x; q.y = node.y; q.mode = 'idle'; q.path = []; } });
+            captureNode(capturer, node);
+          }
           defs.filter(function (q) { return q.alive; }).forEach(retreatSquad);
         } else {
-          losses(attacker, clamp(0.36 + aLossAdj, 0.02, 0.55));
+          attackers.forEach(function (q) { losses(q, clamp(0.36 + aLossAdj, 0.02, 0.55)); });
           defs.forEach(function (q) { losses(q, clamp(0.14 + dLossAdj, 0.02, 0.55)); });
           if (garMen) node.gar = scaleComp(node.gar, autoDuel && autoDuel.attackerWon ? 0.78 : 0.82, 12);
-          autoFate(attacker, loserCondition(), defFac, false);
+          attackers.forEach(function (q) { autoFate(q, loserCondition(), defFac, false); });
           defs.forEach(function (q) { if (Math.random() < 0.04) autoFate(q, 'down', attacker.fac, true); });
-          if (attacker.alive) retreatSquad(attacker);
+          attackers.filter(function (q) { return q.alive; }).forEach(retreatSquad);
         }
         G.lastAutoFates = fates;
         /* Tướng địch đánh nhau ngoài màn hình cũng nhận XP sát thương,
            thắng trận và sống sót theo đúng luật của người chơi. */
-        if (attacker.alive) gainXp(attacker, 80 + Math.min(55, garMen / 3 + defs.length * 18) +
-               (attackerWon ? XP_REWARDS.win : 0) + XP_REWARDS.survive);
+        attackers.forEach(function (q) {
+          if (q.alive) gainXp(q, 80 + Math.min(55, garMen / 3 + defs.length * 18) +
+                 (attackerWon ? XP_REWARDS.win : 0) + XP_REWARDS.survive);
+        });
+        if (node && isAiFac(attacker.fac)) {
+          if (attackerWon) aiRecordWin(attacker.fac, node);
+          else aiRecordLoss(attacker.fac, node, attackPower);
+        }
+        if (node && attackerWon && isAiFac(defFac)) aiStartRecover(defFac, 40);
         defs.forEach(function (q) {
           if (q.alive) gainXp(q, 75 + (!attackerWon ? XP_REWARDS.win : 0) + XP_REWARDS.survive);
         });
         if (autoDuel && autoDuel.winnerSquad.alive) gainXp(autoDuel.winnerSquad, 45);
-        if (attacker.alive) attacker.grace = Math.max(attacker.grace, 7);
+        attackers.forEach(function (q) { if (q.alive) q.grace = Math.max(q.grace, 7); });
         defs.forEach(function (q) { if (q.alive) q.grace = Math.max(q.grace, 7); });
         return fates;
       }
 
-      function updateMap(dt) {
-        resolveSquadStates();
-        if (B) return; /* watchdog vừa mở trận kế tiếp */
-        G.time += dt;
-        if (G.hintT > 0) { G.hintT -= dt; if (G.hintT <= 0) $('rtk-hint').hidden = true; }
-        /* thu nhập mỗi 5 giây */
-        G.incomeT -= dt;
-        if (G.incomeT <= 0) {
-          G.incomeT += 5;
+      function applyIncomeTick() {
+        /* Một nhịp thu nhập 5 giây: thời gian thực gọi theo đồng hồ,
+           chế độ theo lượt gọi đúng số nhịp của một tháng. */
           var g = 0, f = 0, aiG = {}, aiF = {};
           aiFactions().forEach(function (x) { aiG[x] = 0; aiF[x] = 0; });
           NODES.forEach(function (n) {
@@ -18281,6 +18379,23 @@
             var upkeep = Math.round(squadMen / 24 + garMen / 90);
             G.aiFood[fac] = Math.max(0, G.aiFood[fac] + aiF[fac] * (1 + press * 0.3) - upkeep);
           });
+        return { gold: g, food: f, eat: eat };
+      }
+      function updateMap(dt) {
+        if (turnMode()) {
+          /* Pha người chơi đồng hồ đứng yên hẳn; chỉ Qua tháng mới chạy. */
+          if (G.turnPhase === 'resolve') updateTurnResolution(dt);
+          return;
+        }
+        resolveSquadStates();
+        if (B) return; /* watchdog vừa mở trận kế tiếp */
+        G.time += dt;
+        if (G.hintT > 0) { G.hintT -= dt; if (G.hintT <= 0) $('rtk-hint').hidden = true; }
+        /* thu nhập mỗi 5 giây */
+        G.incomeT -= dt;
+        if (G.incomeT <= 0) {
+          G.incomeT += 5;
+          applyIncomeTick();
           refreshTop(); saveGame();
         }
         G.wanderT -= dt;
@@ -18354,38 +18469,116 @@
         if (!B) updateAI(dt);
       }
 
-      /* ===== AI ĐỊCH: CHỐNG LĂN CẦU TUYẾT =====
-         Bản cũ quá dễ vì ba khóa chồng nhau: trước 3:30 không chạm đất
-         Thục, thành Thục chỉ bị nhắm từ 5:00-7:00, và mỗi nước 50-80 giây
-         mới được mở một chiến dịch thành — trong khi thời gian bản đồ
-         đứng yên suốt trận đấu nên 5 tướng càn quét xong nửa bản đồ mà
-         đồng hồ chưa tới mốc mở khóa. Nay:
-         · Từ 2:00 Ngụy/Ngô đánh thẳng thành/mỏ/ruộng Thục sát biên, ưu
-           tiên thành trống, thành vừa chiếm, thành xa quân Thục nhất.
-           Mọi đạo tấn công đều có kèn báo + toast + mũi tên đỏ nhấp nháy
-           trên bản đồ để người chơi kịp phản ứng, không đánh lén im lặng.
-         · Thục >=5 thành (hoặc >=4 mà hơn mỗi nước >=2): Ngụy+Ngô liên minh
-           (mở khóa đánh đất Thục ngay cả trước 2:00), bỏ đánh nhau và
-           thành tự do, hai nước đánh hai mặt trận khác nhau cùng lúc.
-           >=8 thành hoặc dẫn >=4 là tổng tấn công. Chip cảnh báo trên HUD.
-         · Địch chặn đường đạo Thục đang hành quân khi mạnh hơn, kéo quân
-           về thủ thành bị nhắm (kể cả gọi về đạo đang đi việc khác), và
-           rút tướng khỏi thành chắc chắn mất để regroup phản công thay
-           vì nộp tướng cho 5 đạo Thục.
-         · Kinh tế địch leo thang theo số thành Thục + thời gian (chiêu
-           mộ/bổ quân/nâng cấp nhanh hơn, trần quân và số tướng cao hơn),
-           đồn trú tự do sát biên Thục được bổ sung dần. Không buff sát
-           thương ẩn trong trận; đầu ván trước 2:00 Thục yếu vẫn thở được
-           trừ khi tự bành trướng tới mức kích hoạt liên minh. */
+      /* ===== AI CHIẾN LƯỢC: GIỮ QUÂN, XÂY DỰNG, RỒI MỚI ĐÁNH =====
+         Bệnh cũ nói thẳng: ngưỡng xuất quân chỉ 1,02-1,12 lần lực thủ
+         đang có mặt, tướng còn 38% máu / 55 lính đã được điều đi, viện
+         binh gần đó không được tính, vàng thì chất đống hàng nghìn vì
+         nhịp tiêu quá thưa — nên địch lao vào như thiêu thân cho người
+         chơi farm XP/vàng. Đo trận thật để hiệu chuẩn: tỉ lệ sức mạnh
+         ~1,16 là thắng thua sát nút, 1,18 đánh thành có 2 tướng giữ là
+         thua sạch, 1,35 mới thắng chắc. Nay mỗi nước AI chạy bốn pha:
+         · PHÁT TRIỂN: chữa thương, bổ quân, chiêu tướng, nâng cấp
+           chợ/ruộng sớm và tường/trại ở biên, huấn luyện tướng rảnh,
+           chừa quân giữ biên, chỉ lấy mỏ/ruộng yếu bằng quân thừa.
+         · TẬP KẾT: chọn một mục tiêu thành, kéo 2-4 đạo về thành biên
+           gần nhất, ở đó chữa/bổ/luyện tiếp cho tới khi đủ ngưỡng và
+           các đạo tới cùng lúc được, không rải quân đến từng đạo một.
+         · TẤN CÔNG: chỉ khi sức mạnh ước lượng >= 1,25 lần lực thủ
+           (đồn trú + tường + tướng giữ + viện binh đang tới và ở gần);
+           kinh đô / thành lớn / tường dày / từ 2 tướng giữ phải >= 1,5
+           lần và không bao giờ một tướng đơn độc vào thành có tướng giữ.
+           Một chiến dịch thành một lúc, cảnh báo 8-10 giây và liên minh
+           hai mặt trận giữ nguyên; người chơi kéo viện binh đủ mạnh về
+           thì địch hủy đòn thay vì nộp quân.
+         · HỒI PHỤC: thua trận là rút về chữa/bổ/luyện, điểm vừa thua bị
+           khóa một thời gian và lần sau phải mang ít nhất +30% sức mạnh
+           so với lần thua trước. Tướng AI máu thấp rút khỏi sân sớm hơn.
+         Khó vì quyết định, không buff sát thương ẩn: địch trả đúng giá
+         lính/chữa/luyện/nâng cấp như người chơi, thu nhập từ đất của
+         mình; phần leo thang theo số thành người chơi của bản trước giữ
+         nguyên, 2 phút đầu vẫn không chạm đất người chơi (trừ liên
+         minh), 30 giây đầu chỉ phát triển và lấy tài nguyên yếu. */
       var AI_TUNING = {
         cadenceEarly: 7, cadenceMid: 5.5, cadenceLate: 4.5, cadenceCoalition: 3.5,
         troopCap: AI_TROOP_CAP, squadCap: AI_SQUAD_CAP, mapSpeed: 4.7, interceptSpeed: 5.5,
         goldIncome: 0.9, recruitEvery: [60, 90], buyEvery: [9, 13],
-        upgradeEvery: [40, 64], cityCampaignEvery: [34, 28, 22], noPlayerLandBefore: 120,
+        upgradeEvery: [26, 44], cityCampaignEvery: [30, 25, 20], noPlayerLandBefore: 120,
         playerCapitalNormal: 300, coalitionCities: 5, coalitionLead: 2,
-        totalWarCities: 8, totalWarLead: 4, maxCampaignSquads: 3,
-        warnBase: 8.4, warnPerTravel: 0.18, warnMax: 9.9, abortRatio: 1.5
+        totalWarCities: 8, totalWarLead: 4, maxCampaignSquads: 4,
+        warnBase: 8.4, warnPerTravel: 0.18, warnMax: 9.9, abortRatio: 1.08,
+        /* ngưỡng quyết định, đều đọc được từ QA qua __rtk.AI_TUNING */
+        attackRatio: 1.25, strongRatio: 1.5, interceptRatio: 1.32,
+        readyHp: 0.70, readyTroops: 95, woundedHp: 0.55, woundedTroops: 80,
+        developCityBefore: 30, lossCooldownCity: 80, lossCooldownNode: 45,
+        lossForceMul: 1.30, lossMemoryFor: 420, recoverFor: 55,
+        musterTimeout: 180, gatheredSpread: 5, spendEvery: 3.5,
+        trainEvery: [18, 26], healHp: 0.72, criticalTroops: 120,
+        reliefNear: 18, reliefMid: 32, reliefFar: 48
       };
+      function ensureAiState(fac) {
+        G.aiPlan = G.aiPlan || {}; G.aiMemory = G.aiMemory || {};
+        G.aiTrainT = G.aiTrainT || {}; G.aiSpendT = G.aiSpendT || {};
+        if (G.aiCoalitionAt == null) G.aiCoalitionAt = -999;
+        if (!G.aiPlan[fac]) {
+          G.aiPlan[fac] = { phase: 'develop', target: null, stage: null, since: G.time, recoverUntil: 0 };
+        }
+        if (!G.aiMemory[fac]) G.aiMemory[fac] = {};
+        if (G.aiTrainT[fac] == null) G.aiTrainT[fac] = 24;
+        if (G.aiSpendT[fac] == null) G.aiSpendT[fac] = 3;
+        return G.aiPlan[fac];
+      }
+      function aiPlanOf(fac) { return ensureAiState(fac); }
+      function aiSetPhase(fac, phase, target, stage) {
+        var p = ensureAiState(fac);
+        var changed = p.phase !== phase || p.target !== (target || null);
+        if (changed) { p.phase = phase; p.since = G.time; }
+        p.target = target || null; p.stage = stage || null;
+        if (changed && phase === 'muster' && target && NODE[target]) {
+          logEvent('Thám báo: ' + FAC[fac].name + ' tập kết quân' +
+                   (stage && NODE[stage] ? ' ở ' + NODE[stage].name : '') +
+                   ', nhắm ' + NODE[target].name + ' — chưa đủ quân nên chưa đánh.');
+        }
+        if (changed && phase === 'recover') {
+          logEvent(FAC[fac].name + ' thu quân về chữa thương, bổ quân và huấn luyện sau trận thua.');
+        }
+        return p;
+      }
+      function aiMemoryOf(fac, nodeId) {
+        ensureAiState(fac);
+        var m = G.aiMemory[fac][nodeId];
+        if (m && G.time - (m.at || 0) > AI_TUNING.lossMemoryFor) {
+          delete G.aiMemory[fac][nodeId]; return null;
+        }
+        return m || null;
+      }
+      function aiStartRecover(fac, secs) {
+        if (!isAiFac(fac)) return;
+        var p = ensureAiState(fac);
+        p.recoverUntil = Math.max(p.recoverUntil || 0, G.time + (secs || AI_TUNING.recoverFor));
+        aiSetPhase(fac, 'recover', null, null);
+      }
+      function aiRecordLoss(fac, node, power) {
+        /* Chống farm: điểm vừa thua bị khóa, và lần đánh sau phải mang
+           ít nhất +30% sức mạnh so với đạo quân vừa thua, ngoài ngưỡng
+           1,25/1,5 lần lực thủ hiện tại. Thua nữa thì mốc lại leo tiếp. */
+        if (!isAiFac(fac) || !node) return null;
+        ensureAiState(fac);
+        var old = G.aiMemory[fac][node.id] || { losses: 0, lastPower: 0 };
+        var m = { losses: (old.losses || 0) + 1, at: G.time,
+                  lastPower: Math.max(old.lastPower || 0, Math.round(power || 0)),
+                  until: G.time + (node.type === 'city' ? AI_TUNING.lossCooldownCity
+                                                         : AI_TUNING.lossCooldownNode) };
+        G.aiMemory[fac][node.id] = m;
+        aiStartRecover(fac, node.type === 'city' ? AI_TUNING.recoverFor : 30);
+        return m;
+      }
+      function aiRecordWin(fac, node) {
+        if (!isAiFac(fac) || !node) return;
+        ensureAiState(fac);
+        delete G.aiMemory[fac][node.id];
+        var p = G.aiPlan[fac];
+        if (p.target === node.id) aiSetPhase(fac, 'develop', null, null);
+      }
       function aiThreatLevel() {
         if (!G) return 0;
         var mine = citiesOf(PF()).length;
@@ -18555,34 +18748,90 @@
                     Math.max(0, citiesOf(PF()).length - 3) * 7 + aiThreatLevel() * 14;
         return base + Math.round(Math.min(bonus, 85));
       }
+      function aiTroopPower(comp) {
+        /* Binh chủng đắt thì mạnh hơn thật trong trận: kiếm/thương ~1,55
+           mỗi người, kỵ binh ~2,0, máy bắn đá ~2,5 — cùng thang với
+           quân số * 1,6 của bản cũ để ngưỡng hiệu chuẩn không lệch. */
+        var t = 0;
+        for (var k in (comp || {})) t += (comp[k] || 0) * (1.28 + (TROOP_COST[k] || 20) / 60);
+        return t;
+      }
       function aiSquadPower(q) {
-        var u = unitById(q.gen);
-        return strength(q) * (u && u.dmg ? u.dmg : 1) * (1 + artBonus(q).atk / 180);
+        /* Ước lượng đầy đủ: lính theo binh chủng, máu tướng hiện tại,
+           cấp, số skill đã mở (5/10/20 đổi cục diện thật), hệ số sát
+           thương gốc, thần khí, và lương/hiệu ứng của người chơi. */
+        var u = unitById(q.gen), art = artBonus(q);
+        var skills = [0, 0, 35, 80, 150][unlockedSkillCount(q.level || 1)] || 0;
+        var base = aiTroopPower(q.comp) + Math.max(0, q.genHp) / 9 +
+                   (q.level || 1) * 14 + skills;
+        /* Phe người chơi đánh đau hơn trong trận nhìn thấy (đòn thường
+           và skill đều có hệ số cao hơn phe địch), nên AI tính đúng
+           phần đó vào ước lượng thay vì tưởng hai đội ngang chỉ số là
+           ngang sức rồi nộp quân. */
+        var food = q.fac === PF() ? evDamageMul() * 1.18 : 1;
+        return base * (u && u.dmg ? u.dmg : 1) *
+               (1 + art.atk / 180 + art.skill / 320) * food;
+      }
+      function aiHpFrac(q) { return genMax(q) ? q.genHp / genMax(q) : 0; }
+      function aiReady(q) {
+        return !!q && q.alive && aiHpFrac(q) >= AI_TUNING.readyHp &&
+               q.troops >= AI_TUNING.readyTroops;
+      }
+      function aiWounded(q) {
+        return !!q && q.alive && (aiHpFrac(q) < AI_TUNING.woundedHp ||
+               q.troops < AI_TUNING.woundedTroops);
       }
       function aiIncoming(fac, nodeId) {
         return G.squads.filter(function (q) {
           return q.alive && q.fac === fac && !q.aiIntercept && squadDestId(q) === nodeId;
         });
       }
+      function aiGarrisonPower(n) {
+        return n.type === 'city'
+          ? (compTotal(n.gar || {}) * 2.6 + defenseHp(n) / 14) * (n.owner === PF() ? 1.12 : 1) : 0;
+      }
       function aiPresentDefense(n, fac) {
-        /* Lực thủ đang có mặt thật tại điểm: đồn trú + tướng đang đóng,
-           không tính viện binh còn trên đường. */
-        var gar = n.type === 'city' ? compTotal(n.gar || {}) * 2.6 + defenseHp(n) / 14 : 0;
-        return gar + squadsAt(n.id, null).filter(function (q) { return q.fac !== fac; })
+        /* Lực thủ đang có mặt thật tại điểm: đồn trú + tường + tướng
+           đang đóng, không tính viện binh. */
+        return aiGarrisonPower(n) + squadsAt(n.id, null).filter(function (q) { return q.fac !== fac; })
           .reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
       }
+      function aiReliefPower(n, fac) {
+        /* Viện binh chủ đất: đang trên đường tới tính gần trọn, quân ở
+           gần tính theo khoảng cách vì cảnh báo 8-10 giây cộng thời
+           gian trận đủ cho đạo kề bên nhập trận. Quân ở xa tít thì
+           không dọa được ai — đó đúng là lúc địch thọc vào phía sau. */
+        if (n.owner === 'none' || n.owner === fac) return 0;
+        return G.squads.filter(function (q) {
+          return q.alive && q.fac === n.owner && stationedAt(q) !== n && !q.aiIntercept;
+        }).reduce(function (a, q) {
+          if (squadDestId(q) === n.id) return a + aiSquadPower(q) * 0.9;
+          var d = nodeDist(q, n);
+          var w = d <= AI_TUNING.reliefNear ? 0.65
+                : d <= AI_TUNING.reliefMid ? 0.40
+                : d <= AI_TUNING.reliefFar ? 0.18 : 0;
+          return a + aiSquadPower(q) * w;
+        }, 0);
+      }
       function aiTargetDefense(n, fac) {
-        var here = aiPresentDefense(n, fac);
-        /* quân chủ đất đang trên đường về cứu cũng tính vào lực thủ, địch
-           không lao đầu vào thành sắp có viện binh mạnh */
-        var rescue = n.owner !== 'none' && n.owner !== fac
-          ? aiIncoming(n.owner, n.id).reduce(function (a, q) { return a + aiSquadPower(q) * 0.85; }, 0)
-          : 0;
-        return here + rescue;
+        return aiPresentDefense(n, fac) + aiReliefPower(n, fac);
+      }
+      function aiStrongCity(n, fac) {
+        if (n.type !== 'city') return false;
+        var guards = squadsAt(n.id, null).filter(function (q) { return q.fac !== fac; });
+        return !!(n.capital || n.big || upLevel(n, 'wall') >= 3 || guards.length >= 2);
+      }
+      function aiRequiredRatio(n, fac) {
+        return aiStrongCity(n, fac) ? AI_TUNING.strongRatio : AI_TUNING.attackRatio;
+      }
+      function aiRequiredPower(n, fac, defense) {
+        var mem = aiMemoryOf(fac, n.id);
+        return Math.max((defense == null ? aiTargetDefense(n, fac) : defense) * aiRequiredRatio(n, fac),
+                        mem ? mem.lastPower * AI_TUNING.lossForceMul : 0,
+                        n.type === 'city' ? 260 : 120);
       }
       function aiOwnDefense(n, fac) {
-        var gar = n.type === 'city' && n.owner === fac
-          ? compTotal(n.gar || {}) * 2.6 + defenseHp(n) / 14 : 0;
+        var gar = n.type === 'city' && n.owner === fac ? aiGarrisonPower(n) : 0;
         return gar + squadsAt(n.id, null).concat(aiIncoming(fac, n.id))
           .filter(function (q) { return q.fac === fac; })
           .reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
@@ -18611,26 +18860,88 @@
           return !(m.type === 'city' && m.owner !== q.fac);
         });
       }
+      function aiSafePath(q, destId) {
+        /* Đường về nhà/tập kết/giữ biên không bao giờ xuyên qua thành
+           địch: tới nơi là tự mở trận, đúng kiểu thiêu thân phải bỏ. */
+        var start = atNode(q) ? q.node : nearestNode(q.x, q.y).id;
+        var path = shortestPath(start, destId, q.fac);
+        return path.length > 0 && path.slice(0, -1).every(function (id) {
+          var m = NODE[id];
+          return !(m.type === 'city' && m.owner !== q.fac);
+        });
+      }
+      function aiMove(q, destId) {
+        return aiSafePath(q, destId) ? moveSquad(q, destId) : false;
+      }
+      function aiTravelTime(q, n) {
+        var start = atNode(q) ? q.node : nearestNode(q.x, q.y).id;
+        var d = 0, x = q.x, y = q.y;
+        shortestPath(start, n.id, q.fac).forEach(function (id) {
+          var m = NODE[id]; if (!m) return;
+          d += Math.sqrt((m.x - x) * (m.x - x) + (m.y - y) * (m.y - y));
+          x = m.x; y = m.y;
+        });
+        return d / AI_TUNING.mapSpeed;
+      }
+      function aiDefenseAssignments(fac) {
+        /* Chừa quân giữ biên theo mức đe dọa, không vét sạch nhà đi đánh:
+           1 đạo khi còn ít tướng, 2-3 đạo khi đã đông, ưu tiên thành
+           kề đất người chơi, kinh đô, thành lớn và nơi quân địch gần. */
+        var mine = G.squads.filter(function (q) { return q.alive && q.fac === fac; });
+        var cities = citiesOf(fac);
+        if (!mine.length || !cities.length) return [];
+        var k = mine.length <= 3 ? 1 : mine.length <= 6 ? 2 : 3;
+        if (aiThreatLevel() > 0 && mine.length >= 5) k = Math.min(3, k + 1);
+        var ranked = cities.map(function (n) {
+          var near = G.squads.filter(function (q) {
+            return q.alive && q.fac !== fac && q.fac !== 'none' && nodeDist(q, n) <= 38;
+          }).reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
+          var score = (ADJ[n.id].some(function (id) { return NODE[id].owner === PF(); }) ? 130 : 0) +
+            (ADJ[n.id].some(function (id) {
+              return NODE[id].owner !== fac && NODE[id].owner !== 'none' && NODE[id].owner !== PF(); }) ? 40 : 0) +
+            (n.capital ? 75 : 0) + (n.big ? 35 : 0) + (aiBorder(n, fac) ? 25 : 0) +
+            near / 8 - upLevel(n, 'wall') * 6;
+          return { n: n, score: score };
+        }).sort(function (a, b) { return b.score - a.score; });
+        var used = {}, out = [];
+        ranked.slice(0, Math.min(k, ranked.length)).forEach(function (r) {
+          var cands = mine.filter(function (q) {
+            return !used[q.i] && q.mode === 'idle' && !aiWounded(q);
+          }).sort(function (a, b) {
+            return (nodeDist(a, r.n) * 6 - aiSquadPower(a) * 0.35) -
+                   (nodeDist(b, r.n) * 6 - aiSquadPower(b) * 0.35);
+          });
+          if (cands.length) { used[cands[0].i] = 1; out.push({ n: r.n, squad: cands[0], score: r.score }); }
+        });
+        return out;
+      }
+      function aiMovable(fac) {
+        /* Quân còn đánh thủ được khi nhà bị đánh: rộng hơn quân đi tấn
+           công, nhưng tướng sắp gục thì ở lại chữa chứ không nộp mạng. */
+        return G.squads.filter(function (q) {
+          return q.alive && q.fac === fac && q.mode === 'idle' && q.grace <= 0 &&
+                 aiHpFrac(q) >= 0.35 && q.troops >= 40;
+        });
+      }
       function aiAvailable(fac) {
+        /* Chỉ đạo khỏe mới được đi tấn công: >=70% máu, >=95 lính,
+           không phải quân giữ biên, không rời thành đang bị địch nhắm. */
         var reserve = {};
-        if (G.time < 120 && !aiThreatLevel()) {
-          var cap = citiesOf(fac).filter(function (n) { return n.capital === fac; })[0];
-          var guards = cap ? squadsAt(cap.id, null).filter(function (q) { return q.fac === fac; }) : [];
-          if (guards.length > 1) {
-            reserve[guards.slice().sort(function (a, b) {
-              return aiSquadPower(a) - aiSquadPower(b); })[0].i] = 1;
-          }
-        }
+        aiDefenseAssignments(fac).forEach(function (a) { reserve[a.squad.i] = 1; });
         aiThreats(fac).forEach(function (t) {
           squadsAt(t.n.id, null).filter(function (q) { return q.fac === fac; })
             .forEach(function (q) { reserve[q.i] = 1; });
         });
         return G.squads.filter(function (q) {
-          return q.alive && q.fac === fac && q.mode === 'idle' && q.grace <= 0 && !reserve[q.i] &&
-                 q.troops >= 55 && q.genHp >= genMax(q) * 0.38;
+          return q.alive && q.fac === fac && q.mode === 'idle' && q.grace <= 0 &&
+                 !reserve[q.i] && aiReady(q);
         });
       }
       function aiRetreatOutmatched(fac) {
+        /* Đang đi mà cục diện đổi thì quay đầu: người chơi kéo viện binh
+           đủ mạnh về trong lúc địch gom quân, địch hủy đòn công khai
+           thay vì lao vào chỗ chắc thua để bị farm. Đã lên đường cũng
+           vậy nếu lực thủ ước lượng đã vượt hẳn đạo quân. */
         var groups = {};
         G.squads.filter(function (q) {
           return q.alive && q.fac === fac && q.mode === 'move' && q.path.length && !q.aiIntercept;
@@ -18642,24 +18953,24 @@
           var n = NODE[id], team = groups[id];
           if (!n || n.owner === fac) return;
           var power = team.reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
-          var weak = team.every(function (q) {
-            return q.troops < 55 || q.genHp < genMax(q) * 0.38; });
+          var weak = team.every(function (q) { return aiWounded(q); });
+          var defense = aiTargetDefense(n, fac);
           if (n.owner === PF() && !buffOn('ceasefire') && !weak) {
-            /* Đã báo động thì địch quyết tâm: kéo thêm ít quân về không
-               hủy được đòn. Chỉ khi lực thủ có mặt thật áp đảo hẳn mà
-               cả cụm còn đang gom quân chưa xuất phát, địch mới bỏ đòn
-               rút lui công khai; đã lên đường là đánh tới nơi. */
-            if (team.every(function (q) { return q.marchDelay > 0; }) &&
-                aiPresentDefense(n, fac) > power * AI_TUNING.abortRatio) {
+            var mustering = team.some(function (q) { return q.marchDelay > 0; });
+            var limit = mustering ? power / AI_TUNING.abortRatio : power * 1.12;
+            if (defense > limit && defense > 180) {
               team.forEach(function (q) { q.aiWarnFor = null; retreatSquad(q); });
               toast(ico('flag', FAC[PF()].light) + FAC[fac].name + ' rút lui — <b>' + n.name +
                     '</b> thủ quá mạnh', 3600);
-              logEvent(FAC[fac].name + ' bỏ đòn đánh ' + n.name + ' vì quân thủ ' + PN() + ' áp đảo.');
+              logEvent(FAC[fac].name + ' bỏ đòn đánh ' + n.name +
+                       ': lực thủ và viện binh ' + PN() + ' đã vượt đạo quân của họ.');
+              var p = ensureAiState(fac);
+              if (p.target === n.id) aiSetPhase(fac, 'develop', null, null);
             }
             return;
           }
           if ((buffOn('ceasefire') && n.owner === PF()) || weak ||
-              (n.type === 'city' && power < aiTargetDefense(n, fac) * 0.72)) {
+              (n.type === 'city' && power < defense * 1.05)) {
             team.forEach(retreatSquad);
           }
         });
@@ -18667,7 +18978,7 @@
       function aiDefend(fac, avail) {
         var sent = [];
         aiThreats(fac).forEach(function (t) {
-          var need = t.power * 1.02 - aiOwnDefense(t.n, fac);
+          var need = t.power * 1.15 - aiOwnDefense(t.n, fac);
           if (need <= 0) return;
           /* gọi cả đạo đang đi chiếm mỏ/thành tự do về cứu nhà, chỉ không
              rút đạo đang đánh thành Thục hay đang chặn đường */
@@ -18675,14 +18986,14 @@
             if (!q.alive || q.fac !== fac || q.mode !== 'move' || q.aiIntercept || q.grace > 0) return false;
             var d = NODE[squadDestId(q)];
             return d && d.id !== t.n.id && d.owner !== PF() &&
-                   q.troops >= 55 && q.genHp >= genMax(q) * 0.38;
+                   q.troops >= 40 && aiHpFrac(q) >= 0.35;
           });
           avail.concat(recall).filter(function (q) {
               return sent.indexOf(q) < 0 && stationedAt(q) !== t.n; })
             .sort(function (a, b) { return nodeDist(a, t.n) - nodeDist(b, t.n); })
             .forEach(function (q) {
               if (need <= 0) return;
-              if (moveSquad(q, t.n.id)) { sent.push(q); need -= aiSquadPower(q); }
+              if (aiMove(q, t.n.id)) { sent.push(q); need -= aiSquadPower(q); }
             });
         });
         return sent;
@@ -18702,7 +19013,7 @@
             .filter(function (q) { return q.fac === fac && q.alive; })
             .forEach(function (q) {
               q.aiIntercept = null;
-              if (moveSquad(q, regroup.id)) { q.grace = Math.max(q.grace, 6); out.push(q); }
+              if (aiMove(q, regroup.id)) { q.grace = Math.max(q.grace, 6); out.push(q); }
               else if (atNode(q) === regroup) {
                 q.path = []; q.mode = 'idle'; q.pendingNode = null; out.push(q);
               }
@@ -18714,7 +19025,7 @@
         /* Chặn đường: đạo Thục đang hành quân mà quân địch gần đó mạnh
            hơn hẳn cụm Thục quanh nó thì phi nước đại chặn đánh trên
            đường (có kèn + toast báo trước, đổi đích/rút vẫn thoát được). */
-        if (buffOn('ceasefire') || !avail.length) return [];
+        if (turnMode() || buffOn('ceasefire') || !avail.length) return [];
         if (G.time < AI_TUNING.noPlayerLandBefore && !aiThreatLevel()) return [];
         var targets = playerSquads().filter(function (p) {
           return p.mode === 'move' && p.path.length && p.grace <= 0 && !stationedAt(p);
@@ -18722,16 +19033,18 @@
         for (var i = 0; i < targets.length; i++) {
           var p = targets[i];
           if (G.squads.some(function (q) { return q.alive && q.aiIntercept === p.gen; })) continue;
-          var local = playerSquads().filter(function (q) { return nodeDist(q, p) <= 8; })
-            .reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
+          var local = playerSquads().reduce(function (a, q) {
+            var d = nodeDist(q, p);
+            return a + aiSquadPower(q) * (d <= 8 ? 1 : d <= 20 ? 0.55 : d <= 34 ? 0.25 : 0);
+          }, 0);
           var cands = avail.filter(function (q) { return nodeDist(q, p) <= 32; })
             .sort(function (a, b) { return nodeDist(a, p) - nodeDist(b, p); });
           var team = [], power = 0;
           cands.forEach(function (q) {
-            if (power >= local * 1.12 || team.length >= 2) return;
+            if (power >= local * AI_TUNING.interceptRatio || team.length >= 2) return;
             team.push(q); power += aiSquadPower(q);
           });
-          if (!team.length || power < local * 1.12) continue;
+          if (!team.length || power < local * AI_TUNING.interceptRatio) continue;
           team.forEach(function (q) {
             q.aiIntercept = p.gen; q.aiInterceptUntil = G.time + 26;
             q.mode = 'move'; q.path = [p.path[p.path.length - 1]];
@@ -18753,47 +19066,62 @@
         return aiThreatLevel() > 0 || mine >= citiesOf(fac).length + 2 ||
                (mine >= 7 && mine > citiesOf(fac).length);
       }
-      function aiCampaign(fac, avail) {
-        if (!avail.length) return null;
+      function aiPlans(fac, avail) {
+        /* Mọi mục tiêu đều qua cùng một cửa: lực thủ gồm đồn trú, tường,
+           tướng giữ, viện binh đang tới và ở gần; ngưỡng 1,25 lần, thành
+           mạnh 1,5 lần; điểm vừa thua bị khóa và phải mang +30% quân.
+           Kế hoạch chưa đủ quân vẫn được trả về để pha tập kết dùng,
+           nhưng không bao giờ được xuất quân. */
         var threat = aiThreatLevel();
         var plans = [];
+        if (!avail.length) return plans;
         NODES.forEach(function (n) {
           if (n.owner === fac || (buffOn('ceasefire') && n.owner === PF())) return;
-          /* đất Thục: yên 2 phút đầu, nhưng liên minh kích hoạt là đánh ngay */
+          if (n.type === 'city' && G.time < AI_TUNING.developCityBefore) return;
           if (n.owner === PF() && G.time < AI_TUNING.noPlayerLandBefore && !threat) return;
           if (n.owner === PF() && n.capital === PF() &&
               G.time < AI_TUNING.playerCapitalNormal && !threat) return;
           if (n.type === 'city' && n.owner !== 'none' && n.owner !== PF() && G.time < 180) return;
           if (n.big && n.owner === 'none' && G.time < 150) return;
-          /* hồi chiêu chiến dịch chỉ chặn thành tự do/địch kia, không bao
-             giờ chặn đòn đánh vào Thục */
           if (n.type === 'city' && n.owner !== PF() && G.time < ((G.aiCityAt || {})[fac] || 0)) return;
           if (n.capital && n.owner !== 'none' && n.owner !== PF() && G.time < 360) return;
+          if (n.type === 'city' && G.aiFood[fac] < 50) return; /* hết lương thì giữ quân, lấy ruộng trước */
+          var mem = aiMemoryOf(fac, n.id);
+          if (mem && G.time < mem.until) return; /* vừa thua ở đây: về xây dựng lại đã */
           var eligible = avail.filter(function (q) { return aiReachable(q, n); });
           if (!eligible.length) return;
-          var defense = aiTargetDefense(n, fac);
-          var incoming = aiIncoming(fac, n.id)
-            .reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
+          var present = aiPresentDefense(n, fac);
+          var relief = aiReliefPower(n, fac);
+          var defense = present + relief;
           var guards = squadsAt(n.id, null).filter(function (q) { return q.fac !== fac; });
-          var required = n.type === 'city'
-            ? defense * (n.owner === 'none' ? 1.10
-                : n.owner === PF() ? (guards.length ? 1.12 : 1.02) - threat * 0.03 : 1.12)
-            : Math.max(110, defense * 1.08);
+          var ratio = aiRequiredRatio(n, fac);
+          var required = aiRequiredPower(n, fac, defense);
+          var incomingSquads = aiIncoming(fac, n.id);
+          var incoming = incomingSquads.reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
           if (incoming >= required) return;
+          /* Quân chủ lực người chơi ở gần mà không có đường lui về đất
+             nhà thì không thọc vào: chờ họ đi xa hoặc đánh chỗ khác. */
+          var escape = ADJ[n.id].some(function (id) { return NODE[id].owner === fac; });
+          var trapped = n.owner === PF() && relief > present * 0.8 + 160 && !escape;
+          var minTeam = n.type === 'city' && (guards.length >= 1 || n.capital || n.big) ? 2 : 1;
+          var maxTeam = n.type === 'city' ? (aiStrongCity(n, fac) || threat >= 2 ? 4 : 3)
+                                          : (defense > 250 ? 2 : 1);
           var need = required - incoming, team = [], power = 0;
-          var maxTeam = n.type === 'city' ? (threat >= 2 ? 4 : 3) : (defense > 250 ? 2 : 1);
           eligible.slice().sort(function (a, b) {
-            return (nodeDist(a, n) * 5 - aiSquadPower(a) * 0.55) -
-                   (nodeDist(b, n) * 5 - aiSquadPower(b) * 0.55);
+            return (nodeDist(a, n) * 4.5 - aiSquadPower(a) * 0.55) -
+                   (nodeDist(b, n) * 4.5 - aiSquadPower(b) * 0.55);
           }).forEach(function (q) {
-            if (power >= need || team.length >= maxTeam) return;
+            if (team.length >= maxTeam) return;
+            if (power >= need && team.length + incomingSquads.length >= minTeam) return;
             team.push(q); power += aiSquadPower(q);
           });
-          if (!team.length || power < need) return;
+          if (!team.length) return;
+          var feasible = !trapped && power + incoming >= required &&
+                         team.length + incomingSquads.length >= minTeam;
           var inc = nodeIncome(n);
           var dist = team.reduce(function (a, q) { return a + nodeDist(q, n); }, 0) / team.length;
           var score = -dist * 1.45 - defense / 18 - (team.length - 1) * 15 + Math.random() * 8;
-          if (ADJ[n.id].some(function (id) { return NODE[id].owner === fac; })) score += 30;
+          if (escape) score += 30;
           if (n.type === 'city') {
             score += 96 + inc.gold * 4 + inc.food * 3 + ADJ[n.id].length * 5 +
                      (n.big ? 48 : 0) + (n.capital ? 38 : 0);
@@ -18802,42 +19130,143 @@
             if (n.type === 'gold' && G.aiGold[fac] < 420) score += 24;
             if (n.type === 'food' && G.aiFood[fac] < 360) score += 28;
             if (G.time < 240) score += 14;
+            if (!guards.length && defense < 60) score += 26; /* tài nguyên trống là phát triển, không phải đánh liều */
           }
           if (n.owner === PF()) {
             score += 130 + threat * 170;
-            if (!guards.length) score += n.type === 'city' ? 110 : 45; /* thành trống là mồi ngon nhất */
+            if (!guards.length) score += n.type === 'city' ? 110 : 45;
             var takenAt = (G.nodeTakenAt || {})[n.id];
             if (takenAt != null && G.time - takenAt < 150) {
-              score += 80 * (1 - (G.time - takenAt) / 150); /* vừa chiếm, đồn trú chưa kịp dựng */
+              score += 80 * (1 - (G.time - takenAt) / 150);
             }
-            var nearest = 60;
-            playerSquads().forEach(function (q) { nearest = Math.min(nearest, nodeDist(q, n)); });
-            score += clamp((nearest - 10) * 3.2, 0, 130); /* quân Thục càng xa càng đáng đánh phía sau */
-            score += (1 - playerMilitiaMul(n)) * 160; /* dân binh thành xa không tướng thì yếu */
+            var nearest = 60, engaged = 0;
+            playerSquads().forEach(function (q) {
+              nearest = Math.min(nearest, nodeDist(q, n));
+              if (q.mode === 'move' || q.grace > 0) engaged++;
+            });
+            score += clamp((nearest - 10) * 3.2, 0, 130);
+            /* Liên minh đánh đúng lúc: quân chủ lực người chơi ở xa hoặc
+               đang hành quân/vừa đánh xong, và nước kia vừa mở mặt trận
+               thì mở mặt trận thứ hai ngay — vẫn phải đủ ngưỡng quân. */
+            if (nearest > 38) score += 55;
+            if (playerSquads().length && engaged >= Math.ceil(playerSquads().length / 2)) score += 35;
+            if (threat && G.time - (G.aiCoalitionAt || -999) < 25) score += 70;
+            score += (1 - playerMilitiaMul(n)) * 160;
             var ally = aiFactions().filter(function (f) { return f !== fac; })[0];
-            if (aiIncoming(ally, n.id).length) score -= 260; /* liên minh đánh hai mặt trận, không chồng một chỗ */
+            if (ally && aiIncoming(ally, n.id).length) score -= 260;
           } else if (n.owner === 'none') {
             score += (G.time < 420 ? 20 : 6) - threat * 90;
           } else {
-            score += 14 - threat * 240; /* liên minh thì thôi đánh nhau */
+            score += 14 - threat * 240;
           }
-          if (incoming) score += 34; /* tiếp viện chiến dịch đang dở thay vì mở mặt trận mới */
-          plans.push({ n: n, team: team, score: score, defense: defense, power: power + incoming });
+          if (incoming) score += 34;
+          plans.push({ n: n, team: team, score: score, defense: defense, present: present,
+                       relief: relief, ratio: ratio, required: required, guards: guards.length,
+                       power: power + incoming, feasible: feasible, trapped: trapped,
+                       shortfall: Math.max(0, required - power - incoming) });
         });
         plans.sort(function (a, b) { return b.score - a.score; });
-        return plans[0] || null;
+        return plans;
+      }
+      function aiCampaign(fac, avail) {
+        /* Chỉ kế hoạch đủ ngưỡng mới là chiến dịch xuất quân được. */
+        return aiPlans(fac, avail).filter(function (p) { return p.feasible; })[0] || null;
+      }
+      function aiStagingCity(fac, n) {
+        return citiesOf(fac).slice().sort(function (a, b) {
+          var aa = ADJ[n.id].indexOf(a.id) >= 0 ? 0 : 1;
+          var bb = ADJ[n.id].indexOf(b.id) >= 0 ? 0 : 1;
+          return aa - bb || nodeDist(a, n) - nodeDist(b, n);
+        })[0] || null;
+      }
+      function aiGathered(plan) {
+        if (!plan || plan.team.length <= 1) return true;
+        var travels = plan.team.map(function (q) { return aiTravelTime(q, plan.n); });
+        return Math.max.apply(null, travels) - Math.min.apply(null, travels) <= AI_TUNING.gatheredSpread;
+      }
+      function aiMuster(fac, plan) {
+        /* Tập kết thật: cả cụm về thành biên gần mục tiêu, ở đó được
+           chữa/bổ/luyện tiếp; đủ ngưỡng và tới cùng lúc được mới đánh. */
+        var stage = aiStagingCity(fac, plan.n);
+        if (!stage) return [];
+        aiSetPhase(fac, 'muster', plan.n.id, stage.id);
+        plan.team.forEach(function (q) {
+          if (q.mode === 'idle' && stationedAt(q) !== stage) aiMove(q, stage.id);
+        });
+        return plan.team.slice();
+      }
+      function aiGarrison(fac) {
+        var moved = [];
+        aiDefenseAssignments(fac).forEach(function (a) {
+          var q = a.squad;
+          if (q.mode === 'idle' && q.grace <= 0 && stationedAt(q) !== a.n && aiMove(q, a.n.id)) {
+            moved.push(q);
+          }
+        });
+        return moved;
+      }
+      function aiRotate(fac) {
+        /* Tướng trọng thương/hao lính rời tuyến đầu về thành an toàn
+           chữa và bổ quân; tướng khỏe được phân công giữ biên thay. */
+        var cities = citiesOf(fac);
+        if (!cities.length) return [];
+        var safest = cities.slice().sort(function (a, b) {
+          return ((aiBorder(a, fac) ? 60 : 0) - (a.capital ? 25 : 0)) -
+                 ((aiBorder(b, fac) ? 60 : 0) - (b.capital ? 25 : 0));
+        })[0];
+        var out = [];
+        G.squads.filter(function (q) {
+          return q.alive && q.fac === fac && q.mode === 'idle' && aiWounded(q) &&
+                 G.time >= (q.aiRotateAt || 0);
+        }).forEach(function (q) {
+          var here = atNode(q);
+          if (!(here && here.type === 'city' && here.owner === fac)) {
+            q.aiRotateAt = G.time + 40; retreatSquad(q); out.push(q); return;
+          }
+          if (here !== safest && aiBorder(here, fac) &&
+              G.squads.some(function (x) {
+                return x !== q && x.alive && x.fac === fac && !aiWounded(x);
+              })) {
+            q.aiRotateAt = G.time + 40;
+            if (aiMove(q, safest.id)) out.push(q);
+          }
+        });
+        return out;
+      }
+      function aiLaunch(fac, plan, newThreats) {
+        var sent = plan.team.filter(function (q) { return q.mode === 'idle' && moveSquad(q, plan.n.id); });
+        if (!sent.length) return [];
+        if (plan.n.owner === PF()) {
+          newThreats.push(beginPlayerAttack(fac, plan.n, sent));
+          if (aiThreatLevel()) G.aiCoalitionAt = G.time;
+        } else {
+          /* Căn giờ cho cả cụm tới cùng lúc, không nộp từng đạo một. */
+          var travels = sent.map(function (q) { return squadPathDist(q) / AI_TUNING.mapSpeed; });
+          var latest = Math.max.apply(null, travels);
+          sent.forEach(function (q, i) { q.marchDelay = Math.max(0, latest - travels[i]) + i * 0.15; });
+        }
+        if (plan.n.type === 'city') {
+          aiSetPhase(fac, 'attack', plan.n.id, null);
+          if (plan.n.owner !== PF()) {
+            G.aiCityAt = G.aiCityAt || {};
+            G.aiCityAt[fac] = G.time + (G.time < 300 ? AI_TUNING.cityCampaignEvery[0]
+                                      : G.time < 600 ? AI_TUNING.cityCampaignEvery[1]
+                                      : AI_TUNING.cityCampaignEvery[2]);
+          }
+        }
+        return sent;
       }
       function updateAiReactions() {
-        /* Hành quân trên bản đồ chỉ 4-10 giây nên thủ thành/chặn đường
-           phải phản ứng mỗi 1,4 giây, chờ nhịp chiến dịch là quân Thục
-           đã tới cổng thành. Chiến dịch vẫn theo nhịp riêng chậm hơn. */
+        /* Thủ thành/chặn đường phản ứng mỗi 1,4 giây; chặn đường cũng
+           phải hơn hẳn cụm quân người chơi quanh đó mới được ra tay. */
         aiFactions().forEach(function (fac) {
           if (!citiesOf(fac).length) return;
+          ensureAiState(fac);
           aiRetreatOutmatched(fac);
-          var avail = aiAvailable(fac);
-          var defenders = aiDefend(fac, avail);
+          var defenders = aiDefend(fac, aiMovable(fac));
           aiEvacuateHopeless(fac);
-          aiIntercept(fac, avail.filter(function (q) {
+          if (G.time < (ensureAiState(fac).recoverUntil || 0)) return;
+          aiIntercept(fac, aiAvailable(fac).filter(function (q) {
             return defenders.indexOf(q) < 0 && q.mode === 'idle';
           }));
         });
@@ -18856,37 +19285,316 @@
         var newThreats = [];
         aiFactions().forEach(function (fac) {
           if (!citiesOf(fac).length) return;
+          var state = ensureAiState(fac);
           aiRetreatOutmatched(fac);
-          G.squads.filter(function (q) {
-            return q.alive && q.fac === fac && q.mode === 'idle' &&
-                   (q.troops < 55 || q.genHp < genMax(q) * 0.38);
-          }).forEach(function (q) {
-            var here = atNode(q);
-            if (!(here && here.type === 'city' && here.owner === fac)) retreatSquad(q);
-          });
-          var avail = aiAvailable(fac);
-          var defenders = aiDefend(fac, avail);
+          aiRotate(fac);
+          var defenders = aiDefend(fac, aiMovable(fac));
           aiEvacuateHopeless(fac);
-          avail = avail.filter(function (q) { return defenders.indexOf(q) < 0 && q.mode === 'idle'; });
+          if (G.time < (state.recoverUntil || 0)) {
+            /* Hồi phục: không mở đòn mới, chỉ giữ biên và để kinh tế
+               chữa/bổ/luyện; hết hạn mới xét tập kết lại. */
+            aiSetPhase(fac, 'recover', null, null);
+            aiGarrison(fac);
+            return;
+          }
+          var avail = aiAvailable(fac).filter(function (q) {
+            return defenders.indexOf(q) < 0 && q.mode === 'idle';
+          });
           var blockers = aiIntercept(fac, avail);
           avail = avail.filter(function (q) { return blockers.indexOf(q) < 0 && q.mode === 'idle'; });
-          var orders = 0, maxOrders = threat ? 3 : 2;
-          while (avail.length && orders < maxOrders) {
-            var plan = aiCampaign(fac, avail);
-            if (!plan) break;
-            var sent = plan.team.filter(function (q) { return moveSquad(q, plan.n.id); });
+          var committed = [];
+          var inProgress = G.squads.filter(function (q) {
+            var d = q.alive && q.fac === fac && q.mode === 'move' && !q.aiIntercept
+              ? NODE[squadDestId(q)] : null;
+            return d && d.type === 'city' && d.owner !== fac;
+          });
+          if (inProgress.length) {
+            /* Một chiến dịch thành một lúc: quân còn lại giữ nhà/lấy
+               tài nguyên, không mở thêm mặt trận cho mỏng quân. */
+            aiSetPhase(fac, 'attack', squadDestId(inProgress[0]), null);
+          } else if (avail.length) {
+            var plans = aiPlans(fac, avail);
+            var cities = plans.filter(function (p) { return p.n.type === 'city'; });
+            var feasible = cities.filter(function (p) { return p.feasible; });
+            var persisted = state.target
+              ? cities.filter(function (p) { return p.n.id === state.target; })[0] : null;
+            var plan = null;
+            if (feasible.length) {
+              plan = persisted && persisted.feasible ? persisted : feasible[0];
+            } else if (persisted && G.time - (state.since || 0) < AI_TUNING.musterTimeout) {
+              plan = persisted;
+            } else {
+              plan = cities.filter(function (p) {
+                return !p.trapped && (p.power >= p.required * 0.5 || p.shortfall <= 700);
+              }).sort(function (a, b) {
+                return (b.score - b.shortfall / 6) - (a.score - a.shortfall / 6);
+              })[0] || null;
+            }
+            if (plan && plan.feasible && aiGathered(plan)) {
+              committed = aiLaunch(fac, plan, newThreats);
+            } else if (plan) {
+              committed = aiMuster(fac, plan);
+            } else {
+              aiSetPhase(fac, 'develop', null, null);
+            }
+          } else {
+            aiSetPhase(fac, 'develop', null, null);
+          }
+          /* Quân thừa lấy mỏ/ruộng đủ ngưỡng; không rút quân đang tập
+             kết hay giữ biên ra làm việc này. */
+          var rest = avail.filter(function (q) {
+            return committed.indexOf(q) < 0 && q.mode === 'idle';
+          });
+          var raidMax = G.time < 240 || threat ? 2 : 1, raids = 0;
+          while (rest.length && raids < raidMax) {
+            var raid = aiPlans(fac, rest).filter(function (p) {
+              return p.n.type !== 'city' && p.feasible;
+            })[0];
+            if (!raid) break;
+            var sent = aiLaunch(fac, raid, newThreats);
             if (!sent.length) break;
-            sent.forEach(function (q, i) { q.marchDelay = i * 0.35; });
-            avail = avail.filter(function (q) { return sent.indexOf(q) < 0; });
-            orders++;
-            if (plan.n.owner === PF()) newThreats.push(beginPlayerAttack(fac, plan.n, sent));
-            if (plan.n.type === 'city' && plan.n.owner !== PF()) {
-              G.aiCityAt = G.aiCityAt || {};
-              G.aiCityAt[fac] = G.time + (G.time < 300 ? 34 : G.time < 600 ? 28 : 22);
+            rest = rest.filter(function (q) { return sent.indexOf(q) < 0 && q.mode === 'idle'; });
+            raids++;
+          }
+          aiGarrison(fac);
+        });
+        toastPlayerAttacks(newThreats);
+      }
+
+      /* ===== CHẾ ĐỘ TRUYỀN THỐNG THEO LƯỢT =====
+         Cùng bản đồ, tướng, skill, sự kiện, thần khí và bộ não AI chiến
+         lược; khác ở đồng hồ. Pha người chơi đồng hồ đứng yên hẳn, mọi
+         lệnh tốn điểm lệnh (trang bị thần khí miễn phí), điều quân đi
+         đúng một cạnh mỗi tháng. Bấm Qua tháng: hai nước AI chi tiêu và
+         ra lệnh bằng đúng số điểm lệnh theo số thành của mình, mọi đạo
+         hành quân một cạnh, các trận đánh tuần tự bằng trận tự động thật
+         (đơn đấu, số phận tướng, tước thần khí giữ nguyên), rồi kinh tế
+         một tháng, chữa thương, sự kiện và tướng xin gia nhập. Một tháng
+         tương đương 55 giây thời gian bản đồ nên thu nhập, lương nuôi
+         quân, hồi đồn trú và nhịp sự kiện ngang chế độ thời gian thực. */
+      var TURN_TUNING = { monthSeconds: 55, incomeTicks: 11, startYear: 208,
+                          commandBase: 3, commandCap: 10, marchSpeed: 11 };
+      function turnMode() { return !!G && G.playMode === 'turn'; }
+      function commandPointsFor(fac) {
+        return Math.min(TURN_TUNING.commandCap,
+                        TURN_TUNING.commandBase + Math.ceil(citiesOf(fac).length / 2));
+      }
+      function turnDateText() {
+        var m = Math.max(1, G.month || 1);
+        return 'Năm ' + (TURN_TUNING.startYear + Math.floor((m - 1) / 12)) +
+               ' · Tháng ' + ((m - 1) % 12 + 1);
+      }
+      function incomeMul() { return turnMode() ? TURN_TUNING.incomeTicks : 1; }
+      function incomePer() { return turnMode() ? 'mỗi tháng' : 'mỗi 5 giây'; }
+      function turnPhaseText() {
+        return G.turnPhase === 'resolve' ? 'Đang xử lý tháng' : 'Lượt của anh';
+      }
+      function spendCommands(n, label) {
+        if (!turnMode()) return true;
+        n = n || 1;
+        if (G.turnPhase !== 'player' || G.commands < n) {
+          sfx('invalid', 0.9);
+          toast(ico('warn') + (G.turnPhase !== 'player'
+            ? 'Đang xử lý tháng, chờ lượt sau'
+            : 'Hết điểm lệnh tháng này' + (label ? ' — ' + label + ' cần ' + n + ' lệnh' : '')), 2400);
+          return false;
+        }
+        G.commands -= n;
+        refreshTurnBar(); renderBuffs();
+        return true;
+      }
+      function refreshTurnBar() {
+        var bar = $('rtk-turn-bar');
+        if (!bar) return;
+        bar.hidden = !turnMode();
+        if (!turnMode()) return;
+        var tx = $('rtk-turn-tx'), btn = $('rtk-end-turn');
+        tx.innerHTML = '<b>' + turnDateText() + '</b><small>' + turnPhaseText() +
+          ' · Lệnh <b>' + G.commands + '/' + G.commandsMax + '</b></small>';
+        btn.disabled = G.turnPhase !== 'player' || !!B || G.over;
+        btn.textContent = G.turnPhase === 'player' ? 'Qua tháng ▶' : 'Đang xử lý…';
+      }
+      function endTurn() {
+        if (!turnMode() || G.turnPhase !== 'player' || B || G.over || overlayOpen) return false;
+        G.turnPhase = 'resolve'; G.turnStage = 'ai'; G.turnQueue = [];
+        G.turnArrivals = [];
+        G.turnReport = { month: G.month, aiActions: [], attacks: [], battles: [],
+                         gold: 0, food: 0, eat: 0 };
+        dispatchFlow = null; moveArmed = false;
+        refreshTurnBar(); renderBuffs(); refreshInfo();
+        drum();
+        return true;
+      }
+      function turnAiPhase() {
+        G.time += TURN_TUNING.monthSeconds;
+        G.squads.forEach(function (q) { q.grace = 0; q.marchDelay = 0; });
+        aiCheckCoalition();
+        aiFactions().forEach(function (fac) {
+          if (!citiesOf(fac).length) return;
+          ensureAiState(fac);
+          G.aiRecruitT[fac] -= TURN_TUNING.monthSeconds;
+          G.aiUpgradeT[fac] -= TURN_TUNING.monthSeconds;
+          G.aiTrainT[fac] -= TURN_TUNING.monthSeconds;
+          /* AI cũng chỉ có bấy nhiêu lệnh một tháng như người chơi. */
+          var n = commandPointsFor(fac);
+          for (var i = 0; i < n; i++) {
+            var r = aiSpend(fac);
+            if (!r) break;
+            G.turnReport.aiActions.push({ fac: fac, kind: r.kind });
+          }
+        });
+        G.aiT = 0; G.aiReactT = 99;
+        updateAI(0.01); /* giữ biên, tập kết, chỉ đánh khi đủ ngưỡng */
+        G.squads.forEach(function (q) {
+          if (q.mode === 'move' && q.path.length > 1) q.path = q.path.slice(0, 1);
+          q.marchDelay = 0;
+        });
+        var intents = [];
+        G.squads.forEach(function (q) {
+          if (!q.alive || !isAiFac(q.fac) || q.mode !== 'move' || !q.path.length) return;
+          var n = NODE[q.path[0]];
+          if (n && n.owner === PF()) {
+            intents.push({ fac: q.fac, node: n.id, gen: q.gen, troops: q.troops });
+            if (!G.turnReport.attacks.some(function (a) { return a.node === n.id && a.fac === q.fac; })) {
+              G.turnReport.attacks.push({ fac: q.fac, node: n.id });
             }
           }
         });
-        toastPlayerAttacks(newThreats); /* nhiều mặt trận cùng lúc: một dòng tóm tắt, một hồi kèn */
+        if (intents.length) {
+          var places = [];
+          intents.forEach(function (a) {
+            var t = FAC[a.fac].name + ' → ' + NODE[a.node].name;
+            if (places.indexOf(t) < 0) places.push(t);
+          });
+          toast(ico('warn') + 'Địch xuất quân: ' + places.join(' · '), 3600);
+          logEvent(turnDateText() + ': ' + places.join('; ') + '.');
+          horn();
+        }
+        mapDirty = true;
+      }
+      function turnMarch(dt) {
+        var moving = G.squads.filter(function (q) {
+          return q.alive && q.mode === 'move' && q.path.length;
+        });
+        moving.forEach(function (q) {
+          var n = NODE[q.path[0]];
+          if (!n) { q.path = []; q.mode = 'idle'; return; }
+          q.animT += dt;
+          var dx = n.x - q.x, dy = n.y - q.y, d = Math.sqrt(dx * dx + dy * dy);
+          var sp = TURN_TUNING.marchSpeed * dt;
+          if (Math.abs(dx) > 0.3) q.facing = dx > 0 ? 1 : -1;
+          if (d <= sp) {
+            q.x = n.x; q.y = n.y; q.node = n.id; q.path = []; q.mode = 'idle';
+            q.pendingNode = null;
+            (G.turnArrivals = G.turnArrivals || []).push({ i: q.i, node: n.id, fac: q.fac });
+          } else { q.x += dx / d * sp; q.y += dy / d * sp; }
+        });
+        mapDirty = true;
+        return !G.squads.some(function (q) { return q.alive && q.mode === 'move' && q.path.length; });
+      }
+      function turnBuildQueue() {
+        var groups = {};
+        (G.turnArrivals || []).forEach(function (a) {
+          var k = a.node + ':' + a.fac;
+          (groups[k] = groups[k] || { node: a.node, fac: a.fac, ids: [] }).ids.push(a.i);
+        });
+        G.turnQueue = Object.keys(groups).map(function (k) { return groups[k]; })
+          .sort(function (a, b) {
+            function rank(g) {
+              return NODE[g.node].owner === g.fac ? 0 : g.fac === PF() ? 1 : 2;
+            }
+            return rank(a) - rank(b);
+          });
+      }
+      function turnNextBattle() {
+        while (G.turnQueue.length) {
+          var g = G.turnQueue.shift(), n = NODE[g.node];
+          if (!n) continue;
+          var squads = g.ids.map(function (i) { return G.squads[i]; }).filter(function (q) {
+            return q && q.alive && q.mode === 'idle' && stationedAt(q) === n;
+          });
+          if (!squads.length || n.owner === g.fac) continue;
+          var foes = squadsAt(n.id, squads[0]).filter(function (q) { return q.fac !== g.fac; });
+          G.turnReport.battles.push({ node: n.id, fac: g.fac,
+                                      gens: squads.map(function (q) { return q.gen; }) });
+          if (n.type === 'city') attackCity(squads[0], n);
+          else if (foes.length) engage(squads[0], foes[0], n);
+          else captureNode(squads[0], n);
+          if (B) return; /* trận của người chơi đánh xong mới tới trận kế */
+        }
+      }
+      function turnFinishMonth() {
+        G.squads.forEach(function (q) {
+          if (!q.alive) return;
+          if (q.mode === 'move' && q.path.length) {
+            /* Quân rút lui sau trận về tới nhà trong cùng tháng. */
+            var n = NODE[q.path[q.path.length - 1]];
+            if (n) { q.node = n.id; q.x = n.x; q.y = n.y; }
+          }
+          if (q.mode !== 'capture') { q.path = []; q.mode = 'idle'; q.pendingNode = null; }
+          q.grace = 0; q.marchDelay = 0; q.aiIntercept = null; q.aiWarnFor = null;
+          var here = atNode(q);
+          if (here && here.type === 'city' && here.owner === q.fac) {
+            q.genHp = Math.min(genMax(q),
+              q.genHp + 9 * levelMul(q.level) * TURN_TUNING.monthSeconds);
+          }
+        });
+        for (var i = 0; i < TURN_TUNING.incomeTicks; i++) {
+          var inc = applyIncomeTick();
+          G.turnReport.gold += inc.gold; G.turnReport.food += inc.food;
+          G.turnReport.eat += inc.eat;
+        }
+        updatePrisoners(TURN_TUNING.monthSeconds);
+        FACTION_IDS.forEach(function (fac) {
+          G.troopJoinT[fac] -= TURN_TUNING.monthSeconds;
+          if (G.troopJoinT[fac] <= 0) {
+            G.troopJoinT[fac] = fac === PF() ? 72 + Math.random() * 30 : 48 + Math.random() * 24;
+            volunteerTroops(fac, null, fac === PF());
+          }
+        });
+        G.wanderT -= TURN_TUNING.monthSeconds;
+        if (G.wanderT <= 0) {
+          G.wanderT = playerSquads().length < 5 ? 55 : 75;
+          var own = citiesOf(PF());
+          if (own.length) {
+            maybeRecruit(playerSquads().length ? 0.30 : 1,
+                         own[Math.floor(Math.random() * own.length)], 'wander');
+          }
+        }
+        G.eventT -= TURN_TUNING.monthSeconds; G.aiEventT -= TURN_TUNING.monthSeconds;
+        G.eventGapT = 0;
+        if (G.eventT <= 0) {
+          G.eventT = EVENT_TUNING.min + Math.random() * (EVENT_TUNING.max - EVENT_TUNING.min);
+          queueEvent(randomEventType(), {});
+        }
+        if (G.aiEventT <= 0) { G.aiEventT = 100 + Math.random() * 50; aiEvent(); }
+        aiFactions().forEach(eliminateFaction);
+        G.month = (G.month || 1) + 1;
+        G.commandsMax = commandPointsFor(PF()); G.commands = G.commandsMax;
+        G.turnRecruited = {}; G.turnPhase = 'player'; G.turnStage = null;
+        G.turnQueue = []; G.turnArrivals = [];
+        logEvent(turnDateText() + ': thu +' + G.turnReport.gold + ' vàng, +' +
+                 G.turnReport.food + ' lương, nuôi quân -' + G.turnReport.eat +
+                 ' lương; có ' + G.commandsMax + ' điểm lệnh.');
+        toast(ico('flag', FAC[PF()].light) + '<b>' + turnDateText() + '</b> · +' +
+              G.turnReport.gold + ' vàng · ' + G.commandsMax + ' lệnh', 3200);
+        refreshTop(); refreshTurnBar(); renderBuffs(); refreshInfo(); saveGame();
+        checkEnd();
+        if (!G.over && !overlayOpen) { showNextEvent(); tryShowOffer(); }
+      }
+      function updateTurnResolution(dt) {
+        if (B || overlayOpen || G.over) return;
+        if (G.turnStage === 'ai') { turnAiPhase(); G.turnStage = 'march'; refreshTurnBar(); return; }
+        if (G.turnStage === 'march') {
+          if (turnMarch(dt)) { turnBuildQueue(); G.turnStage = 'battles'; }
+          return;
+        }
+        if (G.turnStage === 'battles') {
+          turnNextBattle();
+          if (!B && !G.turnQueue.length) G.turnStage = 'month';
+          return;
+        }
+        if (G.turnStage === 'month') turnFinishMonth();
       }
 
       /* ---------- Tướng còn lại xin gia nhập ---------- */
@@ -18942,6 +19650,7 @@
       function acceptOffer() {
         var o = G.offer;
         if (!o || G.gold < o.cost || !citiesOf(PF()).length) { if (o) sfx('invalid', 0.9); return null; }
+        if (!spendCommands(1, 'Chiêu mộ tướng')) return null;
         var city = offerHomeCity(o);
         G.offer = null;
         G.gold -= o.cost;
@@ -19015,25 +19724,29 @@
                  n && n.type === 'city' && n.owner === fac;
         });
       }
-      function reinforceAiSquad(fac) {
+      function reinforceAiSquad(fac, opts) {
+        opts = opts || {};
         /* Bổ quân cho đạo giữ biên/bị đe dọa/đang yếu trước, cân tỉ lệ
            quân xa với bộ binh thay vì mua ngẫu nhiên. Vẫn trả vàng thật. */
         if (!G || G.aiFood[fac] <= 25) return null;
         var threatened = {};
         aiThreats(fac).forEach(function (t) { threatened[t.n.id] = 1; });
+        var stage = ensureAiState(fac).stage;
         var candidates = stationedCitySquads(fac).filter(function (s) {
-          return s.troops < squadTroopCap(s);
+          return s.troops < Math.min(squadTroopCap(s), opts.upTo || 9999);
         }).sort(function (a, b) {
           function score(q) {
             var n = NODE[q.node];
-            return (threatened[q.node] ? 520 : 0) + (aiBorder(n, fac) ? 180 : 0) +
+            return (threatened[q.node] ? 520 : 0) + (q.node === stage ? 340 : 0) +
+                   (aiBorder(n, fac) ? 180 : 0) +
                    (squadTroopCap(q) - q.troops) * 1.6 + q.level * 9;
           }
           return score(b) - score(a);
         });
         if (!candidates.length) return null;
         var s = candidates[0], n = NODE[s.node];
-        var amount = Math.min(Math.round((G.time < 240 ? 16 : 30) + aiPressure() * 18), squadTroopCap(s) - s.troops);
+        var amount = Math.min(Math.round((G.time < 240 ? 20 : 30) + aiPressure() * 18),
+                              Math.min(squadTroopCap(s), opts.upTo || 9999) - s.troops);
         var ranged = { cungThu: 1, noBinh: 1, hoaTien: 1, hoaPhap: 1, cungKy: 1, mayBanDa: 1, yBinh: 1 };
         var rangedMen = Object.keys(s.comp).reduce(function (a, t) {
           return a + (ranged[t] ? s.comp[t] || 0 : 0); }, 0);
@@ -19043,11 +19756,15 @@
         var type = pool.slice().sort(function (a, b) {
           return (TROOP_WEIGHT[b] || 10) - (TROOP_WEIGHT[a] || 10); })[0];
         var cost = Math.ceil(troopPrice(type, n) * amount / 5);
-        if (G.aiGold[fac] < cost) {
+        if (G.aiGold[fac] - (opts.reserve || 0) < cost) {
           type = cityTroops(n).slice().sort(function (a, b) { return TROOP_COST[a] - TROOP_COST[b]; })[0];
+          /* Ít vàng vẫn bổ được một phần, không đứng chờ đủ cả đợt. */
+          amount = Math.min(amount, Math.floor(Math.max(0, G.aiGold[fac] - (opts.reserve || 0)) * 5 /
+                                               Math.max(1, troopPrice(type, n))));
+          if (amount < 5) return null;
           cost = Math.ceil(troopPrice(type, n) * amount / 5);
         }
-        if (!type || G.aiGold[fac] < cost) return null;
+        if (!type || amount < 1 || G.aiGold[fac] < cost) return null;
         G.aiGold[fac] -= cost;
         s.comp[type] = (s.comp[type] || 0) + amount;
         syncTroops(s);
@@ -19090,10 +19807,13 @@
         refreshInfo(); saveGame();
         return result;
       }
-      function aiUpgrade(fac) {
-        /* Xây theo nhu cầu: tường/trại ở biên, chợ khi thiếu vàng, ruộng
-           khi thiếu lương, mỏ/ruộng ngoài theo tài nguyên đang hụt. */
-        var options = [], reserve = G.aiGold[fac] > 700 ? 60 : 120;
+      function aiUpgrade(fac, reserve) {
+        /* Xây theo nhu cầu: đầu ván chợ/ruộng/sản lượng để nuôi quân,
+           biên giới tường/trại, thành tập kết trại lính, nơi bị đe dọa
+           tường trước. Vẫn chừa vàng chiêu tướng khi sắp tới lượt. */
+        var options = [];
+        reserve = reserve == null ? (G.aiGold[fac] > 700 ? 60 : 120) : reserve;
+        var stage = ensureAiState(fac).stage;
         var threatened = {};
         aiThreats(fac).forEach(function (t) { threatened[t.n.id] = 1; });
         NODES.forEach(function (n) {
@@ -19110,6 +19830,10 @@
             if (key === 'yield') score += n.type === 'gold'
               ? (G.aiGold[fac] < 520 ? 88 : 52) : (G.aiFood[fac] < 420 ? 90 : 52);
             if (threatened[n.id] && (key === 'wall' || key === 'barracks' || key === 'city')) score += 70;
+            if (G.time < 300 && (key === 'market' || key === 'fields' || key === 'yield')) score += 46;
+            if (border && ADJ[n.id].some(function (id) { return NODE[id].owner === PF(); }) &&
+                (key === 'wall' || key === 'barracks')) score += 55;
+            if (n.id === stage && (key === 'barracks' || key === 'wall')) score += 45;
             options.push({ n: n, key: key, cost: cost, score: score + score / cost * 55 });
           });
         });
@@ -19120,28 +19844,112 @@
         applyUpgrade(q.n, q.key);
         return q;
       }
+      function aiHeal(fac) {
+        /* Chữa đúng giá và đúng lượng của người chơi: 60 vàng, +30% máu. */
+        if (G.aiGold[fac] < HEAL_COST) return null;
+        var stage = ensureAiState(fac).stage;
+        var q = stationedCitySquads(fac).filter(function (s) {
+          return aiHpFrac(s) < AI_TUNING.healHp;
+        }).sort(function (a, b) {
+          return (aiHpFrac(a) - (a.node === stage ? 0.25 : 0)) -
+                 (aiHpFrac(b) - (b.node === stage ? 0.25 : 0));
+        })[0];
+        if (!q) return null;
+        G.aiGold[fac] -= HEAL_COST;
+        q.genHp = Math.min(genMax(q), q.genHp + Math.round(genMax(q) * 0.30));
+        return { squad: q, cost: HEAL_COST };
+      }
+      function aiTrainCap() {
+        return Math.min(MAX_LEVEL, 6 + Math.floor(G.time / 90) + aiThreatLevel() * 2);
+      }
+      function aiTrain(fac, reserve) {
+        /* Huấn luyện tướng rảnh đúng giá/XP của người chơi, ưu tiên
+           người sắp mở skill 5/10/20, quân tập kết và quân giữ biên;
+           trần cấp luyện leo theo thời gian nên đầu ván không có tướng
+           cấp 20 ngồi nhà. */
+        var stage = ensureAiState(fac).stage;
+        var cands = stationedCitySquads(fac).filter(function (s) {
+          return s.level < aiTrainCap() && G.aiGold[fac] - (reserve || 0) >= trainCost(s);
+        }).sort(function (a, b) {
+          function score(q) {
+            var next = SKILL_LEVELS.filter(function (l) { return l > q.level; })[0] || 99;
+            return (next - q.level <= 1 ? 420 : next - q.level <= 2 ? 180 : 0) +
+                   (q.node === stage ? 220 : 0) +
+                   (aiBorder(NODE[q.node], fac) ? 90 : 0) +
+                   (q.xp || 0) / Math.max(1, xpNeed(q.level)) * 70 + q.level * 6;
+          }
+          return score(b) - score(a);
+        });
+        if (!cands.length) return null;
+        var q = cands[0], cost = trainCost(q);
+        G.aiGold[fac] -= cost;
+        gainXp(q, 150);
+        q.levelFlashT = Math.max(q.levelFlashT || 0, 0.9);
+        return { squad: q, cost: cost, xp: 150 };
+      }
+      function aiRecruitReserve(fac) {
+        var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
+        return gens < aiSquadCap() && G.pools[fac].length && G.aiRecruitT[fac] < 35 ? 300 : 70;
+      }
+      function aiSpend(fac) {
+        /* Một quyết định chi tiêu, thứ tự cố định: chữa thương -> bổ
+           quân hao -> chiêu tướng tới lượt -> nâng cấp tới lượt ->
+           huấn luyện tới lượt -> bổ quân tới mức chiến đấu -> tiền thừa
+           mới xây/luyện thêm. Không còn vàng chất đống mà quân tàn. */
+        ensureAiState(fac);
+        var press = aiPressure();
+        var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
+        var r;
+        if ((r = aiHeal(fac))) return { kind: 'heal', detail: r };
+        if ((r = reinforceAiSquad(fac, { upTo: AI_TUNING.criticalTroops }))) {
+          return { kind: 'replenish', detail: r };
+        }
+        if (G.aiRecruitT[fac] <= 0 && gens < aiSquadCap()) {
+          r = aiRecruit(fac);
+          if (r) {
+            G.aiRecruitT[fac] = (60 + Math.random() * 30) / (1 + press * 0.9) *
+                                (gens < 5 ? 0.7 : 1);
+            return { kind: 'recruit', detail: r };
+          }
+          if (!G.pools[fac].length) G.aiRecruitT[fac] = 60;
+        }
+        var reserve = aiRecruitReserve(fac);
+        if (G.aiUpgradeT[fac] <= 0 && (r = aiUpgrade(fac, reserve))) {
+          G.aiUpgradeT[fac] = (AI_TUNING.upgradeEvery[0] +
+            Math.random() * (AI_TUNING.upgradeEvery[1] - AI_TUNING.upgradeEvery[0])) / (1 + press * 0.6);
+          return { kind: 'upgrade', detail: r };
+        }
+        if (G.aiTrainT[fac] <= 0 && (r = aiTrain(fac, reserve))) {
+          G.aiTrainT[fac] = AI_TUNING.trainEvery[0] +
+            Math.random() * (AI_TUNING.trainEvery[1] - AI_TUNING.trainEvery[0]);
+          return { kind: 'train', detail: r };
+        }
+        if ((r = reinforceAiSquad(fac, { upTo: Math.round(185 + press * 45), reserve: reserve }))) {
+          return { kind: 'troops', detail: r };
+        }
+        if (G.aiGold[fac] > 650 && (r = aiUpgrade(fac, reserve))) {
+          return { kind: 'upgrade', detail: r };
+        }
+        if (G.aiGold[fac] > 800 && (r = aiTrain(fac, reserve))) {
+          return { kind: 'train', detail: r };
+        }
+        if (G.aiGold[fac] > 950 && (r = reinforceAiSquad(fac, { reserve: reserve }))) {
+          return { kind: 'troops', detail: r };
+        }
+        return null;
+      }
       function updateAiEconomy(dt) {
         aiFactions().forEach(function (fac) {
+          ensureAiState(fac);
           var facGens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
           if (citiesOf(fac).length && !facGens) {
-            G.aiRecruitT[fac] = Math.min(G.aiRecruitT[fac], 12); /* hết tướng thì chiêu mộ gấp */
+            G.aiRecruitT[fac] = Math.min(G.aiRecruitT[fac], 12);
           }
-          var press = aiPressure(); /* nhịp kinh tế leo theo số thành Thục + thời gian */
-          G.aiRecruitT[fac] -= dt;
-          if (G.aiRecruitT[fac] <= 0) {
-            /* dưới 5 tướng chiêu mộ nhanh hơn 30%, như người chơi */
-            G.aiRecruitT[fac] = (60 + Math.random() * 30) / (1 + press * 0.9) * (facGens < 5 ? 0.7 : 1);
-            if (Math.random() < 0.9 + press * 0.1) aiRecruit(fac);
-          }
-          G.aiBuyT[fac] -= dt;
-          if (G.aiBuyT[fac] <= 0) {
-            G.aiBuyT[fac] = (9 + Math.random() * 4) / (1 + press);
-            reinforceAiSquad(fac);
-          }
-          G.aiUpgradeT[fac] -= dt;
-          if (G.aiUpgradeT[fac] <= 0) {
-            G.aiUpgradeT[fac] = (40 + Math.random() * 24) / (1 + press * 0.7);
-            aiUpgrade(fac);
+          G.aiRecruitT[fac] -= dt; G.aiUpgradeT[fac] -= dt; G.aiTrainT[fac] -= dt;
+          G.aiSpendT[fac] -= dt;
+          if (G.aiSpendT[fac] <= 0) {
+            G.aiSpendT[fac] = AI_TUNING.spendEvery;
+            if (citiesOf(fac).length) aiSpend(fac);
           }
         });
         FACTION_IDS.forEach(function (fac) {
@@ -19243,14 +20051,18 @@
       function renderBuffs() {
         var el = $('rtk-buffs'); if (!el || !G) return;
         var threatTx = aiThreatChipText();
-        var html = '<span class="clock" title="Thời gian ván">⏱ ' + fmtTime(G.time) + '</span>' +
+        var html = (turnMode()
+          ? '<span class="clock" title="Năm, tháng và điểm lệnh">📅 ' + turnDateText() +
+            ' · Lệnh ' + G.commands + '/' + G.commandsMax + ' · ' + turnPhaseText() + '</span>'
+          : '<span class="clock" title="Thời gian ván">⏱ ' + fmtTime(G.time) + '</span>') +
           (threatTx ? '<span class="threat">' + threatTx + '</span>' : '') +
           (G.food <= 0 ? '<span class="bad">🌾 Hết lương · Công -30%</span>' : '') +
           Object.keys(G.buffs || {}).filter(function (k) { return G.buffs[k].until > G.time; })
           .map(function (k) {
             var b = G.buffs[k];
             return '<span' + (b.bad ? ' class="bad"' : '') + '>' + b.label + ' · ' +
-                   Math.ceil(b.until - G.time) + 's</span>';
+                   (turnMode() ? Math.max(1, Math.ceil((b.until - G.time) / TURN_TUNING.monthSeconds)) + ' tháng'
+                               : Math.ceil(b.until - G.time) + 's') + '</span>';
           }).join('');
         if (el._h !== html) { el._h = html; el.innerHTML = html; }
       }
@@ -20019,6 +20831,8 @@
           title: node ? (node.type === 'city' ? 'Trận ' + node.name : 'Tranh ' + node.name) : 'Chạm trán trên đường hành quân'
         };
         G.battles++; dispatchFlow = null; moveArmed = false;
+        B._atkPower = B.squads[B.attacker && B.attacker.fac === PF() ? 0 : 1]
+          .reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
         /* hình lính theo quân số thật, cắt tỉ lệ nếu vượt trần hiệu năng */
         var groups = [];
         [0, 1].forEach(function (side) {
@@ -20084,6 +20898,9 @@
         s.path = []; s.mode = 'idle'; s.capNode = null; s.pendingNode = null; s.grace = 0;
         s.node = B.node.id; s.x = B.node.x; s.y = B.node.y;
         B.squads[side].push(s);
+        if (side === (B.attacker && B.attacker.fac === PF() ? 0 : 1)) {
+          B._atkPower = (B._atkPower || 0) + aiSquadPower(s);
+        }
         var room = Math.max(0, MAX_BATTLE_UNITS - B.units.length - 1);
         spawnBattleSquad(s, side, Math.min(clamp(Math.round(s.troops / 20), 2, 9), room), true);
         buildBattleUI();
@@ -20850,7 +21667,9 @@
         if (!opts.quiet && (dmg >= 55 || big || Math.random() < 0.12)) {
           addFloatB(u.x, u.y, String(Math.round(dmg)), u.side === 0 ? '#ffb09a' : (big ? '#ffd23e' : '#ffffff'), big, u.isGen ? 215 : 128);
         }
-        if (u.isGen && u.hp > 0 && u.hp <= u.max * 0.12) {
+        if (u.isGen && u.hp > 0 && u.hp <= u.max * (u.side === 1 && isAiFac(u.fac) ? 0.18 : 0.12)) {
+          /* Tướng AI giữ mạng: máu xuống 18% là rút khỏi sân thay vì
+             đánh tới ngã xuống cho người chơi farm số phận tướng. */
           defeated = true;
           u.st = 'rout'; u.skill = -1; u.atkT = -1;
           addFloatB(u.x, u.y, u.u.name + ' rút lui!', '#f2cd6a', true);
@@ -21653,6 +22472,12 @@
             sfx('victory', 0.8); sfx('coin', 0.8);
             maybeRecruit(0.25, node, 'battle'); /* thắng trận cũng có tướng tìm tới */
           }
+        }
+        if (node && B.attacker && isAiFac(B.attacker.fac)) {
+          if (winner === atkSide) aiRecordWin(B.attacker.fac, node);
+          else aiRecordLoss(B.attacker.fac, node, B._atkPower || 0);
+        } else if (node && winner === atkSide && isAiFac(B.enemyFac) && atkSide === 0) {
+          aiStartRecover(B.enemyFac, 40); /* mất thành thì thu quân dựng lại, không phản công liều */
         }
         refreshTop(); saveGame();
         if (G.over) { closeBattle(); return; }
@@ -23399,7 +24224,7 @@
           toast(ico('warn') + 'Hết lương — Công -30%, lấy ruộng ngay', 3800);
         }
         if (G.food > 0) refreshTop._warned = false;
-        renderBuffs();
+        renderBuffs(); refreshTurnBar();
       }
       /* trạng thái đội bằng biểu tượng: mũi tên + đích / cờ đang chiếm / điểm đang giữ */
       function squadStatusIco(s) {
@@ -23474,6 +24299,8 @@
         mapDirty = true; refreshInfo();
       }
       function dispatchSquad(s, n) {
+        if (!s || !n || !stationedAt(s) || ADJ[s.node].indexOf(n.id) < 0) return false;
+        if (!spendCommands(1, 'Điều quân')) return false;
         if (!marchDirect(s, n)) return false;
         sfx('dispatch', 0.85);
         G.sel = playerSquads().indexOf(s); /* lộ trình + mũi tên vàng hiện ngay */
@@ -23482,7 +24309,9 @@
         return true;
       }
       function dispatchAll(n) {
-        var sent = adjacentGenerals(n).filter(function (q) { return marchDirect(q, n); });
+        var cands = adjacentGenerals(n);
+        if (!cands.length || !spendCommands(cands.length, 'Điều ' + cands.length + ' đạo')) return 0;
+        var sent = cands.filter(function (q) { return marchDirect(q, n); });
         if (!sent.length) return 0;
         G.sel = playerSquads().indexOf(sent[0]);
         saveGame();
@@ -23563,11 +24392,13 @@
       }
       function issueGroupMove(n) {
         if (!dispatchFlow || !validDispatchDest(n)) return 0;
+        var movers = dispatchSelected().filter(function (q) { return stationedAt(q) !== n; });
+        if (!movers.length || !spendCommands(movers.length, 'Điều ' + movers.length + ' đạo')) return 0;
         var sent = [];
-        dispatchSelected().forEach(function (q) {
-          if (stationedAt(q) === n) return; /* đội đã ở đích thì ở lại giữ điểm */
+        movers.forEach(function (q) {
           if (marchDirect(q, n) || moveSquad(q, n.id)) { /* sát bên thì đúng 1 cạnh như cũ */
-            q.marchDelay = sent.length * 0.45; /* xuất phát lệch nhịp, hình không chồng nhau */
+            if (turnMode() && q.path.length > 1) q.path = q.path.slice(0, 1); /* một cạnh mỗi tháng */
+            q.marchDelay = turnMode() ? 0 : sent.length * 0.45;
             sent.push(q);
           }
         });
@@ -23584,7 +24415,10 @@
         return sent.length;
       }
       function issueMove(s, n) {
-        if (!s || !n || stationedAt(s) === n || !moveSquad(s, n.id)) return false;
+        if (!s || !n || stationedAt(s) === n) return false;
+        if (!spendCommands(1, 'Điều quân')) return false;
+        if (!moveSquad(s, n.id)) return false;
+        if (turnMode() && s.path.length > 1) s.path = s.path.slice(0, 1);
         moveArmed = false; infoNode = null; infoSquad = null; panelNodeId = null; dispatchNodeId = null; panelView = 'home';
         sfx('dispatch', 0.85);
         $('rtk-hint').hidden = true; G.hintT = 0;
@@ -23617,6 +24451,7 @@
       function trainGeneral(s) {
         var n = s && stationedAt(s), cost = s && trainCost(s);
         if (!n || n.owner !== PF() || s.mode !== 'idle' || s.level >= MAX_LEVEL || G.gold < cost) return false;
+        if (!spendCommands(1, 'Huấn luyện')) return false;
         G.gold -= cost;
         gainXp(s, 150);
         s.levelFlashT = Math.max(s.levelFlashT || 0, 0.9);
@@ -23626,6 +24461,7 @@
       function healGeneral(s) {
         var n = s && stationedAt(s);
         if (!n || n.owner !== PF() || G.gold < HEAL_COST || s.genHp >= genMax(s)) return false;
+        if (!spendCommands(1, 'Chữa thương')) return false;
         G.gold -= HEAL_COST;
         s.genHp = Math.min(genMax(s), s.genHp + Math.round(genMax(s) * 0.30));
         sfx('heal', 0.8); refreshTop(); refreshInfo(); saveGame();
@@ -23644,6 +24480,7 @@
       function quickReinforce(s) {
         var n = s && stationedAt(s), amount = s && quickAmount(s), cost = s && quickCost(s);
         if (!n || n.type !== 'city' || n.owner !== PF() || amount < 5 || G.gold < cost) return false;
+        if (!spendCommands(1, 'Bổ quân')) return false;
         G.gold -= cost;
         addCityTroops(s.comp, n, amount);
         syncTroops(s); sfx('coin', 1); refreshTop(); refreshInfo(); saveGame();
@@ -23661,12 +24498,12 @@
       }
       function upgradeEffect(n, key, up) {
         var inc = nodeIncome(n, up);
-        if (key === 'city') return 'Vàng +' + inc.gold + ' · lương +' + inc.food + ' · đồn trú ' + garrisonMen(n, up);
+        if (key === 'city') return 'Vàng +' + inc.gold * incomeMul() + ' · lương +' + inc.food * incomeMul() + ' ' + incomePer() + ' · đồn trú ' + garrisonMen(n, up);
         if (key === 'wall') return 'HP tường ' + defenseHp(n, up) + ' · hút nửa sát thương';
         if (key === 'barracks') return 'Trần đội ' + barracksCap(n, up) + ' · giảm giá lính ' + Math.round(barracksDiscount(n, up) * 100) + '%';
-        if (key === 'market') return 'Vàng +' + inc.gold + ' mỗi 5 giây';
-        if (key === 'fields') return 'Lương +' + inc.food + ' mỗi 5 giây';
-        return (n.type === 'gold' ? 'Vàng +' + inc.gold : 'Lương +' + inc.food) + ' mỗi 5 giây';
+        if (key === 'market') return 'Vàng +' + inc.gold * incomeMul() + ' ' + incomePer();
+        if (key === 'fields') return 'Lương +' + inc.food * incomeMul() + ' ' + incomePer();
+        return (n.type === 'gold' ? 'Vàng +' + inc.gold * incomeMul() : 'Lương +' + inc.food * incomeMul()) + ' ' + incomePer();
       }
       function statBox(icon, color, value, label) {
         return '<div class="rtk-stat-box">' + ico(icon, color) + '<b>' + value + '</b><span>' + label + '</span></div>';
@@ -23746,11 +24583,11 @@
         /* Hàng mỏng 32px: biểu tượng vàng/lương như thanh trên cùng,
            bỏ chữ lặp để tên + sao + thu nhập nằm chung một hàng. */
         var stats = (n.type === 'city'
-          ? '<span title="Vàng">' + ico('gold') + '<b>+' + inc.gold + '</b></span>' +
-            '<span title="Lương">' + ico('food') + '<b>+' + inc.food + '</b></span>'
+          ? '<span title="Vàng">' + ico('gold') + '<b>+' + inc.gold * incomeMul() + '</b></span>' +
+            '<span title="Lương">' + ico('food') + '<b>+' + inc.food * incomeMul() + '</b></span>'
           : '<span title="' + (n.type === 'gold' ? 'Vàng' : 'Lương') + '">' + ico(n.type) +
-            '<b>+' + (n.type === 'gold' ? inc.gold : inc.food) + '</b></span>') +
-          '<span class="rtk3-per">/5s</span>';
+            '<b>+' + (n.type === 'gold' ? inc.gold : inc.food) * incomeMul() + '</b></span>') +
+          '<span class="rtk3-per">' + (turnMode() ? '/tháng' : '/5s') + '</span>';
         return panelHeadHtml(
           '',
           '<b>' + n.name + '</b>' + (n.capital ? ico('crown') : '') + starsHtml(lv),
@@ -23767,8 +24604,8 @@
           ? '<span class="rtk3-foe">' + ico('troops', '#ff8a76') + 'Địch ~' + approxMen(men) + ' quân</span>' +
             '<span class="rtk3-hint">Nên mang ≥ ' + suggestedForce(n) + ' quân</span>'
           : '<span class="rtk3-free">' + ico('flag', FAC[PF()].light) + 'Không có quân giữ</span>' +
-            '<span class="rtk3-hint">+' + (n.type === 'gold' ? inc.gold + ' vàng' : inc.food + ' lương') +
-            ' mỗi 5 giây</span>';
+            '<span class="rtk3-hint">+' + (n.type === 'gold' ? inc.gold * incomeMul() + ' vàng' : inc.food * incomeMul() + ' lương') +
+            ' ' + incomePer() + '</span>';
         return panelHeadHtml(
           '',
           '<b>' + n.name + '</b>' + (n.capital ? ico('crown') : '') +
@@ -23986,7 +24823,7 @@
             '</button></div>';
         }).join('') + (n.type === 'city' ? ''
           : '<p class="rtk2-note"><b>Thu nhập tự động.</b> Nâng cấp tăng ' +
-            (n.type === 'gold' ? 'vàng' : 'lương') + ' mỗi 5 giây, tối đa cấp 5.</p>');
+            (n.type === 'gold' ? 'vàng' : 'lương') + ' ' + incomePer() + ', tối đa cấp 5.</p>');
       }
       function artifactsHtml(ownHere, s) {
         var q = ownHere.length ? (ownHere.indexOf(s) >= 0 ? s : ownHere[0]) : null;
@@ -24472,7 +25309,7 @@
         });
         var obj = nextObjective();
         var summary = '' + PN() + ' ' + citiesOf(PF()).length + '/' + CITY_TOTAL + ' thành · +' +
-          incG + ' vàng · +' + incF + ' lương mỗi 5 giây';
+          incG * incomeMul() + ' vàng · +' + incF * incomeMul() + ' lương ' + incomePer();
         var line1 = obj
           ? '<button class="rtk3-objective" data-objective="' + obj.id +
             '" aria-label="Mục tiêu tiếp theo: chiếm ' + obj.name + ', địch khoảng ' +
@@ -24845,6 +25682,10 @@
         if (!s || !cost || G.gold < cost || s.troops + 5 > squadTroopCap(s, here)) return false;
         if (!here || here.type !== 'city' || here.owner !== PF() || s.mode !== 'idle') return false;
         if (cityTroops(here).indexOf(type) < 0) return false; /* thành này không tuyển loại đó */
+        if (turnMode() && !(G.turnRecruited || {})[s.gen]) {
+          if (!spendCommands(1, 'Tuyển lính cho ' + squadName(s))) return false;
+          G.turnRecruited = G.turnRecruited || {}; G.turnRecruited[s.gen] = 1;
+        }
         G.gold -= cost;
         s.comp[type] = (s.comp[type] || 0) + 5;
         syncTroops(s);
@@ -24895,6 +25736,7 @@
           ensureAudio();
           var q = shop.squad;
           if (G.gold < HEAL_COST || q.genHp >= genMax(q)) return;
+          if (!spendCommands(1, 'Chữa thương')) return;
           G.gold -= HEAL_COST;
           q.genHp = Math.min(genMax(q), q.genHp + Math.round(genMax(q) * 0.30));
           sfx('heal', 0.8);
@@ -24982,22 +25824,23 @@
         el.hidden = true; el.innerHTML = '';
         factionSelectOpen = false; overlayOpen = false;
       }
-      function startFactionGame(fac) {
+      function startFactionGame(fac, playMode) {
         hideFactionSelect();
         clearSave();
         factionSelectPending = false;
-        newGame(fac);
+        newGame(fac, playMode);
         infoNode = null; infoSquad = null; panelNodeId = null; panelView = 'home';
         detailGenI = null; detailArtId = null; rosterFilter = 'all';
         closeBattle(); refreshTop(); refreshInfo();
         $('rtk-hint').hidden = true;
         saveGame();
         toast(ico('flag', FAC[PF()].light) + '<b>' + PN() + '</b> xuất quân từ ' +
-              capitalOf().name, 2800);
+              capitalOf().name + (turnMode() ? ' · ' + turnDateText() + ' · ' + G.commandsMax + ' lệnh' : ''), 2800);
+        refreshTurnBar();
         drum();
       }
       function showFactionSelect(canCancel) {
-        var el = $('rtk-faction'), sel = PF();
+        var el = $('rtk-faction'), sel = PF(), selMode = G && G.playMode === 'turn' ? 'turn' : 'realtime';
         factionSelectOpen = true; overlayOpen = true; /* bản đồ đứng yên sau màn chọn */
         el.hidden = false;
         el.innerHTML = '<div class="rtk7-wrap">' +
@@ -25005,6 +25848,11 @@
           '<p>Mỗi phe 1 kinh đô · 3 tướng yếu nhất cấp 1-2 · 620 vàng · 520 lương, ' +
           'không thần khí. <b>Chiếm hết 18 thành là thắng.</b></p></div>' +
           (canCancel ? '<button class="rtk7-cancel" data-faction-cancel="1">Giữ ván cũ</button>' : '') +
+          '</div><div class="rtk7-modes" role="group" aria-label="Chế độ chơi">' +
+          '<button class="rtk7-mode" data-play-mode="realtime" aria-pressed="false">' +
+          '<b>⏱ Thời gian thực</b><small>Đồng hồ chạy, địch đánh bất cứ lúc nào</small></button>' +
+          '<button class="rtk7-mode" data-play-mode="turn" aria-pressed="false">' +
+          '<b>📅 Truyền thống theo lượt</b><small>Theo tháng · điểm lệnh · nghĩ bao lâu cũng được</small></button>' +
           '</div><div class="rtk7-cards" role="group" aria-label="Ba phe">' +
           FACTION_CARDS.map(function (card) {
             var f = FAC[card.fac], cap = capitalOf(card.fac);
@@ -25033,9 +25881,14 @@
           el.querySelectorAll('[data-faction]').forEach(function (b) {
             b.setAttribute('aria-pressed', String(b.getAttribute('data-faction') === sel));
           });
+          el.querySelectorAll('[data-play-mode]').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-play-mode') === selMode));
+          });
           el.querySelector('[data-faction-start]').innerHTML =
             '⚔️ Xuất quân · ' + FAC[sel].name +
-            '<small>từ ' + capitalOf(sel).name + ' · hai phe còn lại do AI cầm</small>';
+            '<small>từ ' + capitalOf(sel).name + ' · ' +
+            (selMode === 'turn' ? 'truyền thống theo lượt' : 'thời gian thực') +
+            ' · hai phe còn lại do AI cầm</small>';
         }
         el.querySelectorAll('[data-faction]').forEach(function (b) {
           b.addEventListener('click', function () {
@@ -25044,8 +25897,13 @@
             paint(); sfx('select', 0.9);
           });
         });
+        el.querySelectorAll('[data-play-mode]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            ensureAudio(); selMode = b.getAttribute('data-play-mode'); paint(); sfx('select', 0.9);
+          });
+        });
         el.querySelector('[data-faction-start]').addEventListener('click', function () {
-          ensureAudio(); startFactionGame(sel);
+          ensureAudio(); startFactionGame(sel, selMode);
         });
         var cancel = el.querySelector('[data-faction-cancel]');
         if (cancel) cancel.addEventListener('click', function () {
@@ -25107,10 +25965,14 @@
           '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân ' + PN() + ' đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
           '<p><b>Đơn đấu tướng:</b> khi hai phe đều có tướng trong trận, có tỉ lệ hai tướng thách đấu một chọi một — tối đa một lần mỗi trận, cấp càng gần và càng nổi danh càng dễ xảy ra. Hai quân ngừng tay xem hai tướng trao đổi 4-5 đòn bằng skill thật; kết quả theo cấp, chỉ số, thần khí, máu hiện tại và một phần may rủi nên kẻ yếu vẫn có thể lật kèo. Tướng thua mất 25-40% máu tối đa, lính phe thắng +15% công còn phe thua -10% trong 20 giây. Bấm BỎ QUA hoặc nút tốc độ để qua hoạt cảnh; đang đơn đấu chưa rút lui được.</p>' +
           '<p><b>Số phận tướng:</b> không tướng nào chết vĩnh viễn hay bị xử trảm nữa, cả 3 phe như nhau — 60 tướng đủ chơi cả ván. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: phần lớn <b>bỏ chạy</b> trọng thương về thành gần nhất, một tỉ lệ thấp <b>bị bắt sống</b>, hoặc <b>bị tước đoạt thần khí</b> rồi chạy tay không. Tướng ngã xuống của phe thua đang cầm thần khí: gốc <b>82% chạy · 10% bị bắt · 8% bị tước thần khí</b>; không cầm thần khí thì phần tước đoạt thành bỏ chạy. Thua đơn đấu hay bị vây kín thì dễ bị bắt hơn nhưng <b>không bao giờ quá 15%</b>, tướng còn đứng thì rất khó bị bắt, tướng ngã xuống của phe thắng luôn được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b> với ba lệnh: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng, giam tiếp hoặc thả trọng thương, không giết người. Đội hình dưới 5 tướng thì tướng phiêu bạt và cơ hội chiêu mộ tới thường hơn.</p>' +
-          '<p><b style="color:#ff9c8a">Địch đánh trả thật:</b> từ 2:00 ' + foeNames + ' tiến đánh thành, mỏ, ruộng ' + PN() + ' sát biên — ưu tiên thành trống không tướng, thành vừa chiếm và thành xa quân ta nhất, còn chặn đường đạo ta đang hành quân nếu mạnh hơn. Thám báo báo ngay khi địch <b>gom quân</b>: kèn, dòng cảnh báo, <b>mũi tên đỏ</b> và <b>chip đếm ngược</b> trên điểm bị đánh, địch phải gom quân tại chỗ trước khi lên đường nên đòn từ điểm kề luôn còn <b>8-10 giây</b> để kéo quân về (ở tốc độ ×1). Đã lên đường là địch đánh tới nơi; chỉ khi quân thủ có mặt áp đảo hẳn ngay lúc địch còn đang gom quân, địch mới rút lui. ' + PN() + ' giữ <b>5 thành</b> (hoặc 4 thành mà hơn mỗi nước 2 thành) thì <b>' + foePlus + ' liên minh chống ' + PN() + '</b>: bỏ đánh nhau, đánh hai mặt trận cùng lúc vào phía sau; 8 thành là tổng tấn công. Thành ' + PN() + ' không tướng đóng thì dân binh yếu đi, càng xa ' + capitalOf().name + ' càng yếu (tới -30%); địch càng bị ép càng chiêu mộ, bổ quân, nâng cấp nhanh, thành tự do sát biên ta cũng tuyển thêm dân binh. Để 5 tướng đi càn một hướng mà bỏ trống nhà là mất thành phía sau — chừa tướng giữ biên.</p>' +
+          '<p><b style="color:#ff9c8a">Địch đánh trả thật:</b> từ 2:00 ' + foeNames + ' tiến đánh thành, mỏ, ruộng ' + PN() + ' sát biên — ưu tiên thành trống không tướng, thành vừa chiếm và thành xa quân ta nhất, còn chặn đường đạo ta đang hành quân nếu mạnh hơn. Thám báo báo ngay khi địch <b>gom quân</b>: kèn, dòng cảnh báo, <b>mũi tên đỏ</b> và <b>chip đếm ngược</b> trên điểm bị đánh, địch phải gom quân tại chỗ trước khi lên đường nên đòn từ điểm kề luôn còn <b>8-10 giây</b> để kéo quân về (ở tốc độ ×1). Địch không lao vào như thiêu thân nữa: họ <b>giữ quân, xây dựng, huấn luyện và tập kết trước</b>, chỉ đánh thành khi quân ước lượng hơn lực thủ cộng viện binh gần đó ít nhất <b>1,25 lần</b> (kinh đô, thành lớn, tường dày hay từ 2 tướng giữ phải <b>1,5 lần</b>), kéo viện binh đủ mạnh về là họ hủy đòn; thua ở đâu thì về hồi phục, lần sau phải mang thêm ít nhất 30% quân mới dám đánh lại chỗ đó. ' + PN() + ' giữ <b>5 thành</b> (hoặc 4 thành mà hơn mỗi nước 2 thành) thì <b>' + foePlus + ' liên minh chống ' + PN() + '</b>: bỏ đánh nhau, đánh hai mặt trận cùng lúc vào phía sau; 8 thành là tổng tấn công. Thành ' + PN() + ' không tướng đóng thì dân binh yếu đi, càng xa ' + capitalOf().name + ' càng yếu (tới -30%); địch càng bị ép càng chiêu mộ, bổ quân, nâng cấp nhanh, thành tự do sát biên ta cũng tuyển thêm dân binh. Để 5 tướng đi càn một hướng mà bỏ trống nhà là mất thành phía sau — chừa tướng giữ biên.</p>' +
           '<p><b>Sự kiện</b> đến mỗi 100-150 giây và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Thần khí hiếm thật: khoảng 10% sự kiện ngẫu nhiên có thần khí, kho thành mới chiếm chỉ <b>15%</b> (thành lớn trúng thì món xịn hơn) — muốn thêm món thì đánh tướng địch đang cầm thần khí để tước đoạt. Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
+          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, tuyển lính, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh, trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Bấm <b>Qua tháng ▶</b>: hai nước AI ra lệnh bằng đúng số lệnh của mình, mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
           '</div></details>' + eventLogHtml() +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
+      });
+      $('rtk-end-turn').addEventListener('click', function () {
+        ensureAudio(); endTurn();
       });
       $('rtk-pause').addEventListener('click', function () {
         ensureAudio(); G.paused = !G.paused;
@@ -25309,8 +26171,8 @@
         castSkill: castSkill, SKILL_KITS: SKILL_KITS, SKILL_SHAPES: SKILL_SHAPES,
         skillDesign: skillDesign, skillCooldown: skillCooldown, skillAudit: skillAudit,
         skillEffectText: skillEffectText, updateSkillZones: updateSkillZones,
-        newGame: function (fac) { hideFactionSelect(); clearSave(); factionSelectPending = false;
-          newGame(fac); infoNode = null; panelNodeId = null; panelView = 'home';
+        newGame: function (fac, mode) { hideFactionSelect(); clearSave(); factionSelectPending = false;
+          newGame(fac, mode); refreshTurnBar(); infoNode = null; panelNodeId = null; panelView = 'home';
           closeBattle(); refreshTop(); refreshInfo(); },
         PF: PF, PN: PN, FAC: FAC, FACTION_IDS: FACTION_IDS, aiFactions: aiFactions,
         isAiFac: isAiFac, capitalOf: capitalOf, showFactionSelect: showFactionSelect,
@@ -25394,6 +26256,17 @@
         aiIntercept: aiIntercept, aiDefend: aiDefend, aiEvacuateHopeless: aiEvacuateHopeless,
         playerMilitiaMul: playerMilitiaMul, neutralGarrisonMen: neutralGarrisonMen,
         aiCheckCoalition: aiCheckCoalition, squadDestId: squadDestId, spawnSquad: spawnSquad,
+        aiPlans: aiPlans, aiPlanOf: aiPlanOf, aiSetPhase: aiSetPhase, aiMemoryOf: aiMemoryOf,
+        aiRecordLoss: aiRecordLoss, aiRecordWin: aiRecordWin, aiRequiredPower: aiRequiredPower,
+        aiRequiredRatio: aiRequiredRatio, aiReliefPower: aiReliefPower, aiStrongCity: aiStrongCity,
+        aiReady: aiReady, aiWounded: aiWounded, aiHpFrac: aiHpFrac,
+        aiDefenseAssignments: aiDefenseAssignments, aiMuster: aiMuster, aiGathered: aiGathered,
+        aiStagingCity: aiStagingCity, aiGarrison: aiGarrison, aiRotate: aiRotate,
+        aiLaunch: aiLaunch, aiHeal: aiHeal, aiTrain: aiTrain, aiTrainCap: aiTrainCap,
+        aiSpend: aiSpend, aiMovable: aiMovable, aiTravelTime: aiTravelTime,
+        TURN_TUNING: TURN_TUNING, turnMode: turnMode, commandPointsFor: commandPointsFor,
+        turnDateText: turnDateText, spendCommands: spendCommands, endTurn: endTurn,
+        updateTurnResolution: updateTurnResolution, refreshTurnBar: refreshTurnBar,
         openGeneralDetail: openGeneralDetail, openArtifactDetail: openArtifactDetail,
         generalCombatStats: generalCombatStats, skillDetail: skillDetail,
         get detailGenI() { return detailGenI; }, get detailArtId() { return detailArtId; },
