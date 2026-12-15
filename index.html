@@ -752,6 +752,18 @@
         background: rgba(70,22,14,.94); color: #ffc9b8; font-weight: 900; font-size: 12.5px;
         line-height: 1.2; padding: 4px 10px;
       }
+      .rtk-retreat:disabled { opacity: .38; }
+      .rtk-duel-skip {
+        flex: none; min-width: 88px; min-height: 46px; border-radius: 12px; border: 2px solid #c9962a;
+        background: linear-gradient(180deg, #5a3c08, #332205); color: #ffe9a8; font-weight: 900;
+        font-size: 12.5px; line-height: 1.2; padding: 4px 10px;
+      }
+      .rtk-duel-badge { background: #3a2405; border-color: #c9962a; color: #ffe9a8; }
+      .rtk-morale {
+        flex: none; border-radius: 999px; padding: 6px 9px; line-height: 1;
+        border: 1.5px solid #c9962a; background: rgba(242,184,33,.14); color: #ffe9a8;
+      }
+      .rtk-morale.bad { border-color: #a84a38; background: rgba(198,43,32,.16); color: #ffc9b8; }
       /* --- Tướng xin gia nhập + chợ lính (panel được có chữ) --- */
       .rtk-card { max-height: 100%; overflow-y: auto; }
       .rtk-recruit-fig { display: flex; justify-content: center; margin: 2px 0 0; }
@@ -1839,6 +1851,7 @@
       <div id="rtk-battle-ui" hidden>
         <div class="rtk-battle-bar">
           <div class="rtk-battle-status" id="rtk-battle-status" role="status" aria-label="Tất cả tướng và lính tự đánh"></div>
+          <button class="rtk-duel-skip" id="rtk-duel-skip" hidden aria-label="Bỏ qua hoạt cảnh đơn đấu">BỎ QUA »</button>
           <button class="rtk-retreat" id="rtk-retreat" aria-label="Rút lui khỏi trận">RÚT LUI</button>
         </div>
       </div>
@@ -6052,6 +6065,23 @@
           auDrum(118, 48, 0.28, 0.28 * v, 0.17); auDrum(96, 36, 0.44, 0.36 * v, 0.34);
           auNoise(0.5, 'lowpass', 620, 150, 0.10 * v, 0.9, 0.12, 0.3, true); return true;
         case 'horn': auHorn(98, 1.0, 0.18 * v, 0); auDrum(96, 36, 0.5, 0.30 * v, 0.02); return true;
+        case 'duelHorn': /* đơn đấu: kèn chiến, trống dồn và quân hai bên hò reo */
+          auHorn(73.42, 1.35, 0.26 * v, 0); auHorn(98, 1.05, 0.17 * v, 0.16);
+          [0, 0.11, 0.21, 0.30, 0.38, 0.45, 0.52, 0.62].forEach(function (d, i) {
+            auDrum(i % 2 ? 118 : 96, 36, 0.24, (0.20 + i * 0.025) * v, d, 0.28);
+          });
+          auNoise(1.15, 'bandpass', 520, 1250, 0.15 * v, 0.72, 0.10, 0.55, true);
+          auNoise(0.9, 'highpass', 1800, 3200, 0.045 * v, 0.8, 0.18, 0.45, false);
+          auMetal(392, 1.25, 0.09 * v, 0.08, 0.7); return true;
+        case 'duelCheer':
+          auNoise(1.25, 'bandpass', 620, 1450, 0.19 * v, 0.68, 0, 0.6, true);
+          auNoise(1.0, 'highpass', 2100, 3600, 0.055 * v, 0.8, 0.06, 0.5, false);
+          auHorn(98, 0.85, 0.16 * v, 0.05); auDrum(88, 30, 0.62, 0.42 * v, 0);
+          auDrum(112, 42, 0.42, 0.34 * v, 0.24); auDrum(88, 30, 0.7, 0.40 * v, 0.48); return true;
+        case 'duelFinal':
+          auDrum(70, 22, 1.15, 0.68 * v); auNoise(0.9, 'lowpass', 3400, 65, 0.34 * v, 0.8, 0, 0.6, true);
+          auClang('heavy', 1.0 * v, mix, 0.01); auHorn(73.42, 1.0, 0.17 * v, 0.06);
+          auNoise(0.8, 'bandpass', 560, 1300, 0.11 * v, 0.72, 0.12, 0.55, true); return true;
         case 'battleStart': auHorn(73.42, 1.3, 0.24 * v, 0); auDrum(88, 30, 0.65, 0.46 * v, 0);
           auDrum(112, 44, 0.4, 0.34 * v, 0.20); auDrum(88, 30, 0.7, 0.44 * v, 0.40);
           auMetal(330, 1.2, 0.10 * v, 0.05, 0.65); return true;
@@ -17511,23 +17541,46 @@
            đóng tại điểm + đồn trú, không kéo tướng ở xa vào. */
         var defs = node ? squadsAt(node.id, attacker).filter(function (q) { return q.fac === defFac; }) : [];
         var garMen = node && node.type === 'city' && node.owner === defFac ? compTotal(node.gar || {}) : 0;
-        var aPow = strength(attacker) * (0.88 + Math.random() * 0.3);
+        /* Ngoài màn hình cũng có đúng một cơ hội đơn đấu: tướng thua trọng
+           thương trước, phe thắng được sĩ khí trong sức mạnh và thương vong. */
+        var autoDuel = null;
+        if (defs.length) {
+          var champion = defs.slice().sort(function (x, y) {
+            return (duelFame(unitById(y.gen)) * 10 + y.level) - (duelFame(unitById(x.gen)) * 10 + x.level);
+          })[0];
+          var dA = duelDescriptorForSquad(attacker), dB = duelDescriptorForSquad(champion);
+          if (Math.random() < duelBattleChance(dA, dB)) {
+            var duelOutcome = rollDuelOutcome(dA, dB);
+            var duelLoser = duelOutcome.loser.squad;
+            duelLoser.genHp = Math.max(120, duelLoser.genHp - genMax(duelLoser) * duelOutcome.damagePct);
+            autoDuel = { winnerId: duelOutcome.winner.u.id, loserId: duelOutcome.loser.u.id,
+                         winnerSquad: duelOutcome.winner.squad, attackerWon: duelOutcome.winner.squad === attacker,
+                         damagePct: duelOutcome.damagePct, nodeId: node ? node.id : null };
+            G.lastAutoDuel = { winnerId: autoDuel.winnerId, loserId: autoDuel.loserId,
+                               attackerWon: autoDuel.attackerWon, damagePct: autoDuel.damagePct,
+                               nodeId: autoDuel.nodeId };
+          }
+        }
+        var aPow = strength(attacker) * (0.88 + Math.random() * 0.3) *
+                   (autoDuel ? autoDuel.attackerWon ? 1.10 : 0.94 : 1);
         var dPow = (defs.reduce(function (t, q) { return t + strength(q); }, 0) + garMen * 2.6 + (node ? defenseHp(node) / 14 : 0)) *
-                   (0.92 + Math.random() * 0.3);
+                   (0.92 + Math.random() * 0.3) * (autoDuel ? autoDuel.attackerWon ? 0.94 : 1.10 : 1);
+        var aLossAdj = autoDuel ? autoDuel.attackerWon ? -0.05 : 0.07 : 0;
+        var dLossAdj = autoDuel ? autoDuel.attackerWon ? 0.07 : -0.04 : 0;
         function losses(sq, f) {
           sq.comp = scaleComp(sq.comp, 1 - f, 18); syncTroops(sq);
           sq.genHp = Math.max(180, sq.genHp * (1 - f * 0.8));
         }
         var attackerWon = aPow > dPow;
         if (attackerWon) {
-          losses(attacker, defs.length || garMen ? 0.18 : 0.04);
-          defs.forEach(function (q) { losses(q, 0.38); retreatSquad(q); });
+          losses(attacker, clamp((defs.length || garMen ? 0.18 : 0.04) + aLossAdj, 0.02, 0.55));
+          defs.forEach(function (q) { losses(q, clamp(0.38 + dLossAdj, 0.02, 0.55)); retreatSquad(q); });
           if (node) { attacker.node = node.id; attacker.x = node.x; attacker.y = node.y; captureNode(attacker, node); }
           attacker.mode = 'idle'; attacker.path = [];
         } else {
-          losses(attacker, 0.36);
-          defs.forEach(function (q) { losses(q, 0.14); });
-          if (garMen) node.gar = scaleComp(node.gar, 0.82, 12);
+          losses(attacker, clamp(0.36 + aLossAdj, 0.02, 0.55));
+          defs.forEach(function (q) { losses(q, clamp(0.14 + dLossAdj, 0.02, 0.55)); });
+          if (garMen) node.gar = scaleComp(node.gar, autoDuel && autoDuel.attackerWon ? 0.78 : 0.82, 12);
           retreatSquad(attacker);
         }
         /* Tướng địch đánh nhau ngoài màn hình cũng nhận XP sát thương,
@@ -17537,6 +17590,7 @@
         defs.forEach(function (q) {
           gainXp(q, 75 + (!attackerWon ? XP_REWARDS.win : 0) + XP_REWARDS.survive);
         });
+        if (autoDuel) gainXp(autoDuel.winnerSquad, 45);
         attacker.grace = Math.max(attacker.grace, 7);
         defs.forEach(function (q) { q.grace = Math.max(q.grace, 7); });
       }
@@ -18902,6 +18956,9 @@
           wallSide: node && node.type === 'city' ? (node.owner === 'shu' ? 0 : node.owner === o.enemyFac ? 1 : -1) : -1,
           wallHp: node ? defenseHp(node) : 0, wallMax: node ? defenseHp(node) : 0,
           retreatSide: -1,
+          /* Đơn đấu tối đa một lần mỗi trận; sĩ khí riêng từng phe sau duel. */
+          duel: null, duelDone: false, duelEngaged: false, duelCheckT: 8, duelResult: null,
+          morale: [{ mul: 1, t: 0, troopsOnly: false }, { mul: 1, t: 0, troopsOnly: false }],
           /* tốc độ bản đồ trước trận, trả lại nguyên khi ra trận */
           mapSpeed: G.speed === 2 ? 2 : 1,
           title: node ? (node.type === 'city' ? 'Trận ' + node.name : 'Tranh ' + node.name) : 'Chạm trán trên đường hành quân'
@@ -19115,7 +19172,7 @@
       function fireSkillHit(u, idx, hit) {
         var reach = u.isGen ? (idx === 3 ? 400 : 305) : 220;
         var mul = (u.side === 0 ? 0.89 : 0.65) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) *
-                  (u.side === 0 ? evDamageMul() : 1) *
+                  duelMoraleMul(u) * (u.side === 0 ? evDamageMul() : 1) *
                   (u.isGen ? (u.u.dmg || 1) * levelMul(u.squad.level) * (1 + artBonus(u.squad).skill / 100) : 0.85);
         var targets = B.units.filter(function (e) {
           if (e.side === u.side || !aliveUnit(e)) return false;
@@ -19172,14 +19229,336 @@
         if (skillUnlocked(u.squad, 0) && u.cds[0] <= 0) castSkill(u, 0);
       }
 
+      /* ================= ĐƠN ĐẤU TƯỚNG =================
+         Mỗi trận tối đa một lần. Tỉ lệ gốc khoảng 18% cho một trận thường,
+         chia cho lần hai tướng đầu tiên áp sát và các lần xét lại mỗi 8 giây
+         để trận dài không thành chắc chắn có duel. Cấp càng gần, danh tiếng
+         càng lớn thì càng dễ thách đấu; tướng sắp gục thì ít nhận lời hơn.
+         Kết quả tính từ cấp, hệ số công, skill đã mở, thần khí, máu hiện tại
+         và danh tiếng, rồi mỗi bên dao động độc lập ±20% nên kẻ yếu vẫn có
+         cửa lật kèo. Hoạt cảnh dùng đúng skill/VFX/vũ khí riêng của hai tướng,
+         quân hai bên lùi ra xem; đồng hồ trận và chi viện đứng yên trong duel. */
+      var DUEL_TUNING = {
+        baseBattleChance: 0.18, firstCheckShare: 0.52, repeatCheckShare: 0.24,
+        repeatEvery: 8, maxPerBattle: 1, randomSwing: 0.20,
+        loserDamage: [0.25, 0.40], winnerMorale: 1.15, loserMorale: 0.90, moraleSecs: 20
+      };
+      var DUEL_FAME = {
+        quanyu: 3, truongphi: 3, trieuvan: 3, masieu: 2, hoangtrung: 2, giacat: 2,
+        liubei: 1, nguydien: 1, khuongduy: 1, caocao: 2, hahoudun: 2, truonglieu: 3,
+        dienvi: 3, huchu: 3, simay: 2, quachgia: 1, bangduc: 1, tuhoang: 1,
+        tonkien: 2, tonsach: 3, tonquyen: 1, chudu: 2, lucton: 2, camninh: 2,
+        thaisutu: 3, lumong: 1, hoangcai: 1
+      };
+      function duelFame(u) { return u ? DUEL_FAME[u.id] || 0 : 0; }
+      function duelDescriptorForUnit(u) {
+        return u && u.squad ? { unit: u, squad: u.squad, u: u.u, hp: u.hp, max: u.max, side: u.side } : null;
+      }
+      function duelDescriptorForSquad(s) {
+        return s ? { unit: null, squad: s, u: unitById(s.gen), hp: s.genHp, max: genMax(s), side: -1 } : null;
+      }
+      function duelBattleChance(a, b) {
+        if (!a || !b) return 0;
+        var diff = Math.abs((a.squad.level || 1) - (b.squad.level || 1));
+        var closeness = diff <= 1 ? 0.07 : diff <= 3 ? 0.045 : diff <= 6 ? 0.015 : -0.035;
+        var fame = (duelFame(a.u) + duelFame(b.u)) * 0.018;
+        var weak = Math.min(a.hp / Math.max(1, a.max), b.hp / Math.max(1, b.max));
+        return clamp(DUEL_TUNING.baseBattleChance + closeness + fame - (weak < 0.30 ? 0.03 : 0), 0.06, 0.38);
+      }
+      function duelPower(d) {
+        var art = artBonus(d.squad);
+        var hpFrac = clamp(d.hp / Math.max(1, d.max), 0, 1);
+        return 100 * (d.u.dmg || 1) * levelMul(d.squad.level) *
+               (1 + art.atk / 100 + art.skill / 220 + art.hp / 350) *
+               (1 + (unlockedSkillCount(d.squad.level) - 1) * 0.018) *
+               (0.72 + hpFrac * 0.28) * (1 + duelFame(d.u) * 0.025);
+      }
+      function rollDuelOutcome(a, b) {
+        var pa = duelPower(a), pb = duelPower(b);
+        var ra = pa * (1 - DUEL_TUNING.randomSwing + Math.random() * DUEL_TUNING.randomSwing * 2);
+        var rb = pb * (1 - DUEL_TUNING.randomSwing + Math.random() * DUEL_TUNING.randomSwing * 2);
+        var winner = ra >= rb ? a : b, loser = winner === a ? b : a;
+        var margin = Math.abs(ra - rb) / Math.max(1, Math.min(ra, rb));
+        return { winner: winner, loser: loser, powerA: pa, powerB: pb, rollA: ra, rollB: rb,
+                 damagePct: clamp(0.26 + clamp(margin, 0, 0.45) * 0.20 + Math.random() * 0.05,
+                                  DUEL_TUNING.loserDamage[0], DUEL_TUNING.loserDamage[1]) };
+      }
+      function duelMoraleMul(u) {
+        if (!B || !B.morale || !u) return 1;
+        var m = B.morale[u.side];
+        return m && m.t > 0 && (!m.troopsOnly || !u.isGen) ? m.mul : 1;
+      }
+      function pickDuelPair() {
+        if (!B) return null;
+        var best = null, bestScore = -1e9;
+        B.gens[0].filter(aliveUnit).forEach(function (a) {
+          B.gens[1].filter(aliveUnit).forEach(function (b) {
+            var da = duelDescriptorForUnit(a), db = duelDescriptorForUnit(b);
+            var score = duelBattleChance(da, db) * 100 + (duelFame(a.u) + duelFame(b.u)) * 4 -
+                        Math.abs(a.squad.level - b.squad.level) * 1.5 -
+                        (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) * 2) / 180;
+            if (score > bestScore) { bestScore = score; best = [a, b]; }
+          });
+        });
+        return best;
+      }
+      function maybeStartDuel(dt) {
+        if (!B || B.done || B.duel || B.duelDone || B.t < 1.2) return false;
+        var pair = pickDuelPair();
+        if (!pair) return false;
+        var a = pair[0], b = pair[1];
+        var chance = duelBattleChance(duelDescriptorForUnit(a), duelDescriptorForUnit(b));
+        var engaged = Math.abs(a.x - b.x) <= 385 && Math.abs(a.y - b.y) <= 128;
+        if (!B.duelEngaged && engaged) {
+          B.duelEngaged = true; B.duelCheckT = DUEL_TUNING.repeatEvery;
+          return Math.random() < chance * DUEL_TUNING.firstCheckShare && startDuel(a, b);
+        }
+        B.duelCheckT -= dt;
+        if (B.duelCheckT <= 0) {
+          B.duelCheckT = DUEL_TUNING.repeatEvery;
+          return Math.random() < chance * DUEL_TUNING.repeatCheckShare && startDuel(a, b);
+        }
+        return false;
+      }
+      function duelSkillFor(u, occurrence, final) {
+        if (final) return skillUnlocked(u.squad, 3) ? 3 : skillUnlocked(u.squad, 1) ? 1 : 0;
+        return occurrence > 0 && skillUnlocked(u.squad, 1) ? 1 : 0;
+      }
+      function startDuel(a, b, opts) {
+        opts = opts || {};
+        if (!B || B.done || B.duel || B.duelDone || !a || !b || a.side === b.side ||
+            !aliveUnit(a) || !aliveUnit(b)) return false;
+        if (a.side !== 0) { var swap = a; a = b; b = swap; }
+        var outcome = rollDuelOutcome(duelDescriptorForUnit(a), duelDescriptorForUnit(b));
+        var winner = outcome.winner.unit, loser = outcome.loser.unit;
+        var count = Math.random() < 0.55 ? 5 : 4;
+        var attackers = [];
+        for (var i = count - 1; i >= 0; i--) attackers.unshift((count - 1 - i) % 2 === 0 ? winner : loser);
+        var seen = {};
+        var blows = attackers.map(function (attacker, i) {
+          var final = i === count - 1;
+          var occurrence = seen[attacker.u.id] || 0; seen[attacker.u.id] = occurrence + 1;
+          var idx = duelSkillFor(attacker, occurrence, final);
+          var dur = skillDuration(attacker.u, idx), hits = skillHits(attacker, idx);
+          return { attacker: attacker, defender: attacker === a ? b : a, skill: idx, final: final,
+                   dur: final ? 1.62 : 0.96, skillDur: dur, impactDone: false,
+                   impactAt: final ? 0.66 : clamp((hits.length ? hits[0][0] : dur * 0.55) / dur, 0.34, 0.72) };
+        });
+        var center = WORLD_W / 2;
+        var spots = B.units.map(function (u, i) {
+          var tx, ty = u.y;
+          if (u === a || u === b) { tx = center + (u === a ? -118 : 118); ty = 78; }
+          else if (u.side === 0) tx = clamp(Math.min(u.x, center - 282 - (i % 4) * 46), 52, center - 238);
+          else tx = clamp(Math.max(u.x, center + 282 + (i % 4) * 46), center + 238, WORLD_W - 52);
+          return { u: u, x: u.x, y: u.y, tx: tx, ty: ty };
+        });
+        B.duelDone = true;
+        B.projs.length = 0; /* tên đang bay hạ xuống, hai quân ngừng tay xem đấu */
+        B.units.forEach(function (u) {
+          if (!aliveUnit(u)) return;
+          u.skill = -1; u.atkT = -1; u.target = null; u.st = 'run';
+        });
+        B.duel = { a: a, b: b, winner: winner, loser: loser, center: center, spots: spots,
+                   t: 0, phase: 'intro', phaseT: 0, blow: 0, blows: blows, impactT: 0, knock: 0,
+                   damagePct: outcome.damagePct, damageTotal: loser.max * outcome.damagePct,
+                   damageApplied: 0, powerA: outcome.powerA, powerB: outcome.powerB,
+                   rollA: outcome.rollA, rollB: outcome.rollB, resolved: false,
+                   skipped: false, forced: !!opts.force, cheered: false };
+        sfx('duelHorn', 1, { source: 'general', kind: 'event', actor: 'duel' });
+        buildBattleUI();
+        return true;
+      }
+      function forceDuel() {
+        var pair = pickDuelPair();
+        return !!pair && startDuel(pair[0], pair[1], { force: true });
+      }
+      function applyDuelDamage(target, dmg, source, final) {
+        if (!aliveUnit(target) || !(dmg > 0)) return 0;
+        var dealt = Math.min(dmg, Math.max(0, target.hp)), defeated = false;
+        target.hp -= dmg; target.flash = 1;
+        addFloatB(target.x, target.y, String(Math.round(dmg)), final ? '#ffd23e' : '#ffffff',
+                  final, 238, { priority: final });
+        if (target.hp <= 0) {
+          defeated = true; target.hp = 0; target.st = 'dead'; target.deathT = 0;
+          target.skill = -1; target.atkT = -1;
+          addFloatB(target.x, target.y, target.u.name + ' ngã xuống!', '#ffd23e', true, 282, { priority: true });
+          B.units.forEach(function (q) { if (q.gen === target && aliveUnit(q)) { q.st = 'flee'; q.skill = -1; q.atkT = -1; } });
+        } else if (final && target.hp <= target.max * 0.12) {
+          defeated = true; target.st = 'rout'; target.skill = -1; target.atkT = -1;
+          addFloatB(target.x, target.y, target.u.name + ' trọng thương rút lui!', '#f2cd6a', true, 282, { priority: true });
+          B.units.forEach(function (q) { if (q.gen === target && aliveUnit(q)) { q.st = 'flee'; q.skill = -1; q.atkT = -1; } });
+        }
+        if (source && dealt > 0) {
+          source.xpDamage = (source.xpDamage || 0) + dealt;
+          if (defeated) source.xpGenKills = (source.xpGenKills || 0) + 1;
+          gainXp(source.squad, dealt / XP_REWARDS.damage + (defeated ? XP_REWARDS.generalKill : 0), source);
+        }
+        return dealt;
+      }
+      function resolveDuel() {
+        var D = B && B.duel;
+        if (!D || D.resolved) return;
+        D.resolved = true;
+        B.morale[D.winner.side] = { mul: DUEL_TUNING.winnerMorale, t: DUEL_TUNING.moraleSecs, troopsOnly: true };
+        B.morale[D.loser.side] = { mul: DUEL_TUNING.loserMorale, t: DUEL_TUNING.moraleSecs, troopsOnly: false };
+        var famousWin = D.winner.side === 0 && duelFame(D.loser.u) >= 2;
+        var xp = famousWin ? 85 : 38;
+        var gold = famousWin && Math.random() < 0.60 ? 60 + Math.round(Math.random() * 50) : 0;
+        gainXp(D.winner.squad, xp, D.winner);
+        if (gold) G.gold += gold;
+        B.duelResult = { winnerId: D.winner.u.id, loserId: D.loser.u.id,
+                         winnerName: D.winner.u.name, loserName: D.loser.u.name,
+                         winnerSide: D.winner.side, damagePct: D.damagePct,
+                         damage: Math.round(D.damageTotal), xp: xp, gold: gold,
+                         skipped: !!D.skipped, blows: D.blows.length };
+        addFloatB(D.winner.x, D.winner.y, 'SĨ KHÍ +15%', '#8fe8ae', true, 300, { priority: true });
+        if (aliveUnit(D.loser)) addFloatB(D.loser.x, D.loser.y, 'RUNG ĐỘNG -10%', '#ffb09a', true, 300, { priority: true });
+        toast('⚔️ <b>' + D.winner.u.name + '</b> thắng đơn đấu ' + D.loser.u.name +
+              ' · lính phe thắng +15% công, phe thua -10% trong 20 giây' +
+              (gold ? ' · +' + gold + ' vàng' : ''), 3600);
+        logEvent('Đơn đấu: ' + D.winner.u.name + ' thắng ' + D.loser.u.name + (gold ? ', +' + gold + ' vàng' : ''));
+        refreshTop(); buildBattleUI();
+      }
+      function startDuelBlow() {
+        var D = B.duel, blow = D.blows[D.blow];
+        D.phase = 'blow'; D.phaseT = 0; D.knock = 0;
+        D.a.x = D.center - 118; D.b.x = D.center + 118; D.a.y = D.b.y = 78;
+        [D.a, D.b].forEach(function (u) {
+          if (aliveUnit(u)) { u.st = 'idle'; u.skill = -1; u.atkT = -1; }
+        });
+        D.a.dir = 1; D.b.dir = -1;
+        blow.attacker.skill = blow.skill; blow.attacker.skillT = 0; blow.attacker.fired = {};
+        B.floats = B.floats.filter(function (f) { return f.kind !== 'skill'; });
+        addFloatB(blow.attacker.x, 78, blow.attacker.u.skills[blow.skill],
+                  blow.final ? '#ffd23e' : blow.attacker.side === 0 ? '#a9f5c8' : '#ffd0c2',
+                  blow.final, 318, { priority: true, kind: 'skill', skillIdx: blow.skill, fac: blow.attacker.fac });
+        if (blow.final) {
+          var el = auElementOf(blow.attacker.u);
+          sfx((blow.skill === 3 ? 'ult' : 'skill') + el.charAt(0).toUpperCase() + el.slice(1),
+              0.96, auUnitOpts(blow.attacker, 'skillCast'));
+        } else {
+          sfx('swing' + auWeaponName(auWeaponKind(blow.attacker.u)), 0.95, auUnitOpts(blow.attacker, 'swing'));
+        }
+        buildBattleUI();
+      }
+      function duelImpact(blow) {
+        var D = B.duel;
+        blow.impactDone = true; D.impactT = blow.final ? 0.42 : 0.28;
+        D.knock = blow.final ? 58 : 30;
+        B.shake = Math.max(B.shake, blow.final ? 10 : 4.5);
+        sfx('clang' + auWeaponName(auWeaponKind(blow.attacker.u)), 1, auUnitOpts(blow.attacker, 'hit'));
+        if (blow.final) {
+          sfx('duelFinal', 1, { source: 'general', kind: 'event', actor: 'duel' });
+          D.damageApplied += applyDuelDamage(D.loser, Math.max(0, D.damageTotal - D.damageApplied), D.winner, true);
+          resolveDuel();
+          return;
+        }
+        var target = blow.defender;
+        var wanted = target.max * (target === D.loser ? 0.035 : 0.020);
+        /* Đòn trao đổi chỉ sượt/đỡ: không ai gục trước đòn quyết định. */
+        var chip = Math.min(wanted, Math.max(0, target.hp - target.max * 0.135));
+        if (chip >= 1) {
+          var dealt = applyDuelDamage(target, chip, blow.attacker, false);
+          if (target === D.loser) D.damageApplied += dealt;
+        } else {
+          target.flash = 1;
+          addFloatB(target.x, target.y, 'ĐỠ ĐÒN', '#dcebf7', false, 238);
+        }
+      }
+      function endDuel() {
+        if (!B || !B.duel) return false;
+        B.duel = null;
+        B.units.forEach(function (u) {
+          if (!aliveUnit(u)) return;
+          u.skill = -1; u.atkT = -1; u.target = null; u.st = 'run';
+          u.atkCd = Math.max(u.atkCd, 0.30); u.thinkT = Math.min(u.thinkT, 0.25);
+        });
+        buildBattleUI();
+        return true;
+      }
+      function skipDuel() {
+        var D = B && B.duel;
+        if (!D) return false;
+        D.skipped = true;
+        D.spots.forEach(function (q) { if (aliveUnit(q.u)) { q.u.x = q.tx; q.u.y = q.ty; } });
+        if (!D.resolved) {
+          D.damageApplied += applyDuelDamage(D.loser, Math.max(0, D.damageTotal - D.damageApplied), D.winner, true);
+          resolveDuel();
+        }
+        return endDuel();
+      }
+      function updateDuel(dt) {
+        var D = B.duel;
+        if (!D) return;
+        D.t += dt; D.phaseT += dt; D.impactT = Math.max(0, D.impactT - dt);
+        B.camX += (D.center - B.camX) * Math.min(1, dt * 4.2);
+        B.units.forEach(function (u) {
+          u.t += dt; u.flash = Math.max(0, u.flash - dt * 5);
+          u.levelFlashT = Math.max(0, (u.levelFlashT || 0) - dt);
+          if (u.st === 'dead') u.deathT += dt;
+          else if (aliveUnit(u) && u !== D.a && u !== D.b && D.phase !== 'intro') {
+            u.st = 'idle'; u.skill = -1; u.atkT = -1; u.dir = D.center >= u.x ? 1 : -1;
+          }
+        });
+        if (D.phase === 'intro') {
+          var p = clamp(D.phaseT / 1.15, 0, 1), e = p * p * (3 - 2 * p);
+          D.spots.forEach(function (q) {
+            if (!aliveUnit(q.u)) return;
+            q.u.x = lerp(q.x, q.tx, e); q.u.y = lerp(q.y, q.ty, e);
+            q.u.st = p < 0.92 ? 'run' : 'idle';
+            q.u.dir = q.u === D.a ? 1 : q.u === D.b ? -1 : D.center >= q.u.x ? 1 : -1;
+          });
+          if (D.phaseT >= 1.15) startDuelBlow();
+          return;
+        }
+        if (D.phase === 'blow') {
+          var blow = D.blows[D.blow], q = clamp(D.phaseT / blow.dur, 0, 1);
+          /* Đòn cuối chậm lại ở đoạn vung rồi mới nổ; đòn thường giữ nhịp thật. */
+          var animP = blow.final
+            ? (q < 0.58 ? q * 0.72 : 0.4176 + (q - 0.58) / 0.42 * 0.5824)
+            : q;
+          blow.attacker.skillT = Math.min(blow.skillDur, blow.skillDur * animP);
+          if (!blow.impactDone && q >= blow.impactAt) duelImpact(blow);
+          if (blow.impactDone && aliveUnit(blow.defender)) {
+            var away = blow.defender === D.a ? -1 : 1;
+            var base = D.center + (blow.defender === D.a ? -118 : 118);
+            blow.defender.x = base + away * D.knock * Math.sin(clamp((q - blow.impactAt) / Math.max(0.01, 1 - blow.impactAt), 0, 1) * Math.PI);
+          }
+          if (D.phaseT >= blow.dur) {
+            blow.attacker.skill = -1; D.blow++;
+            if (D.blow < D.blows.length) startDuelBlow();
+            else {
+              D.phase = 'pose'; D.phaseT = 0;
+              [D.a, D.b].forEach(function (u) { if (aliveUnit(u)) { u.skill = -1; u.atkT = -1; u.st = 'idle'; } });
+              D.winner.buffT = Math.max(D.winner.buffT, 2.2);
+              if (skillUnlocked(D.winner.squad, 2)) { D.winner.skill = 2; D.winner.skillT = 0; }
+              if (!D.cheered) {
+                D.cheered = true;
+                sfx('duelCheer', 1, { source: 'general', kind: 'event', actor: 'duel' });
+              }
+              buildBattleUI();
+            }
+          }
+          return;
+        }
+        if (D.phase === 'pose') {
+          if (D.winner.skill === 2) D.winner.skillT = Math.min(skillDuration(D.winner.u, 2),
+            skillDuration(D.winner.u, 2) * clamp(D.phaseT / 1.05, 0, 1));
+          if (D.phaseT >= 1.08) endDuel();
+        }
+      }
+
       function updateBattle(dt) {
-        B.t += dt;
-        updateReinforcements(dt);
         B.shake *= Math.pow(0.002, dt);
         for (var fi = B.floats.length - 1; fi >= 0; fi--) {
           var fl = B.floats[fi]; fl.age += dt;
           if (fl.age >= (fl.kind ? 1.55 : 1.25)) { B.floats.splice(fi, 1); B.floatPool.push(fl); }
         }
+        if (B.duel) { updateDuel(dt); return; }
+        B.t += dt;
+        B.morale.forEach(function (m) { m.t = Math.max(0, m.t - dt); });
+        updateReinforcements(dt);
+        if (maybeStartDuel(dt)) return;
         /* đạn tên / cầu lửa */
         for (var pi = B.projs.length - 1; pi >= 0; pi--) {
           var prj = B.projs[pi];
@@ -19251,7 +19630,7 @@
             u.atkT += dt;
             if (!u.atkHit && u.atkT >= u.atkDur * 0.48) {
               u.atkHit = true;
-              var mul = (u.side === 0 ? 1.08 : 0.88) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) * (u.side === 0 ? evDamageMul() : 1);
+              var mul = (u.side === 0 ? 1.08 : 0.88) * (u.buffT > 0 ? 1.18 : 1) * (u.dmgMul || 1) * duelMoraleMul(u) * (u.side === 0 ? evDamageMul() : 1);
               var dmg = (u.isGen ? 82 * (u.u.dmg || 1) * levelMul(u.squad.level) * (1 + artBonus(u.squad).atk / 100) : (u.u.id === 'yBinh' ? 12 : u.ranged ? 30 : 37)) * mul;
               if (u.ranged) {
                 if (B.projs.length < perfCfg().projs) {
@@ -19446,12 +19825,13 @@
         showOverlay('<h3>' + head + '</h3><p>' + msg + '</p>' +
           '<div class="rtk-stats"><span>' + B.title + '</span><span>' + fmtTime(B.t) + '</span>' +
           (winner === 0 ? '<span>+' + (node && node.type === 'city' ? 140 : 70) + ' vàng chiến lợi</span>' : '') +
+          (B.duelResult ? '<span>⚔️ Đơn đấu: ' + B.duelResult.winnerName + ' thắng ' + B.duelResult.loserName + '</span>' : '') +
           (B._drop ? '<span style="color:' + ART_RARITY[B._drop.rarity].color + '">Thần khí: ' + B._drop.name + ' · ' + ART_RARITY[B._drop.rarity].name + '</span>' : '') + '</div>' +
           '<p style="font-size:12.5px">' + line[0] + '<br>— ' + line[1] + '</p>' +
           '<button class="rtk-big-btn" data-rtk="map">Về bản đồ</button>');
       }
       function retreatBattle() {
-        if (!B || B.done) return;
+        if (!B || B.done || B.duel) return false;
         B.retreatSide = 0; /* rút lui mất thêm 15% lính còn lại */
         var node = B.node;
         finishBattle(1);
@@ -20471,12 +20851,93 @@
         }
         c.restore();
       }
+      function drawDuelOverlay(c, w, h, X, Y, s) {
+        var D = B.duel;
+        if (!D) return;
+        var cx = X(D.center), gy = Y(78);
+        c.save();
+        /* Vòng đấu trên mặt đất + tối nhẹ hai mép để mắt dồn vào giữa. */
+        c.globalCompositeOperation = 'lighter';
+        [0, 1].forEach(function (i) {
+          c.beginPath();
+          c.ellipse(cx, gy + 5, (235 - i * 28) * s, (38 - i * 5) * s, 0, 0, TAU);
+          c.strokeStyle = i ? 'rgba(255,233,168,0.55)' : 'rgba(242,184,33,0.82)';
+          c.lineWidth = i ? 1.2 : 2.2; c.stroke();
+        });
+        c.globalCompositeOperation = 'source-over';
+        if (D.impactT > 0) {
+          var iq = clamp(D.impactT / 0.42, 0, 1), iy = gy - 118 * s;
+          c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = iq;
+          c.strokeStyle = '#ffe9a8'; c.lineCap = 'round';
+          for (var i2 = 0; i2 < 14; i2++) {
+            var ang = i2 / 14 * TAU + D.blow * 0.37;
+            var r0 = 8 + (1 - iq) * 18, r1 = r0 + 18 + (i2 % 3) * 9;
+            c.lineWidth = i2 % 3 === 0 ? 2.6 : 1.5;
+            c.beginPath();
+            c.moveTo(cx + Math.cos(ang) * r0, iy + Math.sin(ang) * r0 * 0.78);
+            c.lineTo(cx + Math.cos(ang) * r1, iy + Math.sin(ang) * r1 * 0.78);
+            c.stroke();
+          }
+          c.beginPath(); c.arc(cx, iy, 7 + (1 - iq) * 10, 0, TAU);
+          c.fillStyle = 'rgba(255,240,190,0.9)'; c.fill();
+          c.restore();
+        }
+        var pw = Math.min(w - 16, 540), px = (w - pw) / 2, py = 62, ph = 94;
+        c.fillStyle = 'rgba(9,13,23,0.94)';
+        c.beginPath();
+        if (c.roundRect) c.roundRect(px, py, pw, ph, 14); else c.rect(px, py, pw, ph);
+        c.fill();
+        c.strokeStyle = 'rgba(242,184,33,0.92)'; c.lineWidth = 1.8; c.stroke();
+        c.fillStyle = '#b3271e'; c.fillRect(px + 18, py, pw - 36, 3);
+        c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+        c.fillStyle = '#f2cd6a'; c.font = '900 13px "Be Vietnam Pro", sans-serif';
+        c.fillText(D.phase === 'pose' ? '⚔️ ' + D.winner.u.name.toUpperCase() + ' THẮNG ĐƠN ĐẤU' : '⚔️ ĐƠN ĐẤU', w / 2, py + 20);
+        var title = D.a.u.name + '  vs  ' + D.b.u.name, fs = 19;
+        c.font = '900 ' + fs + 'px "Be Vietnam Pro", sans-serif';
+        while (fs > 13 && c.measureText(title).width > pw - 24) {
+          fs--; c.font = '900 ' + fs + 'px "Be Vietnam Pro", sans-serif';
+        }
+        c.fillStyle = '#fff6dd'; c.fillText(title, w / 2, py + 45);
+        var bw = (pw - 42) / 2;
+        [D.a, D.b].forEach(function (u, i) {
+          var bx = px + 14 + i * (bw + 14), by = py + 56;
+          var frac = clamp(u.hp / u.max, 0, 1);
+          c.fillStyle = 'rgba(255,255,255,0.16)';
+          c.beginPath();
+          if (c.roundRect) c.roundRect(bx, by, bw, 10, 5); else c.rect(bx, by, bw, 10);
+          c.fill();
+          c.fillStyle = i === 0 ? (frac < 0.3 ? '#e5482e' : '#3fd96e') : '#e5482e';
+          if (frac > 0) {
+            c.beginPath();
+            if (c.roundRect) c.roundRect(i === 0 ? bx : bx + bw * (1 - frac), by, bw * frac, 10, 5);
+            else c.rect(i === 0 ? bx : bx + bw * (1 - frac), by, bw * frac, 10);
+            c.fill();
+          }
+          c.fillStyle = '#c4d5e4'; c.font = '800 10.5px "Be Vietnam Pro", sans-serif';
+          c.textAlign = i === 0 ? 'left' : 'right';
+          c.fillText('Lv' + u.squad.level + ' · ' + Math.max(0, Math.round(u.hp)) + '/' + Math.round(u.max),
+                     i === 0 ? bx : bx + bw, py + 82);
+        });
+        var blow = D.phase === 'blow' ? D.blows[D.blow] : null;
+        if (blow && blow.final && !blow.impactDone) {
+          c.textAlign = 'center'; c.font = '900 11px "Be Vietnam Pro", sans-serif';
+          var label = 'ĐÒN QUYẾT ĐỊNH', lw = c.measureText(label).width + 24;
+          c.fillStyle = 'rgba(90,18,10,0.94)';
+          c.beginPath();
+          if (c.roundRect) c.roundRect(w / 2 - lw / 2, py + ph + 7, lw, 24, 999);
+          else c.rect(w / 2 - lw / 2, py + ph + 7, lw, 24);
+          c.fill(); c.strokeStyle = '#f2b821'; c.lineWidth = 1.2; c.stroke();
+          c.fillStyle = '#ffe9a8'; c.fillText(label, w / 2, py + ph + 23);
+        }
+        c.restore();
+      }
       function drawBattle(c) {
         var w = CV.w, h = CV.h;
         /* Đúng một nửa công thức cũ (582→1164, 370→740): thân tướng/lính và
            VFX trong hệ thân còn 50%, trường nhìn ngang rộng gấp đôi. Các hàng
            được giãn theo chiều sâu riêng để quân nhỏ không dính thành một cục. */
         var s = Math.min(clamp(w / 1164, 0.265, 0.55), h / 740);
+        if (B.duel) s *= 1.24; /* cắt cảnh gần cố định, nền chỉ đệm lại một lần */
         var half = w / (2 * s);
         var camX = half * 2 >= WORLD_W + 80 ? WORLD_W / 2
           : clamp(B.camX, half - 30, WORLD_W - half + 30);
@@ -20496,6 +20957,8 @@
         units.forEach(function (u) {
           if (u.st === 'gone') return;
           var px = X(u.x), py = Y(u.y);
+          var duelWatch = !!B.duel && u !== B.duel.a && u !== B.duel.b && aliveUnit(u);
+          if (duelWatch) py -= Math.abs(Math.sin(B.duel.t * 7 + u.t * 2.1)) * 3.2; /* quân hò reo tại chỗ */
           if (px < -260 * s || px > w + 260 * s) return;
           var H = 150 * (u.u.scale / 1.25) * s;
           /* Thân nhân vật lấy từ sprite đệm; chỉ tướng/lính đang tung skill
@@ -20513,6 +20976,7 @@
           } else if (u.st === 'run' || u.st === 'flee' || u.st === 'rout') { action = 'run'; actionT = u.t; }
           else { action = 'idle'; actionT = u.t; }
           c.save();
+          if (duelWatch) c.globalAlpha = 0.74;
           c.translate(px, py);
           c.scale(u.dir * H, H);
           if (u.buffT > 0 && aliveUnit(u)) {
@@ -20680,6 +21144,7 @@
           c.restore();
         });
         c.restore();
+        if (B.duel) drawDuelOverlay(c, w, h, X, Y, s);
         /* thanh trận: tên trận, đồng hồ, thế trận, minimap */
         c.save();
         c.fillStyle = 'rgba(8,16,26,0.86)';
@@ -22226,16 +22691,30 @@
         var counts = [0, 1].map(function (side) {
           return B.units.filter(function (u) { return u.side === side && aliveUnit(u); }).length;
         });
-        var html = '<span class="rtk-auto-badge">' + ico('swords', '#8fe8ae') + 'TỰ ĐÁNH</span>' +
-          '<span class="rtk-battle-count">' + ico('troops', '#57d982') + counts[0] + '</span>' +
-          '<span class="rtk-battle-vs">VS</span>' +
-          '<span class="rtk-battle-count">' + ico('troops', FAC[B.enemyFac].light) + counts[1] + '</span>' +
-          (B.wallMax ? '<span class="rtk-battle-count" title="HP tường thành">' + ico('wall', '#c9b48e') + Math.ceil(B.wallHp) + '</span>' : '');
+        var skipBtn = $('rtk-duel-skip'), retreatBtn = $('rtk-retreat');
+        if (skipBtn) skipBtn.hidden = !B.duel;
+        if (retreatBtn) retreatBtn.disabled = !!B.duel;
+        var morale = B.morale && B.morale[0];
+        var html = B.duel
+          ? '<span class="rtk-auto-badge rtk-duel-badge">⚔️ ĐƠN ĐẤU</span>' +
+            '<span class="rtk-battle-count">' + (B.duel.phase === 'intro' ? 'Vào thế'
+              : B.duel.phase === 'pose' ? 'Kết thúc'
+              : 'Đòn ' + (B.duel.blow + 1) + '/' + B.duel.blows.length) + '</span>'
+          : '<span class="rtk-auto-badge">' + ico('swords', '#8fe8ae') + 'TỰ ĐÁNH</span>' +
+            '<span class="rtk-battle-count">' + ico('troops', '#57d982') + counts[0] + '</span>' +
+            '<span class="rtk-battle-vs">VS</span>' +
+            '<span class="rtk-battle-count">' + ico('troops', FAC[B.enemyFac].light) + counts[1] + '</span>' +
+            (morale && morale.t > 0 ? '<span class="rtk-morale' + (morale.mul < 1 ? ' bad' : '') + '">⚔ ' +
+              (morale.mul > 1 ? '+15%' : '-10%') + ' · ' + Math.ceil(morale.t) + 's</span>' : '') +
+            (B.wallMax && !(morale && morale.t > 0) ? '<span class="rtk-battle-count" title="HP tường thành">' + ico('wall', '#c9b48e') + Math.ceil(B.wallHp) + '</span>' : '');
         var el = $('rtk-battle-status');
         if (el && el._h !== html) { el._h = html; el.innerHTML = html; }
       }
       $('rtk-retreat').addEventListener('click', function () {
         ensureAudio(); retreatBattle();
+      });
+      $('rtk-duel-skip').addEventListener('click', function () {
+        ensureAudio(); skipDuel();
       });
 
       function showOverlay(html, cls) {
@@ -22283,6 +22762,7 @@
           '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b> từ một mình <b>Thành Đô</b> với 3 tướng yếu nhất của Thục cấp 1-2, không thần khí — Ngụy và Ngô cũng chỉ có 3 tướng yếu nhất. Danh tướng mạnh phải chiêu mộ dần, thần khí chỉ đến từ sự kiện. Ngụy giữ Lạc Dương, Ngô giữ Kiến Nghiệp; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
           '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Danh sách tướng</b> (xem chỉ số, skill, lắp thần khí và điều đi) và <b>Danh sách thần khí</b>. Điều quân vẫn làm khi chạm điểm của ta hoặc điểm địch. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân Thục đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
+          '<p><b>Đơn đấu tướng:</b> khi hai phe đều có tướng trong trận, có tỉ lệ hai tướng thách đấu một chọi một — tối đa một lần mỗi trận, cấp càng gần và càng nổi danh càng dễ xảy ra. Hai quân ngừng tay xem hai tướng trao đổi 4-5 đòn bằng skill thật; kết quả theo cấp, chỉ số, thần khí, máu hiện tại và một phần may rủi nên kẻ yếu vẫn có thể lật kèo. Tướng thua mất 25-40% máu tối đa, lính phe thắng +15% công còn phe thua -10% trong 20 giây. Bấm BỎ QUA hoặc nút tốc độ để qua hoạt cảnh; đang đơn đấu chưa rút lui được.</p>' +
           '<p><b>Sự kiện</b> đến mỗi 100-150 giây và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
           '</div></details>' + eventLogHtml() +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
@@ -22293,7 +22773,9 @@
         toast(ico(G.paused ? 'pause' : 'play', '#ffe9a8'), 1100);
       });
       $('rtk-speed').addEventListener('click', function () {
-        ensureAudio(); G.speed = G.speed === 1 ? 2 : 1;
+        ensureAudio();
+        if (B && B.duel) { skipDuel(); return; } /* chạm tốc độ trong duel = bỏ qua */
+        G.speed = G.speed === 1 ? 2 : 1;
         syncSpeedBtn();
       });
       $('rtk-sound').addEventListener('click', function () {
@@ -22424,7 +22906,7 @@
         var t0 = performance.now(), drew = false, stepped = false;
         var active = !G.paused && !overlayOpen && !G.over;
         if (active) {
-          gameAcc += dt * G.speed;
+          gameAcc += dt * (B && B.duel ? 1 : G.speed); /* trận mặc định x2, duel luôn x1 dễ xem */
           var steps = 0;
           while (gameAcc >= GAME_STEP && steps < 4) {
             if (overlayOpen) break;
@@ -22545,6 +23027,11 @@
         generalCombatStats: generalCombatStats, skillDetail: skillDetail,
         get detailGenI() { return detailGenI; }, get detailArtId() { return detailArtId; },
         artifactHolder: artifactHolder, hurt: hurt, fireSkillHit: fireSkillHit, unitSprite: unitSprite,
+        DUEL_TUNING: DUEL_TUNING, duelBattleChance: duelBattleChance, duelPower: duelPower,
+        rollDuelOutcome: rollDuelOutcome, pickDuelPair: pickDuelPair, startDuel: startDuel,
+        forceDuel: forceDuel, skipDuel: skipDuel, updateDuel: updateDuel,
+        duelMoraleMul: duelMoraleMul, autoResolve: autoResolve,
+        duelDescriptorForSquad: duelDescriptorForSquad, duelDescriptorForUnit: duelDescriptorForUnit,
         spriteKeys: function () { return Array.from(SPRITES.keys()); }, get CV() { return CV; },
         audio: { sfx: sfx, ensureAudio: ensureAudio, log: AU_LOG, state: state,
                  get battle() { return AU_BATTLE; }, get marching() { return AU_MARCHING; },
