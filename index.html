@@ -2136,6 +2136,33 @@
       #rtk-game.rtk-tiny .rtk7-gen small { font-size: 10.5px; }
       #rtk-game.rtk-tiny .rtk7-gen em { font-size: 9px; padding: 0 5px; }
       #rtk-game.rtk-tiny .rtk7-start { min-height: 48px; font-size: 16px; }
+      /* ===== HAI CHỖ NHỎ XÍU VỪA ĐỦ (ảnh gạch đỏ 2026-12-15) =====
+         1) Thẻ mục tiêu màn rảnh thôi giãn chiếm hết panel với chữ 19px
+            ba dòng: đúng 50px, hai dòng nhỏ một hàng mỗi dòng (tên
+            mục tiêu 13.5px, số liệu 11.5px), biểu tượng nhỏ theo.
+            Cụm mục tiêu + hai nút căn giữa panel; khung bản đồ/panel
+            vẫn cố định mọi trạng thái nên điểm trên bản đồ không xê dịch.
+         2) Thanh Qua tháng truyền thống: một hàng mỏng ~44px (cũ ~57px),
+            ngày tháng/lệnh hai dòng chữ nhỏ bên trái, nút Qua tháng gọn
+            nhưng vẫn cao 40px để chạm trúng. Phần cao tiết kiệm trả cho
+            panel phía trên (danh sách/chiêu mộ thấy thêm). */
+      .rtk3-idle { justify-content: center; gap: 8px; padding: 8px 10px; }
+      .rtk3-objective { flex: none; min-height: 50px; height: 50px; gap: 8px;
+        padding: 4px 10px; border-radius: 12px; }
+      .rtk3-objective > .rtk-ico:first-child { width: 20px; height: 20px; flex: none; }
+      .rtk3-objective > .rtk-ico:last-child { width: 14px; height: 14px; flex: none; }
+      .rtk3-objective b { font-size: 13.5px; line-height: 1.2;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk3-objective small { margin-top: 1px; font-size: 11.5px; line-height: 1.2;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtk-turn-bar { gap: 8px; padding: 1px 1px 1px 10px; border-radius: 11px; }
+      .rtk-turn-bar .tx { line-height: 1.12; }
+      .rtk-turn-bar .tx b { font-size: 12.5px; }
+      .rtk-turn-bar .tx small { font-size: 10.5px; white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis; }
+      .rtk-turn-bar .tx small b { font-size: 10.5px; }
+      .rtk-end-turn { min-height: 40px; padding: 2px 14px; border-radius: 9px;
+        font-size: 14px; box-shadow: none; }
     </style>
   </head>
   <body>
@@ -26300,7 +26327,8 @@
         });
         var obj = nextObjective();
         var summary = '' + PN() + ' ' + citiesOf(PF()).length + '/' + CITY_TOTAL + ' thành · +' +
-          incG * incomeMul() + ' vàng · +' + incF * incomeMul() + ' lương ' + incomePer();
+          incG * incomeMul() + ' vàng · +' + incF * incomeMul() + ' lương' +
+          (turnMode() ? '/tháng' : '/5 giây');
         var line1 = obj
           ? '<button class="rtk3-objective" data-objective="' + obj.id +
             '" aria-label="Mục tiêu tiếp theo: chiếm ' + obj.name + ', địch khoảng ' +
