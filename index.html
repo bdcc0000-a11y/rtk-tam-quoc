@@ -1816,8 +1816,8 @@
       .rtk-card .rtk-fate p { margin: 0; font-size: 13px; line-height: 1.42; color: #dcebf7; }
       .rtk-fate.captured { border-color: rgba(242,184,33,.7); background: rgba(242,184,33,.10); }
       .rtk-fate.captured > span { background: #6b4d08; }
-      .rtk-fate.killed { border-color: rgba(229,72,46,.75); background: rgba(179,39,30,.14); }
-      .rtk-fate.killed > span { background: #5e130c; }
+      .rtk-fate.seized { border-color: rgba(201,150,42,.85); background: rgba(201,150,42,.16); }
+      .rtk-fate.seized > span { background: #7d5a10; }
       .rtk6-prisoner { border: 1.5px solid rgba(242,184,33,.65); border-radius: 12px;
         background: rgba(242,184,33,.07); padding: 6px 7px 7px; display: grid; gap: 6px; }
       .rtk6-pr-top { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 8px; align-items: center; }
@@ -1829,9 +1829,8 @@
         background: #1d3044; color: #e8f0f6; padding: 4px 7px; text-align: center; }
       .rtk6-pr-acts button b { display: block; font-size: 13px; line-height: 1.15; }
       .rtk6-pr-acts button small { display: block; color: #93a9bd; font-size: 11px; font-weight: 800; line-height: 1.25; }
-      .rtk6-pr-acts button.hot { border-color: #c9962a; background: rgba(242,184,33,.16); }
-      .rtk6-pr-acts button.danger { border-color: rgba(229,72,46,.65); }
-      .rtk6-pr-acts button.danger b { color: #ffb09a; }
+      .rtk6-pr-acts button.hot { border-color: #c9962a; background: rgba(242,184,33,.16);
+        grid-column: 1 / -1; } /* 3 lệnh: chiêu hàng trọn hàng, chuộc/thả chia đôi */
       .rtk6-pr-acts button:disabled { opacity: .45; }
       /* ===== CHỌN PHE: ván mới bắt đầu bằng Ngụy / Thục / Ngô =====
          Phủ trọn khung game, bản đồ đứng yên phía sau; mỗi thẻ là một lá
@@ -16946,8 +16945,9 @@
         });
       }
       function initArtifacts() {
-        /* Không ai có thần khí lúc mở ván: cả 40 món chỉ xuất hiện qua
-           sự kiện (thương nhân, cổ mộ, đấu tướng, kho thành...). */
+        /* Không ai có thần khí lúc mở ván: cả 40 món xuất hiện qua sự
+           kiện (thương nhân, cổ mộ, đấu tướng, kho thành...), rồi đổi
+           tay khi tướng cầm nó bị tước đoạt trong trận. */
         G.artOwner = {}; G.artEquip = {};
         ARTIFACTS.forEach(function (a) { a.forge = 0; });
         syncArtifactVisuals();
@@ -17421,7 +17421,7 @@
           buffs: {}, eventLog: [], treasure: null, aiEventT: 100 + Math.random() * 50,
           aiGold: {}, aiFood: {}, aiCityAt: {},
           aiRecruitT: {}, aiBuyT: {}, aiUpgradeT: {},
-          troopJoinT: {}, eliminated: {}, deadGens: {},
+          troopJoinT: {}, eliminated: {},
           nodeTakenAt: {}, threatSeen: 0, aiWarnAt: {}
         };
         FACTION_IDS.forEach(function (f) {
@@ -17462,7 +17462,7 @@
         try {
           var savedAt = Date.now();
           MEM_SAVE = JSON.stringify({
-            v: 12, playerFac: PF(), savedAt: savedAt, deadGens: G.deadGens || {}, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
+            v: 13, playerFac: PF(), savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
             incomeT: G.incomeT, aiT: G.aiT, speed: B ? B.mapSpeed : G.speed, sel: G.sel,
             battles: G.battles, captures: G.captures, offer: G.offer,
             owners: NODES.map(function (n) { return n.owner; }),
@@ -17481,7 +17481,7 @@
                        grace: s.grace || 0, marchDelay: s.marchDelay || 0, facing: s.facing, animT: s.animT || 0, thinkT: s.thinkT || 0,
                        comp: s.comp, level: s.level, xp: s.xp, freeDefender: !!s.freeDefender,
                        prisonerOf: s.prisonerOf || null, capturedAt: s.capturedAt || 0,
-                       prisonerT: s.prisonerT || 0, recruitTryT: s.recruitTryT || 0, dead: !!s.dead,
+                       prisonerT: s.prisonerT || 0, recruitTryT: s.recruitTryT || 0,
                        aiIntercept: s.aiIntercept || null, aiInterceptUntil: s.aiInterceptUntil || 0,
                        aiWarnFor: s.aiWarnFor || null, aiWarnT: s.aiWarnT || 0,
                        genHp: Math.round(s.genHp), alive: s.alive };
@@ -17498,12 +17498,13 @@
         try {
           var d = JSON.parse(MEM_SAVE);
           /* v10: mở ván 3 tướng yếu nhất + thần khí chỉ từ sự kiện. v11 thêm
-             số phận tướng (tù binh/tử trận); bản lưu v10 vẫn đọc được, tù
-             binh và sổ tử trận bắt đầu trống. v12 thêm phe người chơi đã
+             số phận tướng (tù binh/tử trận). v12 thêm phe người chơi đã
              chọn; ván v10/v11 chưa có trường này thì đúng là ván Thục cũ,
-             chơi tiếp nguyên phe, không bị bắt chọn lại. Cũ hơn nữa bị từ
-             chối an toàn. */
-          if (!d || (d.v !== 10 && d.v !== 11 && d.v !== 12) || !Array.isArray(d.owners) ||
+             chơi tiếp nguyên phe, không bị bắt chọn lại. v13 bỏ chết vĩnh
+             viễn: tướng đã tử trận/xử trảm trong bản lưu cũ được đưa lại
+             về pool phiêu bạt của phe mình để chiêu mộ tiếp, không mất
+             người. Cũ hơn nữa bị từ chối an toàn. */
+          if (!d || (d.v !== 10 && d.v !== 11 && d.v !== 12 && d.v !== 13) || !Array.isArray(d.owners) ||
               d.owners.length !== NODES.length || !Array.isArray(d.squads)) return false;
           newGame(FACTION_IDS.indexOf(d.playerFac) >= 0 ? d.playerFac : 'shu');
           G.gold = Number(d.gold) || 0; G.food = Number(d.food) || 0; G.time = Number(d.time) || 0;
@@ -17529,7 +17530,7 @@
             if (G.eliminated[f] == null) G.eliminated[f] = false;
             if (!Array.isArray(G.pools[f])) G.pools[f] = [];
           });
-          G.deadGens = d.deadGens && typeof d.deadGens === 'object' ? d.deadGens : {};
+          var oldDead = d.deadGens && typeof d.deadGens === 'object' ? d.deadGens : {};
           G.nodeTakenAt = d.nodeTakenAt && typeof d.nodeTakenAt === 'object' ? d.nodeTakenAt : {};
           G.threatSeen = d.threatSeen || 0;
           G.aiWarnAt = d.aiWarnAt && typeof d.aiWarnAt === 'object' ? d.aiWarnAt : {};
@@ -17569,9 +17570,13 @@
             s.aiIntercept = q.aiIntercept && unitById(q.aiIntercept) ? q.aiIntercept : null;
             s.aiInterceptUntil = q.aiInterceptUntil || 0;
             s.aiWarnFor = NODE[q.aiWarnFor] ? q.aiWarnFor : null; s.aiWarnT = q.aiWarnT || 0;
-            s.dead = !!q.dead || !!G.deadGens[q.gen];
-            if (s.prisonerOf || s.dead) { s.alive = false; s.path = []; s.mode = 'idle'; s.pendingNode = null; }
-            if (s.dead) { s.prisonerOf = null; s.genHp = 0; s.comp = {}; s.troops = 0; }
+            if (s.prisonerOf) { s.alive = false; s.path = []; s.mode = 'idle'; s.pendingNode = null; }
+            if (q.dead || oldDead[q.gen]) {
+              /* bản cũ ghi tử trận: đội quân tan, người chờ hồi về pool ở dưới */
+              s.alive = false; s.prisonerOf = null; s.path = []; s.mode = 'idle';
+              s.pendingNode = null; s.genHp = 0; s.comp = {}; s.troops = 0;
+              if (!oldDead[q.gen]) oldDead[q.gen] = { fac: q.fac, level: q.level };
+            }
           });
           if (d.artOwner && d.artEquip) { /* bản lưu v8 chưa có thần khí thì giữ bộ mở ván */
             G.artOwner = {}; G.artEquip = {};
@@ -17585,9 +17590,27 @@
             syncArtifactVisuals();
             G.squads.forEach(function (q) { q.genHp = clamp(q.genHp, 0, genMax(q)); });
           }
-          FACTION_IDS.forEach(function (f) {
-            if (G.pools[f]) G.pools[f] = G.pools[f].filter(function (id) { return !G.deadGens[id]; });
+          /* Hồi tướng bản cũ: không ai chết vĩnh viễn nữa. Tướng từng bị
+             ghi tử trận/xử trảm trở lại pool phiêu bạt của phe mình (phe
+             cũ hết thành thì về pool người chơi), chiêu mộ lại như tướng
+             mới; thần khí họ từng cầm đã theo luật cũ nên không mang theo. */
+          var revived = 0;
+          Object.keys(oldDead).forEach(function (id) {
+            if (!unitById(id)) return;
+            if (G.squads.some(function (q) { return q.gen === id && (q.alive || q.prisonerOf); })) return;
+            delete G.artEquip[id];
+            var info = oldDead[id] || {};
+            var fac = FACTION_IDS.indexOf(info.fac) >= 0 ? info.fac : unitById(id).faction;
+            if (fac !== PF() && !citiesOf(fac).length) fac = PF();
+            FACTION_IDS.forEach(function (f) {
+              G.pools[f] = (G.pools[f] || []).filter(function (q) { return q !== id; });
+            });
+            G.pools[fac].push(id); revived++;
           });
+          if (revived) {
+            syncArtifactVisuals();
+            logEvent('Tin tử trận là sai: ' + revived + ' tướng trọng thương lưu lạc nay lại phiêu bạt chờ chiêu mộ.');
+          }
           G.sel = clamp(Math.round(d.sel == null ? -1 : d.sel), -1, Math.max(-1, playerSquads().length - 1));
           MEM_SAVE_AT = d.savedAt || MEM_SAVE_AT;
           factionSelectPending = false; /* ván thật đã khôi phục: không chọn lại phe */
@@ -17656,7 +17679,7 @@
           s.alive = false; s.path = []; s.mode = 'idle';
           s.capNode = null; s.pendingNode = null;
           var homeFac = unitById(s.gen) && unitById(s.gen).faction;
-          if (!isDeadGen(s.gen) && !s.prisonerOf && homeFac && G.pools[homeFac] && G.pools[homeFac].indexOf(s.gen) < 0 &&
+          if (!s.prisonerOf && homeFac && G.pools[homeFac] && G.pools[homeFac].indexOf(s.gen) < 0 &&
               !G.squads.some(function (q) { return q !== s && q.alive && q.gen === s.gen; })) {
             G.pools[homeFac].push(s.gen);
           }
@@ -17674,44 +17697,44 @@
         }
       }
       /* ================= SỐ PHẬN TƯỚNG SAU TRẬN =================
-         Đối xứng cả 3 phe, kể cả tướng của người chơi. Tướng ngã xuống
-         (máu 0), trọng thương rút khỏi sân, hoặc còn đứng mà phe thua tan
-         vỡ đều phải bốc số phận thay vì luôn sống sót:
-           gốc khi ngã xuống phe thua: bỏ chạy 55% · bị bắt 30% · tử trận 15%
-           trọng thương rút: dễ thoát hơn (+12% chạy); còn đứng lúc quân tan:
-           85% thoát; phe thắng chỉ tướng máu 0 mới bốc và 90% được quân
-           mình cứu. Thua đơn đấu (-13% chạy), bị vây kín không đường lui
-           (-18% chạy) thì dễ bị bắt/tử trận hẳn; tướng cấp cao/nổi danh
-           đáng giá nên địch ưu tiên bắt sống hơn (tối đa +6% bị bắt).
-           Rút lui chủ động: tướng còn đứng thoát an toàn, tướng đã ngã/
-           trọng thương vẫn bốc. Đồn trú tự do không giữ tù binh nên phần
-           bị bắt dồn sang bỏ chạy.
+         Đối xứng cả 3 phe, kể cả tướng của người chơi. KHÔNG tướng nào
+         chết vĩnh viễn hay bị xử trảm nữa — 60 tướng phải đủ chơi cả ván.
+         Tướng ngã xuống (máu 0), trọng thương rút khỏi sân, hoặc còn
+         đứng mà phe thua tan vỡ bốc số phận:
+           gốc khi ngã xuống phe thua và đang cầm thần khí:
+             bỏ chạy trọng thương 82% · bị bắt sống 10% · bị tước đoạt
+             thần khí 8% (phe thắng lấy món vào kho, tướng chạy tay không)
+           không cầm thần khí thì phần tước đoạt thành bỏ chạy (90/10).
+           Trọng thương rút: bị bắt 6% · tước 5%. Còn đứng lúc quân tan:
+           bị bắt 3% · tước 2%. Thua đơn đấu (+3% bắt), bị vây kín không
+           đường lui (+4% bắt), danh tướng cấp cao đáng giá (+tối đa 2%)
+           — nhưng bị bắt không bao giờ quá 15%, tước không quá 12%.
+           Tướng ngã xuống của phe THẮNG luôn được quân mình cứu. Rút lui
+           chủ động: tướng còn đứng thoát an toàn. Đồn trú tự do không giữ
+           tù binh cũng không tước thần khí nên tướng luôn chạy thoát.
          Tù binh: lính giải tán, thần khí vẫn trên người. Người chơi chiêu
-         hàng / thả lấy tiền chuộc / thả tự do / xử trảm trong Danh sách
-         tướng; AI đòi tiền chuộc tướng Thục bằng sự kiện, không chuộc thì
-         chiêu hàng hoặc xử trảm, tù binh khác AI tự xử lý theo thời gian.
-         Tướng chết (tử trận hay xử trảm): phe giết có 50% lượm được thần
-         khí vào kho, hụt thì thần khí thất lạc và QUAY VỀ vòng sự kiện
-         (pickArtifact chỉ bốc món chưa có chủ nên tự xuất hiện lại). */
-      var FATE_TUNING = { flee: 0.55, captured: 0.30, killed: 0.15, loot: 0.50, fleeHp: 0.20 };
-      function isDeadGen(id) { return !!(G && G.deadGens && G.deadGens[id]); }
+         hàng / thả lấy tiền chuộc / thả tự do trong Danh sách tướng; AI
+         đòi tiền chuộc bằng sự kiện, không chuộc thì chiêu hàng, giam
+         tiếp hoặc thả trọng thương — không bao giờ giết tù binh. */
+      var FATE_TUNING = { captured: 0.10, seized: 0.08, capMax: 0.15, seizeMax: 0.12, fleeHp: 0.20 };
       function prisonersOf(fac) {
         return G.squads.filter(function (q) { return q.prisonerOf === fac; });
       }
       function fateChances(s, o) {
         o = o || {};
-        var flee = FATE_TUNING.flee, cap = FATE_TUNING.captured, kill = FATE_TUNING.killed;
-        if (o.condition === 'rout') { flee += 0.12; cap -= 0.07; kill -= 0.05; }
-        else if (o.condition === 'standing') { flee += 0.30; cap -= 0.18; kill -= 0.12; }
-        if (o.winner) { flee += 0.35; cap -= 0.25; kill -= 0.10; } /* chỉ tướng máu 0 phe thắng */
-        if (o.duel) { flee -= 0.13; cap += 0.06; kill += 0.07; }
-        if (o.surrounded) { flee -= 0.18; cap += 0.10; kill += 0.08; }
-        var value = Math.min(0.06, ((s.level || 1) - 1) * 0.0025 + duelFame(unitById(s.gen)) * 0.012);
-        cap += value; flee -= value; /* danh tướng đáng tiền chuộc, địch bắt sống */
-        if (!o.captor || o.captor === 'none') { flee += cap; cap = 0; }
-        flee = Math.max(0.03, flee); cap = Math.max(0, cap); kill = Math.max(0.01, kill);
-        var t = flee + cap + kill;
-        return { flee: flee / t, captured: cap / t, killed: kill / t };
+        if (o.winner || !o.captor || o.captor === 'none') {
+          return { flee: 1, captured: 0, seized: 0 };
+        }
+        var cap = FATE_TUNING.captured, seize = FATE_TUNING.seized;
+        if (o.condition === 'rout') { cap -= 0.04; seize -= 0.03; }
+        else if (o.condition === 'standing') { cap -= 0.07; seize -= 0.06; }
+        if (o.duel) { cap += 0.03; seize += 0.02; }
+        if (o.surrounded) { cap += 0.04; seize += 0.02; }
+        cap += Math.min(0.02, ((s.level || 1) - 1) * 0.001 +
+                        duelFame(unitById(s.gen)) * 0.005); /* danh tướng đáng tiền chuộc */
+        cap = clamp(cap, 0, FATE_TUNING.capMax);
+        seize = artForSquad(s) ? clamp(seize, 0, FATE_TUNING.seizeMax) : 0;
+        return { flee: 1 - cap - seize, captured: cap, seized: seize };
       }
       function fateSurrounded(s, node, loseNode) {
         /* Không còn thành nhà, hoặc điểm đang đánh không kề đất mình nào
@@ -17722,42 +17745,24 @@
         var open = ADJ[node.id].some(function (id) { return NODE[id].owner === s.fac; });
         return !open && (node.owner !== s.fac || !!loseNode);
       }
-      function artDeathText(artRes, killerFac) {
-        if (!artRes) return '';
-        return artRes.looted
-          ? ' ' + FAC[killerFac].name + ' lượm được thần khí ' + artNameHtml(artRes.art) + '!'
-          : ' Thần khí ' + artNameHtml(artRes.art) + ' thất lạc trong loạn quân — sẽ trở lại qua sự kiện.';
-      }
-      function artifactOnDeath(s, killerFac, opts) {
-        var a = artForSquad(s); if (!a) return null;
+      function seizeArtifact(s, captor) {
+        /* Tước đoạt ngay trên chiến trường: món rời tay tướng thua vào
+           kho phe thắng. AI tước được thì trao luôn cho tướng mạnh nhất
+           còn tay không, để sau này người chơi còn có món mà tước lại. */
+        var a = artForSquad(s);
+        if (!a || !captor || captor === 'none') return null;
         delete G.artEquip[s.gen];
-        var roll = opts && opts.lootRoll != null ? opts.lootRoll : Math.random();
-        if (killerFac && killerFac !== 'none' && roll < FATE_TUNING.loot) {
-          G.artOwner[a.id] = killerFac;
-          if (killerFac === PF()) { G.eventsSinceArtifact = 0; sfx('artifact', 0.9); }
-          syncArtifactVisuals();
-          return { art: a, looted: true };
-        }
-        delete G.artOwner[a.id]; /* không chủ: vòng sự kiện bốc lại được */
+        G.artOwner[a.id] = captor;
         syncArtifactVisuals();
-        return { art: a, looted: false };
-      }
-      function killGeneral(s, killerFac, cause, opts) {
-        opts = opts || {};
-        var artRes = artifactOnDeath(s, killerFac, opts);
-        s.alive = false; s.dead = true; s.prisonerOf = null;
-        s.path = []; s.mode = 'idle'; s.capNode = null; s.pendingNode = null;
-        s.comp = {}; s.troops = 0; s.genHp = 0;
-        G.deadGens = G.deadGens || {};
-        G.deadGens[s.gen] = { t: Math.round(G.time), fac: s.fac, level: s.level,
-                              cause: cause || 'battle', by: killerFac || null,
-                              nodeId: opts.nodeId || s.node || null };
-        FACTION_IDS.forEach(function (f) {
-          if (G.pools[f]) G.pools[f] = G.pools[f].filter(function (id) { return id !== s.gen; });
-        });
-        if (G.offer && G.offer.gen === s.gen) G.offer = null;
+        if (captor === PF()) { G.eventsSinceArtifact = 0; sfx('artifact', 0.9); }
+        else {
+          var holder = G.squads.filter(function (q) {
+            return q.alive && q.fac === captor && !artForSquad(q);
+          }).sort(function (x, y) { return aiSquadPower(y) - aiSquadPower(x); })[0];
+          if (holder) equipArtifact(holder, a.id);
+        }
         mapDirty = true;
-        return artRes;
+        return { art: a, seized: true };
       }
       function captureGeneral(s, captor) {
         s.alive = false; s.prisonerOf = captor; s.capturedAt = G.time;
@@ -17776,21 +17781,26 @@
         var chances = fateChances(s, o);
         var r = o.roll != null ? o.roll : Math.random();
         var outcome = r < chances.flee ? 'flee'
-          : r < chances.flee + chances.captured ? 'captured' : 'killed';
+          : r < chances.flee + chances.captured ? 'captured' : 'seized';
+        if (outcome === 'seized' && !artForSquad(s)) outcome = 'flee'; /* lưới an toàn */
         var res = { gen: s.gen, name: squadName(s), fac: s.fac, level: s.level,
                     outcome: outcome, condition: o.condition || 'down',
                     duel: !!o.duel, surrounded: !!o.surrounded, winner: !!o.winner,
                     captor: o.captor || null, chances: chances,
                     art: artForSquad(s), artRes: null, text: '' };
-        if (outcome === 'flee') {
+        function fleeInjured() {
           if (res.condition !== 'standing') s.genHp = Math.round(genMax(s) * FATE_TUNING.fleeHp);
+          else s.genHp = Math.min(s.genHp, genMax(s)); /* mất thần khí thì trần máu tụt theo */
           var frac = res.condition === 'down' ? 0.55 : res.condition === 'rout' ? 0.75 : 0.88;
           s.comp = scaleComp(s.comp, frac, 12); syncTroops(s); /* tàn quân theo về */
-        } else if (outcome === 'captured') {
+        }
+        if (outcome === 'captured') {
           captureGeneral(s, o.captor);
+        } else if (outcome === 'seized') {
+          res.artRes = seizeArtifact(s, o.captor); /* tước trước, máu tính theo trần mới */
+          fleeInjured();
         } else {
-          res.artRes = killGeneral(s, o.captor, o.cause || 'battle',
-                                   { lootRoll: o.lootRoll, nodeId: o.node ? o.node.id : null });
+          fleeInjured();
         }
         var who = '<b>' + res.name + '</b> (' + FAC[res.fac].name + ' Lv' + res.level + ')';
         res.text = outcome === 'flee'
@@ -17800,7 +17810,9 @@
           : outcome === 'captured'
             ? who + ' bị ' + FAC[res.captor].name + ' bắt sống' +
               (res.art ? ' — thần khí ' + artNameHtml(res.art) + ' vẫn trên người' : '') + '.'
-            : who + ' tử trận.' + artDeathText(res.artRes, res.captor);
+            : who + (res.condition === 'standing' ? ' dẫn tàn quân bỏ chạy' : ' trọng thương phá vây bỏ chạy') +
+              ', nhưng ' + FAC[res.captor].name + ' đã <b>tước đoạt thần khí ' +
+              artNameHtml(res.artRes.art) + '</b> ngay trên chiến trường!';
         if (res.duel) res.text += ' <i>(thua đơn đấu)</i>';
         if (res.surrounded) res.text += ' <i>(bị vây kín)</i>';
         if (outcome !== 'flee' || s.fac === PF()) {
@@ -17815,7 +17827,7 @@
           return nodeDist(a, anchor) - nodeDist(b, anchor); })[0];
       }
       function reviveSquadAt(s, fac, city, men, hpFrac) {
-        s.fac = fac; s.prisonerOf = null; s.dead = false; s.alive = true;
+        s.fac = fac; s.prisonerOf = null; s.alive = true;
         s.node = city.id; s.x = city.x; s.y = city.y; s.path = []; s.mode = 'idle';
         s.capNode = null; s.pendingNode = null; s.grace = 6; s.thinkT = 8;
         s.facing = fac === PF() ? 1 : -1;
@@ -17839,7 +17851,7 @@
           var a = artForSquad(s);
           if (a) { delete G.artEquip[s.gen]; delete G.artOwner[a.id]; syncArtifactVisuals(); }
           var poolFac = s.fac === 'none' ? (unitById(s.gen).faction || PF()) : PF();
-          if (!isDeadGen(s.gen) && G.pools[poolFac] && G.pools[poolFac].indexOf(s.gen) < 0) {
+          if (G.pools[poolFac] && G.pools[poolFac].indexOf(s.gen) < 0) {
             G.pools[poolFac].push(s.gen);
           }
           return null;
@@ -17865,7 +17877,7 @@
                            (artForSquad(s) ? 80 : 0)) * (s.fac === 'none' ? 0.6 : 1));
       }
       function prisonerAction(s, act, opts) {
-        /* Bốn lệnh của người chơi với tù binh trong Danh sách tướng. */
+        /* Ba lệnh của người chơi với tù binh trong Danh sách tướng — không xử trảm. */
         opts = opts || {};
         if (!s || s.prisonerOf !== PF()) return null;
         var name = squadName(s), art = artForSquad(s);
@@ -17907,22 +17919,13 @@
           logEvent(msg3.replace(/<[^>]+>/g, ''));
           return { ok: true, outcome: 'freed', msg: msg3 };
         }
-        if (act === 'execute') {
-          var artRes = killGeneral(s, PF(), 'execute', opts);
-          addBuff('fear', 70, 'Uy danh · Công +6%');
-          G.food = Math.max(0, G.food - 50);
-          sfx('ultBoom', 0.7);
-          var msg4 = '<b>' + name + '</b> bị xử trảm.' + artDeathText(artRes, PF()) +
-            ' Địch khiếp uy: Công +6% trong 70 giây, dân oán -50 lương.';
-          logEvent(msg4.replace(/<[^>]+>/g, ''));
-          return { ok: true, outcome: 'killed', artRes: artRes, msg: msg4 };
-        }
         return null;
       }
       function aiPrisonerDecision(s, opts) {
-        /* AI xử lý tù binh: chiêu hàng trước, rồi chuộc/xử trảm/giữ tiếp.
-           Tướng Thục không được chuộc thì địch chiêu hàng hoặc xử trảm,
-           thỉnh thoảng mới sai sứ giả đòi tiền lại. */
+        /* AI xử lý tù binh: chiêu hàng trước, rồi chuộc/giữ tiếp/thả
+           trọng thương. Không bao giờ giết tù binh: tướng người chơi
+           không được chuộc thì địch chiêu hàng, giam tiếp chờ chuộc lại,
+           hoặc giam chán thì thả trọng thương về nhà. */
         opts = opts || {};
         var captor = s.prisonerOf;
         if (!isAiFac(captor)) return null;
@@ -17940,28 +17943,30 @@
           }
           return keep('<b>' + name + '</b> cự tuyệt chiêu hàng, vẫn bị ' + FAC[captor].name + ' giam giữ.');
         }
-        function execute() {
-          var artRes = killGeneral(s, captor, 'execute', opts);
-          var msg = '<b>' + name + '</b> bị ' + FAC[captor].name + ' xử trảm.' + artDeathText(artRes, captor);
+        function releaseInjured() {
+          var back = releasePrisoner(s, 24, 0.25);
+          var msg = FAC[captor].name + ' thả <b>' + name + '</b> trọng thương' +
+            (back ? ' về ' + NODE[s.node].name + ' với 24 thân binh, còn 25% máu'
+                  : ' — nước cũ không còn thành, tướng ấy thành người phiêu bạt') + '.';
           logEvent(msg.replace(/<[^>]+>/g, ''));
-          if (opts.wasPlayer) toast(ico('warn') + msg, 3800);
-          return { outcome: 'killed', artRes: artRes, msg: msg };
+          if (opts.wasPlayer) toast(ico('check') + msg, 3600);
+          return { outcome: 'released', msg: msg };
         }
         opts.wasPlayer = s.fac === PF();
         var roll = opts.roll != null ? opts.roll : Math.random();
         if (s.fac === PF()) {
           if (opts.refused) {
-            if (roll < 0.42) return tryRecruit();
-            if (roll < 0.62) return execute();
+            if (roll < 0.50) return tryRecruit();
+            if (roll < 0.75) return releaseInjured();
             return keep(FAC[captor].name + ' vẫn giam <b>' + name + '</b> chờ thời cơ. Sứ giả có thể lại tới đòi tiền chuộc.');
           }
           if (roll < 0.38) return tryRecruit();
-          if (roll < 0.50) return execute();
-          if (roll < 0.80) { queueEvent('ransom', { gen: s.gen }); return keep(FAC[captor].name + ' lại sai sứ giả đòi tiền chuộc ' + name + '.'); }
+          if (roll < 0.78) { queueEvent('ransom', { gen: s.gen }); return keep(FAC[captor].name + ' lại sai sứ giả đòi tiền chuộc ' + name + '.'); }
+          if (roll < 0.88) return releaseInjured();
           return keep(FAC[captor].name + ' vẫn giam <b>' + name + '</b>.');
         }
         if (roll < 0.50) return tryRecruit();
-        if (roll < 0.80) {
+        if (roll < 0.85) {
           var v = ransomValue(s), fac = s.fac;
           if (G.aiGold[captor] != null) G.aiGold[captor] += v;
           if (G.aiGold[fac] != null) G.aiGold[fac] = Math.max(0, G.aiGold[fac] - v);
@@ -17970,7 +17975,7 @@
           logEvent(msg2);
           return { outcome: 'ransomed', gold: v, msg: msg2 };
         }
-        if (roll < 0.88) return execute();
+        if (roll < 0.93) return releaseInjured();
         return keep(FAC[captor].name + ' vẫn giam <b>' + name + '</b>.');
       }
       function updatePrisoners(dt) {
@@ -18184,8 +18189,9 @@
                                     surrounded: fateSurrounded(sq, node, loseNode),
                                     node: node, cause: 'battle' });
           fates.push(res);
-          if (res.outcome === 'killed' && duelFame(unitById(sq.gen)) >= 2) {
-            toast(ico('warn') + res.text, 3600); /* danh tướng tử trận, thiên hạ đều biết */
+          if (res.outcome === 'seized' ||
+              (res.outcome === 'captured' && duelFame(unitById(sq.gen)) >= 2)) {
+            toast(ico('warn') + res.text, 3600); /* thần khí đổi tay / danh tướng bị bắt, thiên hạ đều biết */
           }
           return res;
         }
@@ -18279,9 +18285,10 @@
         }
         G.wanderT -= dt;
         if (G.wanderT <= 0) {
-          G.wanderT = 75;
+          /* ít hơn 5 tướng thì tướng phiêu bạt ghé thường hơn, ván không đói người */
+          G.wanderT = playerSquads().length < 5 ? 55 : 75;
           var ownCities = citiesOf(PF());
-          /* Mất sạch tướng (chết/bị bắt) vẫn dựng lại được: tướng phiêu bạt chắc chắn tìm tới */
+          /* Mất sạch tướng tại ngũ (đều bị giam) vẫn dựng lại được: tướng phiêu bạt chắc chắn tìm tới */
           if (ownCities.length) maybeRecruit(playerSquads().length ? 0.30 : 1, ownCities[Math.floor(Math.random() * ownCities.length)], 'wander');
         }
         tryShowOffer();
@@ -18887,7 +18894,7 @@
          gia nhập, 10 phút đầu ba phần tư, sau đó mới đủ mặt anh hùng. */
       function recruitGate(ids, fac) {
         ids = ids.filter(function (id) {
-          return !isDeadGen(id) && !G.squads.some(function (q) {
+          return !G.squads.some(function (q) {
             return q.gen === id && (q.alive || q.prisonerOf); });
         });
         var sorted = ids.slice().sort(function (a, b) {
@@ -18901,6 +18908,9 @@
       function maybeRecruit(chance, node, reason) {
         if (!G || G.over || G.offer || !citiesOf(PF()).length ||
             playerSquads().length >= PLAYER_SQUAD_CAP) return false;
+        /* Đội hình dưới 5 tướng: mọi cơ hội chiêu mộ (phiêu bạt, chiếm
+           đất, thắng trận) đều nhích thêm 18% để đủ người chơi. */
+        if (playerSquads().length < 5) chance = Math.min(1, chance + 0.18);
         var avail = recruitGate(G.pools[PF()].filter(function (id) { return (G.poolCd[id] || 0) <= G.time; }));
         if (!avail.length || Math.random() >= chance) return false;
         var id = avail[Math.floor(Math.random() * avail.length)];
@@ -19112,13 +19122,15 @@
       }
       function updateAiEconomy(dt) {
         aiFactions().forEach(function (fac) {
-          if (citiesOf(fac).length && !G.squads.some(function (q) { return q.alive && q.fac === fac; })) {
+          var facGens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
+          if (citiesOf(fac).length && !facGens) {
             G.aiRecruitT[fac] = Math.min(G.aiRecruitT[fac], 12); /* hết tướng thì chiêu mộ gấp */
           }
           var press = aiPressure(); /* nhịp kinh tế leo theo số thành Thục + thời gian */
           G.aiRecruitT[fac] -= dt;
           if (G.aiRecruitT[fac] <= 0) {
-            G.aiRecruitT[fac] = (60 + Math.random() * 30) / (1 + press * 0.9);
+            /* dưới 5 tướng chiêu mộ nhanh hơn 30%, như người chơi */
+            G.aiRecruitT[fac] = (60 + Math.random() * 30) / (1 + press * 0.9) * (facGens < 5 ? 0.7 : 1);
             if (Math.random() < 0.9 + press * 0.1) aiRecruit(fac);
           }
           G.aiBuyT[fac] -= dt;
@@ -19211,7 +19223,8 @@
       }
 
       /* =====================================================================
-         HỆ SỰ KIỆN — thần khí CHỈ đến từ đây. Sự kiện ngẫu nhiên mỗi 100-150
+         HỆ SỰ KIỆN — thần khí ra đời từ đây, rồi đổi tay khi bị tước đoạt
+         trong trận. Sự kiện ngẫu nhiên mỗi 100-150
          giây thời gian bản đồ (đang trận thì xếp hàng, đánh xong mới hiện),
          cộng sự kiện cột mốc: chiếm thành, diệt một nước, tướng cấp 10/20.
          Thẻ sự kiện nổi trên bản đồ (khung bản đồ đứng nguyên), 2-3 lựa
@@ -19317,7 +19330,7 @@
             text: 'Sứ giả ' + FAC[captor].name + ' tới dưới trướng: "<b>' + nm + '</b> (cấp ' +
                   pr.level + ') đang trong nhà lao của ta' +
                   (art ? ', thần khí ' + artNameHtml(art) + ' vẫn trên người' : '') +
-                  '. Nộp ' + cost + ' vàng thì thả người. Không chuộc, chúa ta sẽ chiêu hàng — hoặc xử trảm."',
+                  '. Nộp ' + cost + ' vàng thì thả người. Không chuộc, chúa ta sẽ chiêu hàng; giam chán thì thả trọng thương."',
             choices: [
               C('Trả tiền chuộc', '-' + cost + ' vàng · ' + nm + ' trở về' +
                 (art ? ' cùng ' + art.name : ''), function () {
@@ -19330,7 +19343,7 @@
                     (art ? ', thần khí ' + artNameHtml(art) + ' vẫn trên tay' : '') + '.'
                   : '<b>' + nm + '</b> được thả nhưng ' + PN() + ' không còn thành, tướng ấy thành người phiêu bạt.';
               }, { hot: true, disabled: gold < cost }),
-              C('Không chuộc', 'Địch có thể chiêu hàng hoặc xử trảm ' + nm, function () {
+              C('Không chuộc', 'Địch có thể chiêu hàng, giam tiếp hoặc thả trọng thương ' + nm, function () {
                 var r = aiPrisonerDecision(pr, { refused: true });
                 return r ? r.msg : FAC[captor].name + ' vẫn giam ' + nm + '.';
               })
@@ -19703,10 +19716,13 @@
               ? 'Kho phủ thành lớn còn nguyên, nghe nói có binh khí truyền đời của chủ cũ.'
               : 'Phủ khố còn một ít của cải, dân thành đang ngóng xem quân ' + PN() + ' đối xử ra sao.'),
             choices: [
-              C('Mở kho phủ', big ? 'Chắc chắn 1 thần khí xịn' : '50% thần khí · hụt: +110 vàng', function () {
-                if (big || Math.random() < 0.5) { var a = pickArtifact(big ? 2 : 1);
+              C('Mở kho phủ', big ? '15% thần khí xịn · hụt: +220 vàng' : '15% thần khí · hụt: +110 vàng', function () {
+                /* kho thành hiếm thật: 15% mọi thành (trước 50%, thành lớn
+                   chắc chắn); thành lớn trúng thì món xịn hơn, hụt nhiều vàng hơn */
+                if (Math.random() < EVENT_TUNING.captureArtifact) { var a = pickArtifact(big ? 2 : 1);
                   if (a) { grantArtifact(a, PF()); return 'Trong rương khóa ba lớp là ' + artNameHtml(a) + '! Vào Danh sách tướng để lắp.'; } }
-                G.gold += 110; return 'Kho chỉ còn vàng bạc: thu 110 vàng.';
+                var loot = big ? 220 : 110;
+                G.gold += loot; return 'Kho chỉ còn vàng bạc: thu ' + loot + ' vàng.';
               }, { hot: true }),
               C('An dân, phát lương', '+90 lương · Sĩ khí +12% trong 120s', function () {
                 G.food += 90; addBuff('morale', 120, 'Sĩ khí +12%');
@@ -19770,20 +19786,22 @@
         if (ART_EVENT_TYPES.indexOf(type) >= 0) return !!pickArtifact(0);
         return true;
       }
-      var EVENT_TUNING = { min: 100, max: 150, artifactWeight: 0.42, pityAfter: 6, pityWeight: 1.05 };
+      var EVENT_TUNING = { min: 100, max: 150, artifactWeight: 0.26, pityAfter: 8, pityWeight: 0.65, captureArtifact: 0.15 };
       function eventWeights() {
-        /* Trước: 8/24 lượt bốc là sự kiện thần khí chính (33%), chưa kể
-           chắc chắn ở sự kiện thứ hai nếu kho trống. Nay mỗi loại thần
-           khí nặng 0,42 so với 1 của sự kiện thường (khoảng 15-16% tùy
-           điều kiện), không còn bảo đảm sớm. Sau 6 sự kiện không nhận
-           món nào, trọng số chỉ nhích lên 1,05 — dễ gặp hơn, không chắc chắn. */
+        /* Lịch sử: 33% lượt bốc là sự kiện thần khí, rồi hạ trọng số
+           0,42 còn khoảng 15,1%. Nay 0,26: khoảng 9,9% lượt bốc là sự
+           kiện có thần khí (khi đủ điều kiện), kho thành chỉ 15%, nguồn
+           còn lại là tước đoạt trong trận. Sau 8 sự kiện không nhận món
+           nào trọng số nhích lên 0,65 (khoảng 21,6%) — dễ gặp hơn,
+           không chắc chắn. Đội hình dưới 5 tướng thì tướng phiêu bạt
+           nặng 1,6 thay vì 1,15. */
         var pity = (G.eventsSinceArtifact || 0) >= EVENT_TUNING.pityAfter;
         return EVENT_TYPES.filter(function (t) { return t !== G.lastEvent && eventAvailable(t); })
           .map(function (t) {
             var artifact = ART_EVENT_TYPES.indexOf(t) >= 0 || t === 'goldvein';
             return { type: t, artifact: artifact,
                      weight: artifact ? (pity ? EVENT_TUNING.pityWeight : EVENT_TUNING.artifactWeight)
-                                      : t === 'wanderer' ? 1.15 : 1 };
+                                      : t === 'wanderer' ? (playerSquads().length < 5 ? 1.6 : 1.15) : 1 };
           });
       }
       function randomEventType() {
@@ -21576,9 +21594,10 @@
         var winFac = winner === 0 ? PF() : winner === 1 ? B.enemyFac : null;
         /* Số phận tướng bốc trước khi chiếm thành/rút quân: tướng ngã
            xuống, trọng thương rút khỏi sân và tướng còn đứng của phe thua
-           tan vỡ đều có tỉ lệ bỏ chạy / bị bắt / tử trận. Phe thắng chỉ
-           tướng máu 0 mới bốc; rút lui chủ động thì tướng còn đứng thoát
-           an toàn. Hòa: chỉ tướng đã ngã/trọng thương. */
+           tan vỡ đều có tỉ lệ bỏ chạy / bị bắt thấp / bị tước thần khí —
+           không ai chết. Phe thắng tướng máu 0 luôn được cứu; rút lui chủ
+           động thì tướng còn đứng thoát an toàn. Hòa: chỉ tướng đã
+           ngã/trọng thương. */
         B.fates = [];
         var sideFac = [PF(), B.enemyFac];
         [0, 1].forEach(function (side) {
@@ -21617,7 +21636,7 @@
             captureNode(winners[0], node);
             msg = winner === 0 ? 'Cờ ' + PN() + ' đã cắm trên ' + node.name + '.' : FAC[winFac].name + ' đã lấy ' + node.name + '.';
           } else if (node && winner === atkSide && node.owner !== winFac && !winners.length) {
-            msg = 'Quân tấn công thắng trận nhưng tướng chỉ huy tử trận hoặc bị bắt, không ai đủ sức chiếm ' + node.name + '.';
+            msg = 'Quân tấn công thắng trận nhưng tướng chỉ huy đều bị bắt, không ai đủ sức chiếm ' + node.name + '.';
           } else if (node) {
             msg = B.retreatSide === 0 ? 'Quân ' + PN() + ' chủ động rút khỏi ' + node.name + ' để bảo toàn lực lượng.'
               : winner === 0 ? 'Giữ vững ' + node.name + ', quân ' + FAC[B.enemyFac].name + ' tan vỡ rút lui.'
@@ -21639,9 +21658,8 @@
         if (G.over) { closeBattle(); return; }
         var line = [0, 1].map(function (side) {
           var parts = B.gens[side].map(function (g) {
-            if (g.fate && g.fate.outcome !== 'flee') {
-              return g.u.name + ' Lv' + g.squad.level + ' · ' +
-                     (g.fate.outcome === 'killed' ? 'tử trận' : 'bị bắt sống');
+            if (g.fate && g.fate.outcome === 'captured') {
+              return g.u.name + ' Lv' + g.squad.level + ' · bị bắt sống';
             }
             return g.u.name + ' Lv' + g.squad.level + ' · ' +
                    Math.round(Math.max(0, g.squad.genHp) / genMax(g.squad) * 100) + '% · ' + g.squad.troops +
@@ -21659,13 +21677,13 @@
             ? '<div class="rtk-fates"><div class="rtk-fates-head">SỐ PHẬN TƯỚNG</div>' +
               B.fates.map(function (f) {
                 return '<div class="rtk-fate ' + f.outcome + '"><span aria-hidden="true">' +
-                       (f.outcome === 'killed' ? '☠️' : f.outcome === 'captured' ? '⛓️' : '🏃') +
+                       (f.outcome === 'seized' ? '👑' : f.outcome === 'captured' ? '⛓️' : '🏃') +
                        '</span><p>' + f.text + '</p></div>';
               }).join('') + '</div>'
             : '') +
           (prisonersOf(PF()).length
             ? '<p style="font-size:12.5px;color:#f2cd6a">⛓️ Nhà lao ' + PN() + ' đang giữ ' +
-              prisonersOf(PF()).length + ' tù binh — vào Danh sách tướng để chiêu hàng, chuộc, thả hoặc xử trảm.</p>'
+              prisonersOf(PF()).length + ' tù binh — vào Danh sách tướng để chiêu hàng, chuộc hoặc thả tự do.</p>'
             : '') +
           '<p style="font-size:12.5px">' + line[0] + '<br>— ' + line[1] + '</p>' +
           '<button class="rtk-big-btn" data-rtk="map">Về bản đồ</button>');
@@ -23508,7 +23526,7 @@
       function ensureDispatchFlow() {
         var n = infoNode || null, mode = dispatchModeFor(n), contextId = n ? n.id : null;
         if (dispatchFlow && dispatchFlow.contextId === contextId && dispatchFlow.mode === mode) {
-          dispatchSelected(); /* bỏ tick của đội vừa rời điểm / vừa tử trận */
+          dispatchSelected(); /* bỏ tick của đội vừa rời điểm / vừa bị bắt */
           return dispatchFlow;
         }
         dispatchFlow = { contextId: contextId, mode: mode, stage: 'select', ids: [],
@@ -23982,7 +24000,7 @@
             'để trang bị; món đang có người cầm vẫn hiện rõ tên người cầm.</p>';
         if (!list.length) {
           return html + '<div class="rtk2-empty">' + ico('crown') +
-            '<p>Kho đang trống. Thần khí chỉ đến từ sự kiện: thương nhân, cổ mộ, đấu tướng, kho thành mới chiếm…</p></div>';
+            '<p>Kho đang trống. Thần khí đến từ sự kiện hiếm (thương nhân, cổ mộ, đấu tướng, kho thành 15%) hoặc tước đoạt của tướng địch trong trận.</p></div>';
         }
         return html + list.map(function (a) {
           var holder = artifactHolder(a), mine = cur === a;
@@ -24108,8 +24126,8 @@
         return simplePanelHtml('detail', detailHeadHtml(title, sub, 'home'),
           dispatchContentHtml(n), dispatchActionsHtml());
       }
-      /* Nhà lao trong Danh sách tướng: tù binh Thục giữ (4 lệnh), tướng
-         Thục đang bị giam, và sổ tướng đã tử trận của cả 3 phe. */
+      /* Nhà lao trong Danh sách tướng: tù binh ta giữ (3 lệnh, không xử
+         trảm) và tướng ta đang bị giam. Không còn sổ tử trận. */
       function prisonerCardHtml(s) {
         var u = unitById(s.gen), art = artForSquad(s);
         var chance = Math.round(recruitPrisonerChance(s) * 100);
@@ -24136,8 +24154,6 @@
               full || wait > 0 || G.gold < cost) +
           act('ransom', '', 'Thả lấy chuộc', '+' + ransom + ' vàng từ ' + FAC[s.fac].name, false) +
           act('free', '', 'Thả tự do', '+120 lương · Sĩ khí +12%', false) +
-          act('execute', 'danger', 'Xử trảm',
-              art ? '50% lượm thần khí · hụt thì thất lạc' : 'Uy danh Công +6% · -50 lương', false) +
           '</div></div>';
       }
       function prisonersHtml() {
@@ -24155,20 +24171,10 @@
               return '<p class="rtk2-note">⛓️ <b>' + squadName(q) + '</b> (cấp ' + q.level + ') bị ' +
                 FAC[q.prisonerOf].name + ' giam giữ' +
                 (art ? ', thần khí ' + art.name + ' vẫn trên người' : '') +
-                '. Sứ giả đòi tiền chuộc sẽ tới; không chuộc thì địch có thể chiêu hàng hoặc xử trảm.</p>';
+                '. Sứ giả đòi tiền chuộc sẽ tới; không chuộc thì địch có thể chiêu hàng, giam tiếp hoặc thả trọng thương.</p>';
             }).join('');
         }
         return html;
-      }
-      function deadGeneralsHtml() {
-        var ids = Object.keys(G.deadGens || {});
-        if (!ids.length) return '';
-        return groupHeadHtml(ico('flag', '#8fa0ae'), 'Tướng đã tử trận', ids.length) +
-          '<div class="rtk2-facts">' + ids.map(function (id) {
-            var d = G.deadGens[id];
-            return '<span>☠️ ' + unitById(id).name + ' · ' + FAC[d.fac].name + ' Lv' + d.level +
-                   (d.cause === 'execute' ? ' · xử trảm' : '') + '</span>';
-          }).join('') + '</div>';
       }
       /* Trạng thái 4 — danh sách tướng */
       function generalsPanelHtml() {
@@ -24216,12 +24222,12 @@
               : '');
         }
         if (!ps.length) {
-          body = '<p class="rtk2-note"><b>' + PN() + ' chưa có tướng nào tại ngũ</b> — đã tử trận hoặc đang bị giam. ' +
+          body = '<p class="rtk2-note"><b>' + PN() + ' chưa có tướng nào tại ngũ</b> — tướng đang bị giam hoặc chưa chiêu mộ thêm. ' +
             'Tướng phiêu bạt sẽ tìm tới xin gia nhập; chuộc tù binh hoặc chiêu hàng để có quân ngay.</p>';
         }
         var panel = simplePanelHtml('detail',
           detailHeadHtml('Danh sách tướng · ' + ps.length, 'Chạm xem chi tiết', 'home') + chips,
-          recruitBannerHtml() + prisonersHtml() + body + deadGeneralsHtml(), '');
+          recruitBannerHtml() + prisonersHtml() + body, '');
         return panel;
       }
       /* ===== CHI TIẾT TƯỚNG + BỘ SƯU TẬP THẦN KHÍ =====
@@ -24313,7 +24319,7 @@
               (art.affinity === q.gen ? ' · DUYÊN: Công thần khí ×2' : ' · Duyên ' + unitById(art.affinity).name) +
               '</small></span></div>'
             : '<div class="rtk5-weapon"><span class="none">👑</span><span><b>Chưa lắp thần khí</b>' +
-              '<small>Kho ' + PN() + ' có ' + ownedArtifacts(PF()).length + '/40 món · thần khí chỉ đến từ sự kiện</small></span></div>') +
+              '<small>Kho ' + PN() + ' có ' + ownedArtifacts(PF()).length + '/40 món · sự kiện hiếm hoặc tước đoạt trong trận</small></span></div>') +
           '<div class="rtk5-section">Skill <span>' + unlockedSkillCount(q.level) + '/4 đã mở</span></div>' +
           '<p class="rtk2-note"><b>Lối đánh:</b> ' + SKILL_KITS[u.id][0] + '</p>' +
           '<div class="rtk5-skills">' + u.skills.map(function (name, i) {
@@ -25096,13 +25102,13 @@
           '<button data-rtk="new"' + (B ? ' disabled' : '') + '>Ván mới</button>' +
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
-          '<p>Anh cầm quân <b style="color:' + FAC[PF()].light + '">' + PN() + '</b> từ một mình <b>' + capitalOf().name + '</b> với 3 tướng yếu nhất của ' + PN() + ' cấp 1-2, không thần khí — ' + foeNames + ' cũng chỉ có 3 tướng yếu nhất. Danh tướng mạnh phải chiêu mộ dần, thần khí chỉ đến từ sự kiện. ' + foeHomes + '; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
+          '<p>Anh cầm quân <b style="color:' + FAC[PF()].light + '">' + PN() + '</b> từ một mình <b>' + capitalOf().name + '</b> với 3 tướng yếu nhất của ' + PN() + ' cấp 1-2, không thần khí — ' + foeNames + ' cũng chỉ có 3 tướng yếu nhất. Danh tướng mạnh phải chiêu mộ dần, thần khí đến từ sự kiện hiếm hoặc tước đoạt trong trận. ' + foeHomes + '; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
           '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Danh sách tướng</b> (xem chỉ số, skill, lắp thần khí và điều đi) và <b>Danh sách thần khí</b>. Điều quân vẫn làm khi chạm điểm của ta hoặc điểm địch. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân ' + PN() + ' đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
           '<p><b>Đơn đấu tướng:</b> khi hai phe đều có tướng trong trận, có tỉ lệ hai tướng thách đấu một chọi một — tối đa một lần mỗi trận, cấp càng gần và càng nổi danh càng dễ xảy ra. Hai quân ngừng tay xem hai tướng trao đổi 4-5 đòn bằng skill thật; kết quả theo cấp, chỉ số, thần khí, máu hiện tại và một phần may rủi nên kẻ yếu vẫn có thể lật kèo. Tướng thua mất 25-40% máu tối đa, lính phe thắng +15% công còn phe thua -10% trong 20 giây. Bấm BỎ QUA hoặc nút tốc độ để qua hoạt cảnh; đang đơn đấu chưa rút lui được.</p>' +
-          '<p><b>Số phận tướng:</b> đánh trận là có thể mất tướng thật, cả 3 phe như nhau. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: <b>bỏ chạy</b> trọng thương về thành gần nhất, <b>bị bắt sống</b>, hoặc <b>tử trận</b> vĩnh viễn. Tướng ngã xuống của phe thua gốc 55% chạy · 30% bị bắt · 15% tử trận; thua đơn đấu hay bị vây kín không đường lui thì dễ bị bắt/tử trận hơn hẳn, danh tướng cấp cao địch ưu tiên bắt sống, phe thắng chỉ tướng máu 0 mới phải bốc và thường được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b>: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí, hoặc xử trảm. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng hoặc xử trảm. Tướng chết có <b>50% thần khí bị lượm</b> vào kho phe giết, hụt thì thần khí thất lạc và <b>quay về các sự kiện</b> sau này.</p>' +
+          '<p><b>Số phận tướng:</b> không tướng nào chết vĩnh viễn hay bị xử trảm nữa, cả 3 phe như nhau — 60 tướng đủ chơi cả ván. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: phần lớn <b>bỏ chạy</b> trọng thương về thành gần nhất, một tỉ lệ thấp <b>bị bắt sống</b>, hoặc <b>bị tước đoạt thần khí</b> rồi chạy tay không. Tướng ngã xuống của phe thua đang cầm thần khí: gốc <b>82% chạy · 10% bị bắt · 8% bị tước thần khí</b>; không cầm thần khí thì phần tước đoạt thành bỏ chạy. Thua đơn đấu hay bị vây kín thì dễ bị bắt hơn nhưng <b>không bao giờ quá 15%</b>, tướng còn đứng thì rất khó bị bắt, tướng ngã xuống của phe thắng luôn được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b> với ba lệnh: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng, giam tiếp hoặc thả trọng thương, không giết người. Đội hình dưới 5 tướng thì tướng phiêu bạt và cơ hội chiêu mộ tới thường hơn.</p>' +
           '<p><b style="color:#ff9c8a">Địch đánh trả thật:</b> từ 2:00 ' + foeNames + ' tiến đánh thành, mỏ, ruộng ' + PN() + ' sát biên — ưu tiên thành trống không tướng, thành vừa chiếm và thành xa quân ta nhất, còn chặn đường đạo ta đang hành quân nếu mạnh hơn. Thám báo báo ngay khi địch <b>gom quân</b>: kèn, dòng cảnh báo, <b>mũi tên đỏ</b> và <b>chip đếm ngược</b> trên điểm bị đánh, địch phải gom quân tại chỗ trước khi lên đường nên đòn từ điểm kề luôn còn <b>8-10 giây</b> để kéo quân về (ở tốc độ ×1). Đã lên đường là địch đánh tới nơi; chỉ khi quân thủ có mặt áp đảo hẳn ngay lúc địch còn đang gom quân, địch mới rút lui. ' + PN() + ' giữ <b>5 thành</b> (hoặc 4 thành mà hơn mỗi nước 2 thành) thì <b>' + foePlus + ' liên minh chống ' + PN() + '</b>: bỏ đánh nhau, đánh hai mặt trận cùng lúc vào phía sau; 8 thành là tổng tấn công. Thành ' + PN() + ' không tướng đóng thì dân binh yếu đi, càng xa ' + capitalOf().name + ' càng yếu (tới -30%); địch càng bị ép càng chiêu mộ, bổ quân, nâng cấp nhanh, thành tự do sát biên ta cũng tuyển thêm dân binh. Để 5 tướng đi càn một hướng mà bỏ trống nhà là mất thành phía sau — chừa tướng giữ biên.</p>' +
-          '<p><b>Sự kiện</b> đến mỗi 100-150 giây và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
+          '<p><b>Sự kiện</b> đến mỗi 100-150 giây và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Thần khí hiếm thật: khoảng 10% sự kiện ngẫu nhiên có thần khí, kho thành mới chiếm chỉ <b>15%</b> (thành lớn trúng thì món xịn hơn) — muốn thêm món thì đánh tướng địch đang cầm thần khí để tước đoạt. Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
           '</div></details>' + eventLogHtml() +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
       });
@@ -25398,11 +25404,11 @@
         duelMoraleMul: duelMoraleMul, autoResolve: autoResolve,
         duelDescriptorForSquad: duelDescriptorForSquad, duelDescriptorForUnit: duelDescriptorForUnit,
         FATE_TUNING: FATE_TUNING, fateChances: fateChances, applyFate: applyFate,
-        fateSurrounded: fateSurrounded, killGeneral: killGeneral, captureGeneral: captureGeneral,
+        fateSurrounded: fateSurrounded, seizeArtifact: seizeArtifact, captureGeneral: captureGeneral,
         prisonersOf: prisonersOf, prisonerAction: prisonerAction, aiPrisonerDecision: aiPrisonerDecision,
         updatePrisoners: updatePrisoners, recruitPrisonerChance: recruitPrisonerChance,
         recruitPrisonerCost: recruitPrisonerCost, ransomValue: ransomValue,
-        releasePrisoner: releasePrisoner, isDeadGen: isDeadGen, artifactOnDeath: artifactOnDeath,
+        releasePrisoner: releasePrisoner,
         spriteKeys: function () { return Array.from(SPRITES.keys()); }, get CV() { return CV; },
         audio: { sfx: sfx, ensureAudio: ensureAudio, log: AU_LOG, state: state,
                  get battle() { return AU_BATTLE; }, get marching() { return AU_MARCHING; },
