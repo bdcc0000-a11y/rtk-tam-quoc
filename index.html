@@ -1603,6 +1603,40 @@
         .rtk3-slim .rtk2-stats { gap: 5px; }
         .rtk3-slim .rtk2-stats .rtk3-detail-sub { font-size: 12.5px; }
       }
+      /* ===== HÀNG NÚT CHÂN MỎNG CÒN 1/2 (72px → 36px) =====
+         Cùng cách xử lý header mỏng: nút một dòng Điều đi | Tuyển lính |
+         Nâng cấp vẽ 28px, chữ 14px, icon 15px; nút hai dòng ở màn chi
+         tiết (Xuất quân, Luyện/Chữa/Bổ sung, Chiêu mộ) gọn ~36px; nút đỏ
+         Tấn công giữ nổi bật 40px; hai nút màn rảnh 66 → 33px. Vùng chạm
+         nới vô hình bằng ::after (~42px cao) nên ngón tay vẫn bấm trúng.
+         Phần cao tiết kiệm trả hết cho danh sách; khung bản đồ/panel cố định. */
+      .rtk-zone-actions { padding: 3px 8px 4px; gap: 6px; }
+      .rtk-zone-actions .rtk2-btn { position: relative; min-height: 30px;
+        padding: 2px 3px; border-radius: 9px; }
+      .rtk-zone-actions .rtk2-btn::after { content: ""; position: absolute; inset: -8px -3px -6px; }
+      .rtk-zone-actions .rtk2-btn .main { font-size: 14px; gap: 1px 4px; }
+      .rtk-zone-actions .rtk2-btn .main .rtk-ico { width: 15px; height: 15px; }
+      .rtk-zone-actions .rtk2-btn small { font-size: 11.5px; margin-top: 0; line-height: 1.15; }
+      .rtk-zone-actions .rtk2-btn small .rtk-ico { width: 11px; height: 11px; }
+      .rtk-zone-actions .rtk3-foot .rtk2-btn { min-height: 28px; }
+      .rtk-zone-actions .rtk2-btn.rtk3-attack { min-height: 40px; }
+      .rtk-zone-actions .rtk2-btn.rtk3-attack .main { font-size: 15px; }
+      .rtk3-idle { gap: 8px; }
+      .rtk3-idle-btns { gap: 8px; }
+      .rtk3-idle-btns .rtk2-btn.rtk3-big { min-height: 33px; padding: 2px 4px; border-radius: 10px; }
+      .rtk3-idle-btns .rtk2-btn.rtk3-big::after { content: ""; position: absolute; inset: -6px -3px; }
+      .rtk3-idle-btns .rtk2-btn.rtk3-big .main { font-size: 14px; gap: 1px 4px; flex-wrap: nowrap; white-space: nowrap; }
+      .rtk3-idle-btns .rtk2-btn.rtk3-big .main .rtk-ico { width: 15px; height: 15px; }
+      /* Hết lương: pill lương trên HUD đỏ kèm -30% suốt lúc lương 0,
+         chip đỏ cố định trên sân trận; lương > 0 là tự tắt cả hai. */
+      .rtk-chip.warn { position: relative; background: #7a1710; border-color: #ff6a55; color: #ffe3dc; }
+      .rtk-chip.warn::after { content: "-30%"; position: absolute; right: -6px; bottom: -8px; z-index: 9;
+        background: #e5482e; border: 1px solid #ffb3a6; color: #fff;
+        border-radius: 999px; padding: 0 5px; font-size: 10px; font-weight: 900; line-height: 1.3; }
+      .rtk-food-warn { position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+        z-index: 6; pointer-events: none; white-space: nowrap;
+        background: rgba(122,23,16,.95); border: 1.5px solid #ff6a55; color: #ffe3dc;
+        border-radius: 999px; padding: 5px 13px; font-size: 13px; font-weight: 900; line-height: 1.2; }
     </style>
   </head>
   <body>
@@ -1632,6 +1666,7 @@
         <svg class="rtk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="#f2cd6a" stroke-width="2.2"/><circle cx="12" cy="12" r="1.7" fill="#f2cd6a"/><path d="M12 2.5v3.6M12 17.9v3.6M2.5 12h3.6M17.9 12h3.6" stroke="#f2cd6a" stroke-width="2.2" stroke-linecap="round"/></svg><svg class="rtk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l3-2V4h3v2h4V4h3v3l3 2v12h-6v-5a2 2 0 0 0-4 0v5z" fill="#57d982"/></svg><svg class="rtk-ico arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M13 6l6 6-6 6" stroke="#c9f0d6" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="rtk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.4" r="3.4" fill="#e8f0f6"/><path d="M5 21c.6-4 3.4-6.4 7-6.4s6.4 2.4 7 6.4z" fill="#e8f0f6"/><path d="M18.6 2.4 15 9.6" stroke="#f2cd6a" stroke-width="2.2" stroke-linecap="round"/></svg>
         <button id="rtk-hint-x" aria-label="Ẩn hướng dẫn">✕</button>
       </div>
+        <div class="rtk-food-warn" id="rtk-food-warn" role="status" hidden>🌾 Hết lương · Công -30%</div>
         <div class="rtk-toast" id="rtk-toast" role="status"></div>
         <div class="rtk-overlay" id="rtk-overlay"></div>
       </div>
@@ -19551,11 +19586,12 @@
           $('rtk-cities').textContent = citiesOf('shu').length + '/' + CITY_TOTAL;
         }
         $('rtk-food-chip').classList.toggle('warn', G.food <= 0);
+        $('rtk-food-warn').hidden = !(B && G.food <= 0);
         if (G.food <= 0 && !refreshTop._warned) {
           refreshTop._warned = true;
-          toast(ico('warn') + ico('food') + '0', 3400);
+          toast(ico('warn') + 'Hết lương — Công -30%, lấy ruộng ngay', 3800);
         }
-        if (G.food > 20) refreshTop._warned = false;
+        if (G.food > 0) refreshTop._warned = false;
       }
       /* trạng thái đội bằng biểu tượng: mũi tên + đích / cờ đang chiếm / điểm đang giữ */
       function squadStatusIco(s) {
@@ -20330,7 +20366,7 @@
         return '<div class="rtk-simple idle"><div class="rtk3-idle">' + line1 +
           '<div class="rtk3-idle-btns">' +
           '<button class="rtk2-btn primary rtk3-big" data-panel-view="pick"><span class="main">' +
-          ico('swords', '#ffffff') + 'Chọn tướng xuất quân</span></button>' +
+          ico('swords', '#ffffff') + 'Điều quân</span></button>' +
           '<button class="rtk2-btn rtk3-big rtk3-gens" data-panel-view="generals"><span class="main">' +
           ico('troops', '#7ec3ff') + 'Danh sách tướng (' + playerSquads().length + ')</span>' +
           (G.offer ? '<span class="rtk2-badge" aria-label="Có tướng xin gia nhập">1</span>' : '') +
@@ -20767,7 +20803,8 @@
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
           '<p>Anh cầm quân <b style="color:#8fe8ae">Thục</b> từ một mình <b>Thành Đô</b> với 3 đội Quan Vũ, Triệu Vân, Gia Cát Lượng cấp 5. Ngụy giữ Lạc Dương, Ngô giữ Kiến Nghiệp; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
-          '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút lớn: <b>Chọn tướng xuất quân</b> (tick tướng rồi chạm nơi đến) và <b>Danh sách tướng</b>. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
+          '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Điều quân</b> (tick tướng rồi chạm nơi đến) và <b>Danh sách tướng</b>. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; anh chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
+          '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân Thục đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
           '</div></details>' +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>');
       });
