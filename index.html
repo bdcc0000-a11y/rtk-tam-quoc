@@ -16238,8 +16238,27 @@
       c.beginPath(); c.roundRect(-bw / 2, -bh / 2, bw * f, bh * 0.40, 0.018); c.fill();
       c.restore();
     }
-    /* Rồng khí thanh long cuộn quanh lưỡi đao (ULT) — thân rắn sóng + đầu rồng ở mũi đao */
-    function drawDragonQi(c, p, alpha, u) {
+    /* Rồng khí Thanh Long (ULT) — thân rắn sóng kéo phía sau, đầu luôn
+       hướng về phía tấn công. Đao vẫn xoay đủ 360° trong tư thế, nhưng
+       rồng KHÔNG khóa theo weaponAngle: khóa theo đao thì giữa vòng xoay
+       đầu rồng quay ngược hướng lao. Hệ cục bộ của nhân vật có +x là
+       hướng mặt, và cả viewer lẫn trận đấu đều lật hệ này tại gốc
+       (state.facing / u.dir), nên một quỹ đạo +x duy nhất tự đúng khi
+       đánh sang phải cũng như sang trái. */
+    function dragonQiTransform(skillT) {
+      var st = skillT == null ? 1.12 : skillT;
+      return {
+        x: kf(st, [[0, -0.58], [0.42, -0.55], [0.78, -0.45], [1.12, -0.38],
+                   [1.28, -0.34], [1.50, -0.12, 'in'], [1.85, -0.18], [2.05, -0.22]]),
+        y: kf(st, [[0, -0.80], [0.42, -0.84], [0.78, -0.97], [1.12, -0.99],
+                   [1.28, -0.96], [1.50, -0.78, 'in'], [1.85, -0.76], [2.05, -0.78]]),
+        /* tụ khí ngẩng đầu, lao tới thì san bằng, bổ xuống mới chúc đầu
+           theo đòn; cos(ang) luôn dương nên đầu không bao giờ quay lại */
+        ang: kf(st, [[0, -0.36], [0.42, -0.32], [0.78, -0.19], [1.12, -0.07],
+                     [1.28, 0.03], [1.50, 0.42, 'in'], [1.85, 0.33], [2.05, 0.24]])
+      };
+    }
+    function drawDragonQi(c, p, alpha, u, skillT) {
       u = u || QUAN;
       var V = hexRgb(u.vfx), VL = hexRgb(u.vfxLight);
       function sc(arr, m) { return arr.map(function (v) { return Math.round(v * m); }).join(','); }
@@ -16248,9 +16267,10 @@
       var dLight = 'rgba(' + VL.join(',') + ',0.95)';
       if (alpha <= 0.03 || !p.weaponPos) return;
       var t = state.time;
+      var dq = dragonQiTransform(skillT);
       c.save();
       c.translate(p.rootX, p.rootY); c.rotate(p.rootRot || 0);
-      c.translate(p.weaponPos.x, p.weaponPos.y); c.rotate(p.weaponAngle);
+      c.translate(dq.x, dq.y); c.rotate(dq.ang);
       c.globalCompositeOperation = 'lighter';
       function spine(x) { return Math.sin(x * 9.5 - t * 14) * 0.085 * clamp((x + 0.15) / 0.5, 0.25, 1); }
       /* hào quang thân rồng nhiều lớp, mép mờ dần */
@@ -16426,7 +16446,8 @@
             } else drawArrowShape(c, 0.62, '#e0a52e');
             c.restore();
           } else if (q.shape === 'fire') {
-            c.save(); c.translate(q.x, q.y); c.globalCompositeOperation = 'lighter';
+            /* mũi lửa +x xoay theo vận tốc thật, như tên ở nhánh trên */
+            c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(q.vy, q.vx)); c.globalCompositeOperation = 'lighter';
             for (var fi3 = 0; fi3 < 3; fi3++) {
               c.beginPath();
               c.moveTo(0.20 - fi3 * 0.05, 0);
@@ -16440,7 +16461,7 @@
             disc(c, 0.08, 0, 0.055, 'rgba(255,255,255,' + (0.9 * fade) + ')');
             c.restore();
           } else {
-            c.save(); c.translate(q.x, q.y); c.globalCompositeOperation = 'lighter';
+            c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(q.vy, q.vx)); c.globalCompositeOperation = 'lighter';
             [[0.315, 'rgba(' + vfxRgb(qu) + ',', 0.34], [0.275, 'rgba(' + vfxRgb(qu) + ',', 0.72], [0.225, 'rgba(' + vfxLightRgb(qu) + ',', 0.95]]
               .forEach(function (L) {
                 c.beginPath();
@@ -16717,7 +16738,7 @@
           shieldArrow: a0.shieldArrowAge >= 0 ? (a0.shieldArrowAge < 1.1 ? 1 : 1 - (a0.shieldArrowAge - 1.1) / 0.4) : 0
         });
         if (isGen && state.skill.active === 3 && u.id === 'quanyu') {
-          drawDragonQi(c, p0, kf(state.skill.t, [[0, 0], [.28, .55], [.55, 1], [1.52, 1], [1.85, .25], [2.05, 0], [2.70, 0]]), u);
+          drawDragonQi(c, p0, kf(state.skill.t, [[0, 0], [.28, .55], [.55, 1], [1.52, 1], [1.85, .25], [2.05, 0], [2.70, 0]]), u, state.skill.t);
         }
         if (isGen && state.skill.active >= 0) drawSkillScene(c, u, state.skill.active, state.skill.t, p0, 'front');
         if (u.isTroop && state.skill.active < 0 && state.action === 'act')
@@ -17458,7 +17479,7 @@
       out.armMax = SK.upperArm + SK.foreArm; out.legMax = SK.thigh + SK.shin;
       return out;
     };
-    window.__rig = { state: state, getPose: getPose, UNITS: UNITS, solve2BoneIK: solve2BoneIK, rebuildActors: rebuildActors, refreshLabels: refreshLabels, SKILLS: SKILLS, triggerSkill: triggerSkill, skillPose: skillPose, damageDummy: damageDummy, DUMMY_X: DUMMY_X, dist: dist, GENERALS: GENERALS, WEI: WEI, WU: WU, TROOPS: TROOPS, QUAN: QUAN, STICK_UNITS: STICK_UNITS, buildContact: buildContact, rosterFor: rosterFor, selectUnit: selectUnit, buildSelector: buildSelector, update: update, drawContact: drawContact, SKILL_ANIMS: SKILL_ANIMS, skillSpec: skillSpec, skillDuration: skillDuration, drawSkillScene: drawSkillScene, render: render };
+    window.__rig = { state: state, getPose: getPose, UNITS: UNITS, solve2BoneIK: solve2BoneIK, rebuildActors: rebuildActors, refreshLabels: refreshLabels, SKILLS: SKILLS, triggerSkill: triggerSkill, skillPose: skillPose, damageDummy: damageDummy, DUMMY_X: DUMMY_X, dist: dist, GENERALS: GENERALS, WEI: WEI, WU: WU, TROOPS: TROOPS, QUAN: QUAN, STICK_UNITS: STICK_UNITS, buildContact: buildContact, rosterFor: rosterFor, selectUnit: selectUnit, buildSelector: buildSelector, update: update, drawContact: drawContact, SKILL_ANIMS: SKILL_ANIMS, skillSpec: skillSpec, skillDuration: skillDuration, drawSkillScene: drawSkillScene, render: render, dragonQiTransform: dragonQiTransform };
 
     /* Mở trang là vào game: lưới 86 nhân vật và ảnh thu nhỏ chỉ dựng khi
        người chơi thật sự mở tab Xem nhân vật (ensureViewer). */
@@ -25162,7 +25183,7 @@
           fxRing(c, 0, -0.48, 0.52, 0.58, u.u, a2, 0.035, 0);
           fxRing(c, 0, 0.01, 0.55, 0.12, u.u, a2, 0.028, 0);
         } else {
-          drawDragonQi(c, p, kf(t, [[0, 0], [0.28, 0.55], [0.55, 1], [1.52, 1], [1.85, 0.25], [2.05, 0], [2.70, 0]]), u.u);
+          drawDragonQi(c, p, kf(t, [[0, 0], [0.28, 0.55], [0.55, 1], [1.52, 1], [1.85, 0.25], [2.05, 0], [2.70, 0]]), u.u, t);
           fxImpact(c, 1.28, -0.35, t, 1.50, u.u, 1.9);
         }
         c.restore();
@@ -27051,6 +27072,64 @@
         mapTap(sx, sy);
       });
       cv.addEventListener('pointercancel', function () { ptr = null; });
+      /* Bắt điểm theo hình đang nhìn thấy, không chỉ tâm gần nhất:
+         1) trúng biểu tượng thật (thân thành + cờ/vương miện, hoặc tròn
+            mỏ/ruộng), thành thắng mỏ/ruộng khi hai hình chồng nhau;
+         2) trúng thẻ nhãn tên thành đúng kích thước đã vẽ;
+         3) còn lại mới lấy tâm gần nhất, thành được cộng vài px ưu thế
+            theo cỡ vì hình thành to hơn mỏ/ruộng.
+         Tọa độ vào là px CSS trong canvas, cùng hệ với drawMap (tâm điểm
+         n.x*T.sx, n.y*T.sy, biểu tượng/nhãn nhân một tỉ lệ T.s). */
+      function pickMapNode(sx, sy, T) {
+        T = T || mapT();
+        var icons = [], labels = [], best = null;
+        NODES.forEach(function (n) {
+          var cx = T.ox + n.x * T.sx, cy = T.oy + n.y * T.sy;
+          var dx = sx - cx, dy = sy - cy;
+          var raw = Math.sqrt(dx * dx + dy * dy);
+          var R = nodeR(n), city = n.type === 'city';
+          var hitR, inIcon = false;
+          if (city) {
+            var u = R / 6.2 * T.s;
+            hitR = 8.0 * u;
+            inIcon = (Math.abs(dx) <= 8.0 * u + 1.5 && dy >= -6.4 * u - 1.5 && dy <= 7.9 * u + 1.5) ||
+              (Math.abs(dx - (n.capital ? 0 : 2.0 * u)) <= 3.5 * u + 1.5 &&
+               dy >= -10.4 * u - 1.5 && dy <= -5.6 * u + 1.5);
+            var spr = LABEL_SPRITES.get(n.id + '|' + n.owner), lw, lh = 6.1;
+            if (spr) { lw = spr.w; lh = spr.h; }
+            else {
+              var probe = document.createElement('canvas').getContext('2d');
+              probe.font = '800 4.55px "Be Vietnam Pro", system-ui, sans-serif';
+              lw = probe.measureText(n.name).width + 3.2;
+            }
+            var lx = dx - (LABEL_OFF[n.id] || 0) * T.s;
+            var ly = dy - (R + 3.6) * T.s;
+            if (Math.abs(lx) <= lw * T.s / 2 + 1 && Math.abs(ly) <= lh * T.s / 2 + 1) {
+              labels.push({ node: n, rawDist: raw, kind: 'label',
+                            norm: Math.abs(lx) / (lw * T.s / 2) + Math.abs(ly) / (lh * T.s / 2) });
+            }
+          } else {
+            hitR = (R + 0.8) * T.s;
+            inIcon = raw <= hitR + 1.5;
+          }
+          if (inIcon) icons.push({ node: n, rawDist: raw, kind: 'icon', norm: raw / Math.max(1, hitR) });
+          var bonus = city ? (n.capital || n.big ? 5 : 4) : 0;
+          var score = raw - bonus;
+          if (!best || score < best.score) best = { node: n, rawDist: raw, kind: 'near', score: score };
+        });
+        if (icons.length) {
+          icons.sort(function (a, b) {
+            return (a.node.type === 'city' ? 0 : 1) - (b.node.type === 'city' ? 0 : 1) ||
+              a.norm - b.norm;
+          });
+          return icons[0];
+        }
+        if (labels.length) {
+          labels.sort(function (a, b) { return a.norm - b.norm; });
+          return labels[0];
+        }
+        return best;
+      }
       function mapTap(sx, sy) {
         sizeCanvas(); /* đúng khung thật kể cả khi panel đang đổi tầng */
         var T = mapT();
@@ -27059,32 +27138,32 @@
           var dx = (x - mx) * T.sx, dy = (y - my) * T.sy;
           return Math.sqrt(dx * dx + dy * dy);
         }
-        /* Tướng đóng quân không có hình để chạm; chỉ đội đang đi mới chọn trực tiếp. */
         var ps = playerSquads(), bestS = null, bd = 1e9;
         var choosingDest = !!(dispatchFlow && dispatchFlow.stage === 'dest');
-        if (!moveArmed && !choosingDest &&
+        var picked = pickMapNode(sx, sy, T);
+        var bestN = picked ? picked.node : null;
+        var nodeHit = !!picked && (picked.kind !== 'near' || picked.score < 42);
+        /* Trúng đúng biểu tượng/nhãn thì điểm đó thắng cả đội đang đi ngang
+           qua; ngoài hình điểm, đội đang đi vẫn chọn trực tiếp như cũ.
+           Tướng đóng quân không có hình để chạm. */
+        if ((!picked || picked.kind === 'near') && !moveArmed && !choosingDest &&
             !(turnMode() && G.turnPhase === 'player')) ps.forEach(function (s) {
           if (stationedAt(s)) return;
           var d = pxDist(s.x, s.y - 3.5);
           if (d < bd) { bd = d; bestS = s; }
         });
         if (bestS && bd < 36) { pickGeneral(bestS); return; }
-        var bestN = null; bd = 1e9;
-        NODES.forEach(function (n) {
-          var d = pxDist(n.x, n.y);
-          if (d < bd) { bd = d; bestN = n; }
-        });
         if (choosingDest) {
           /* Đã bấm Xuất quân: chạm điểm là nơi đến của cả nhóm đã tick.
              Chạm lại đúng điểm đang đóng thì ở nguyên bước chọn đích,
              không hủy luồng vì lỡ tay. */
-          if (!bestN || bd >= 42) return;
+          if (!bestN || !nodeHit) return;
           if (validDispatchDest(bestN)) { issueGroupMove(bestN); return; }
           sfx('invalid', 0.9);
           toast(ico('warn') + 'Chọn một điểm khác để hành quân', 2000);
           return;
         }
-        if (bestN && bd < 42) {
+        if (bestN && nodeHit) {
           var s = ps[G.sel];
           if (moveArmed && s && stationedAt(s) !== bestN && issueMove(s, bestN)) return;
           infoNode = bestN; infoSquad = null;
@@ -27215,7 +27294,7 @@
         hideOverlay: hideOverlay, setMode: setMode, checkEnd: checkEnd, eliminateFaction: eliminateFaction,
         CITY_TOTAL: CITY_TOTAL, FREE_DEFENDERS: FREE_DEFENDERS, attackCity: attackCity,
         refreshTop: refreshTop, refreshInfo: refreshInfo, selectOwnSquad: selectOwnSquad,
-        stationedAt: stationedAt, squadsAt: squadsAt, mapTap: mapTap, mapT: mapT, sizeCanvas: sizeCanvas,
+        stationedAt: stationedAt, squadsAt: squadsAt, mapTap: mapTap, pickMapNode: pickMapNode, mapT: mapT, sizeCanvas: sizeCanvas,
         syncAppHeight: syncAppHeight,
         maybeRecruit: maybeRecruit, acceptOffer: acceptOffer, declineOffer: declineOffer,
         openShop: openShop, buyTroops: buyTroops, beginNodeBattle: beginNodeBattle,
