@@ -473,6 +473,7 @@
         background: linear-gradient(180deg,#f2c94c,#d99a1e); border-color: #f2c94c; color: #2a1c02;
       }
       .rtk-menu-grid button:disabled { opacity: .42; }
+      .rtk-menu-grid button:last-child { grid-column: 1 / -1; }
       .rtk-rules {
         margin-top: 10px; text-align: left; border: 1.5px solid #2c4258; border-radius: 12px;
         background: rgba(255,255,255,.045);
@@ -1918,6 +1919,46 @@
         display: block; width: 100%; box-sizing: border-box; margin: 0 0 9px; background: #12202f;
         color: #cfe2f2; border: 1px solid #33506c; border-radius: 9px; padding: 7px 9px;
         font: 11px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical;
+      }
+      /* ===== XOAY NGANG ĐIỆN THOẠI: BẢN ĐỒ TRỌN CHIỀU CAO BÊN TRÁI =====
+         Bố cục dọc ở 844x390 từng bẹp bản đồ thành dải cao 90px (thanh
+         trên + dải trạng thái + panel 198px ăn hết chiều cao), không đọc
+         hay chạm được điểm nào. Màn ngang thấp đổi hẳn sang hai cột: sân
+         bản đồ/trận chiếm trọn chiều cao bên trái, thanh trên + dải trạng
+         thái + panel xếp ở cột phải rộng như điện thoại dọc nên mọi menu
+         giữ nguyên cỡ chữ và nút chạm. Bản đồ 104x111 ở khung gần vuông
+         này cho tỉ lệ biểu tượng/nhãn ngang bản dọc; panel cuộn bên trong
+         như thường, sân không nhảy khi đổi menu. Màn chọn phe xếp ba thẻ
+         cạnh nhau, nút Xuất quân vẫn dính đáy. */
+      @media (orientation: landscape) and (max-height: 540px) {
+        #rtk-game {
+          max-width: none; display: grid; gap: 5px;
+          grid-template-columns: minmax(0, 1fr) clamp(300px, 44vw, 376px);
+          grid-template-rows: auto auto minmax(0, 1fr);
+          padding: 5px 6px calc(5px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+        #rtk-game .rtk-stage { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+        .rtk-top { grid-column: 2; grid-row: 1; flex-wrap: wrap; min-width: 0; }
+        .rtk-status { grid-column: 2; grid-row: 2; }
+        #rtk-map-ui, #rtk-battle-ui { grid-column: 2; grid-row: 3; min-height: 0; min-width: 0; }
+        #rtk-map-ui { height: auto; }
+        #rtk-battle-ui { display: flex; flex-direction: column; justify-content: flex-end; }
+        .rtk-battle-bar { flex-wrap: wrap; }
+        .rtk7-wrap { max-width: 980px; }
+        .rtk7-head p { display: none; }
+        #rtk-game .rtk7-mode { min-height: 42px; padding: 4px 8px; }
+        .rtk8-diff { min-height: 38px; }
+        .rtk7-continue { min-height: 48px; }
+        .rtk7-cards { flex-direction: row; align-items: stretch; }
+        .rtk7-card { flex: 1 1 0; min-width: 0; }
+        .rtk7-card:first-child { margin-top: 0; }
+        .rtk7-card:last-child { margin-bottom: 0; }
+        /* Xem nhân vật ngang: sân khấu trái, panel điều khiển phải */
+        .app { grid-template-columns: minmax(0, 1fr) 300px; padding: 10px; gap: 12px; }
+        .stage-wrap {
+          position: sticky; top: 10px; height: calc(100vh - 76px); min-height: 0;
+        }
+        .contact-grid.open { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       }
     </style>
   </head>
@@ -22753,6 +22794,9 @@
             ranged: ranged, thinkT: 2 + Math.random() * 3, buffT: 0, target: null, levelFlashT: 0
           };
           tr.range = ranged ? 278 : (tu.horse ? 78 : 64);
+          /* Vạch đứng so le ba bậc theo ô trong hàng: quân áp sát thành
+             ba hàng sâu thay vì cả đội dừng đúng một vạch chồng khít. */
+          tr.standOff = (slot % 3) * (ranged ? 34 : 26) + hash(k * 17 + seed) * 10;
           tr.speed = tu.horse ? 152 : ranged ? 86 : 96;
           B.units.push(tr); B.drawOrder.push(tr);
         });
@@ -22772,6 +22816,7 @@
           levelFlashT: 0, xpGained: 0, xpDamage: 0, xpKills: 0, xpGenKills: 0, castLog: []
         };
         gen.range = gen.ranged ? 305 : 92;
+        gen.standOff = (gi % 3) * 22;
         gen.speed = gen.ranged ? 82 : 104;
         B.units.push(gen); B.drawOrder.push(gen); B.gens[side].push(gen);
         spawnTroopVisuals(side, s.fac, s.comp, visualCount, gen.x, lane, gen, s, gi * 31 + side * 97);
@@ -22922,6 +22967,12 @@
         B.units.forEach(function (e) {
           if (e.side === u.side || !aliveUnit(e)) return;
           var sc = Math.abs(e.x - u.x) + Math.abs(e.y - u.y) * 2.4 + (e.isGen ? 12 : 0);
+          /* Chia việc: mục tiêu đã có nhiều quân mình vây thì đắt dần, quân
+             còn lại tự tản sang địch khác thay vì cả đội dồn một cục giữa
+             sân quanh người gần nhất. */
+          B.units.forEach(function (q) {
+            if (q !== u && q.side === u.side && q.target === e && aliveUnit(q)) sc += 72;
+          });
           /* lính tự tìm con mồi mình khắc trong tầm với: trường thương
              đón kỵ, kỵ/song đao vòng vào xạ thủ, thích khách săn tướng */
           if (!u.isGen) sc -= (unitCounterMul(u, e) - 1) * 420;
@@ -24338,7 +24389,7 @@
                 sfx(u.u.weapon === 'crossbow' || u.u.id === 'noBinh' ? 'crossbow'
                     : (launchKind === 'fan' || launchKind === 'staff') && u.u.weapon !== 'bow' ? 'swing' + auWeaponName(launchKind)
                     : 'bow', u.isGen ? 0.9 : 0.55, auUnitOpts(u, 'arrowLaunch'));
-              } else if (Math.abs(e.x - u.x) < u.range + 46) {
+              } else if (Math.abs(e.x - u.x) < u.range + (u.standOff || 0) + 46) {
                 hurt(e, dmg * (e.isGen ? 0.85 : 1), false, u);
                 /* Tiếng theo vật liệu thật: khiên đỡ thì thép khô, tướng
                    mặc giáp hay leng keng hơn lính, còn lại là "thụp" trúng
@@ -24359,7 +24410,7 @@
             return;
           }
           u.atkCd -= dt;
-          if (dx <= u.range && (u.ranged || Math.abs(dy) < 58)) {
+          if (dx <= u.range + (u.standOff || 0) && (u.ranged || Math.abs(dy) < 58)) {
             u.st = 'fight';
             if (Math.abs(dy) > 10) u.y += clamp(dy, -10 * dt, 10 * dt);
             if (u.atkCd <= 0) {
@@ -24377,19 +24428,27 @@
             u.x = clamp(u.x, 30, WORLD_W - 30);
           }
         });
-        /* giãn đội hình, không chồng khít lên nhau */
+        /* Giãn đội hình thật: đồng đội giữ khoảng thân rộng cả ngang lẫn
+           dọc, hai phe đối mặt cũng không đứng xuyên qua nhau. Khoảng này
+           cộng với vạch đứng so le và chia mục tiêu là thứ trải trận đông
+           ra khắp sân thay vì một cục giữa. */
         for (var a = 0; a < B.units.length; a++) {
           var p = B.units[a];
           if (!aliveUnit(p) || p.skill >= 0) continue;
           for (var b = a + 1; b < B.units.length; b++) {
             var q = B.units[b];
-            if (!aliveUnit(q) || q.skill >= 0 || q.side !== p.side) continue;
+            if (!aliveUnit(q) || q.skill >= 0) continue;
+            var same = q.side === p.side;
+            var needX = same ? 128 : 58, needY = same ? 44 : 30;
             var ddx = q.x - p.x, ddy = q.y - p.y;
-            if (Math.abs(ddx) < 78 && Math.abs(ddy) < 34) {
-              var push = (78 - Math.abs(ddx)) * 0.5 * (ddx >= 0 ? 1 : -1);
-              p.x -= push * 0.4; q.x += push * 0.4;
-              p.y = clamp(p.y - (ddy >= 0 ? 1 : -1) * 26 * dt, 0, 156);
-              q.y = clamp(q.y + (ddy >= 0 ? 1 : -1) * 26 * dt, 0, 156);
+            if (Math.abs(ddx) < needX && Math.abs(ddy) < needY) {
+              var push = (needX - Math.abs(ddx)) * 0.5 * (ddx >= 0 ? 1 : -1);
+              p.x = clamp(p.x - push * 0.30, 30, WORLD_W - 30);
+              q.x = clamp(q.x + push * 0.30, 30, WORLD_W - 30);
+              if (same) {
+                p.y = clamp(p.y - (ddy >= 0 ? 1 : -1) * 36 * dt, 0, 156);
+                q.y = clamp(q.y + (ddy >= 0 ? 1 : -1) * 36 * dt, 0, 156);
+              }
             }
           }
         }
@@ -26108,7 +26167,7 @@
         c.strokeStyle = 'rgba(' + rgb + ',' + (0.8 * alpha) + ')'; c.lineWidth = 3; c.stroke();
         c.restore();
       }
-      function drawBattleBars(c, ui, s, h) {
+      function drawBattleBars(c, ui, s, h, w) {
         /* Thanh máu là một lớp riêng vẽ sau thân quân, không vẽ kèm từng
            người theo chiều sâu nữa: tướng đặt trước (tên + thanh + huy
            hiệu + chấm chiêu là một khối), lính chỉ hiện khi đã mất máu,
@@ -26129,6 +26188,10 @@
           var nameW = 0;
           if (u.isGen) { c.font = nameFont; nameW = c.measureText(u.u.name).width; }
           var rectW = u.isGen ? Math.max(bw + 28, nameW + 8) : bw + 6;
+          /* Bảng tên/thanh máu không bao giờ bị xén ở mép sân: quân đứng
+             sát mép thì bảng trượt vào trong, sợi chỉ nối về đúng người. */
+          var ux = px;
+          px = clamp(px, rectW / 2 + 4, Math.max(rectW / 2 + 4, (w || CV.w) - rectW / 2 - 4));
           var rectH = u.isGen ? 38 : 11;
           var rectTop = u.isGen ? 19 : 4; /* phần khối nằm trên thanh */
           var stagger = u.isGen ? 0 : (((u._uiSlot || 0) % 3) - 1) * 5;
@@ -26144,27 +26207,36 @@
             cands.push(r.y + r.h + 2 - (baseY - rectTop));
           });
           cands.sort(function (a, b) { return Math.abs(a) - Math.abs(b) || a - b; });
-          var dy = 0;
+          /* Không ứng viên nào trống hẳn thì lấy chỗ chồng ít nhất trong
+             khung, không bao giờ rơi về vị trí gốc đang đè tên tướng. */
+          var dy = 0, bestCost = 1e12, found = false;
           for (var oi = 0; oi < cands.length; oi++) {
             var ty = baseY + cands[oi] - rectTop;
             if (ty < 58 || ty + rectH > h - 22) continue;
-            var hit = placed.some(function (r) {
-              return Math.abs(r.x - px) < (r.w + rectW) / 2 + 2 &&
-                     ty < r.y + r.h + 2 && ty + rectH + 2 > r.y;
+            var cost = 0;
+            placed.forEach(function (r) {
+              var ox = (r.w + rectW) / 2 + 2 - Math.abs(r.x - px);
+              var oy = Math.min(ty + rectH + 2, r.y + r.h) - Math.max(ty, r.y);
+              if (ox > 0 && oy > 0) cost += ox * oy * (r.gen ? 4 : 1);
             });
-            if (!hit) { dy = cands[oi]; break; }
+            if (!cost) { dy = cands[oi]; found = true; break; }
+            if (cost < bestCost) { bestCost = cost; dy = cands[oi]; found = true; }
+          }
+          if (!found) {
+            var minDy = 58 + rectTop - baseY;
+            dy = clamp(0, minDy, Math.max(minDy, h - 22 - rectH + rectTop - baseY));
           }
           placed.push({ x: px, y: baseY + dy - rectTop, w: rectW, h: rectH,
                         gen: !!u.isGen, id: u.u.id });
-          if (u._barDy == null) u._barDy = dy;
-          u._barDy += (dy - u._barDy) * 0.4;
-          if (Math.abs(dy - u._barDy) < 0.6) u._barDy = dy;
+          /* Vẽ đúng vị trí đã né va chạm ngay khung này: làm mượt độ lệch
+             từng để thanh trượt qua tên tướng trong lúc chuyển chỗ. */
+          u._barDy = dy;
           var by = baseY + u._barDy;
-          if (Math.abs(u._barDy) >= 14) {
+          if (Math.abs(u._barDy) >= 14 || Math.abs(px - ux) >= 8) {
             c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1;
             c.beginPath();
             c.moveTo(px, by + bh + (u.isGen ? 13 : 2));
-            c.lineTo(px, py - q.H * 1.02);
+            c.lineTo(ux, py - q.H * 1.02);
             c.stroke();
           }
           c.fillStyle = 'rgba(8,14,20,0.85)';
@@ -26235,12 +26307,16 @@
            khi lệch rõ để nền đệm không phải vẽ lại mỗi khung. Đất chiếm
            phần lớn khung, trời còn dưới một phần tư. */
         var base = Math.min(clamp(w / 620, 0.46, 0.80), h / 780);
-        var lo = 1e9, hi = -1e9;
+        var lo = 1e9, hi = -1e9, aliveN = 0;
         B.units.forEach(function (u) {
-          if (aliveUnit(u)) { lo = Math.min(lo, u.x); hi = Math.max(hi, u.x); }
+          if (aliveUnit(u)) { aliveN++; lo = Math.min(lo, u.x); hi = Math.max(hi, u.x); }
         });
         var fit = hi > lo ? w / Math.max(430, (hi - lo) * 0.82 + 170) : base;
-        var desired = clamp(Math.max(base, fit), base, base * 2.05);
+        /* Trận đông camera được lùi dưới mức nền để chứa đội hình đã giãn
+           và không phóng gần vào cụm giao tranh; trận ít quân vẫn cắt
+           cảnh gần như cũ. */
+        var zoomCap = base * (aliveN >= 16 ? 1.18 : aliveN >= 10 ? 1.55 : 2.05);
+        var desired = clamp(fit, base * 0.78, zoomCap);
         if (!B._zoomS || Math.abs(desired - B._zoomS) / B._zoomS > 0.15)
           B._zoomS = Math.round(desired * 20) / 20;
         var s = B._zoomS;
@@ -26375,7 +26451,7 @@
         });
         drawSkillPhantoms(c, X, Y, s);
         drawUltFx(c, w, h, X, Y, s);
-        drawBattleBars(c, barUi, s, h);
+        drawBattleBars(c, barUi, s, h, w);
         /* số sát thương */
         B.floats.forEach(function (f) {
           var life = f.kind ? 1.55 : 1.25;
@@ -26421,10 +26497,25 @@
         if (c.roundRect) c.roundRect(8, 8, w - 16, 46, 12); else c.rect(8, 8, w - 16, 46);
         c.fill();
         c.strokeStyle = 'rgba(242,184,33,0.55)'; c.lineWidth = 1.2; c.stroke();
+        /* Cờ hai phe nằm trong thanh trận với lề an toàn cố định: camera
+           bám giao tranh đi đâu cờ cũng trọn trong khung, không còn bị
+           xén ở mép trái/phải như cờ cắm ngoài sân. */
+        [[16, PF()], [w - 38, B.enemyFac]].forEach(function (q) {
+          var f3 = FAC[q[1]] || FAC.none;
+          c.fillStyle = f3.color;
+          c.beginPath();
+          if (c.roundRect) c.roundRect(q[0], 13, 22, 18, 4); else c.rect(q[0], 13, 22, 18);
+          c.fill();
+          c.strokeStyle = 'rgba(242,205,106,0.9)'; c.lineWidth = 1.2; c.stroke();
+          c.fillStyle = '#fff6dd'; c.font = '900 12px Georgia, serif';
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText(f3.flag || '✦', q[0] + 11, 22.5);
+          c.textBaseline = 'alphabetic';
+        });
         c.fillStyle = '#f2cd6a'; c.font = '900 14px system-ui, sans-serif'; c.textAlign = 'left';
-        c.fillText(B.title, 18, 27);
+        c.fillText(B.title, 45, 27);
         c.fillStyle = '#dcebf7'; c.font = '800 12px system-ui, sans-serif'; c.textAlign = 'right';
-        c.fillText(fmtTime(Math.max(0, 90 - B.t)), w - 18, 27);
+        c.fillText(fmtTime(Math.max(0, 90 - B.t)), w - 45, 27);
         var hp0 = 0, mx0 = 0, hp1 = 0, mx1 = 0;
         B.units.forEach(function (u) {
           if (u.side === 0) { hp0 += Math.max(0, u.hp); mx0 += u.max; }
@@ -28445,8 +28536,9 @@
         showOverlay('<div class="rtk-menu-scroll"><h3>TAM QUỐC · RTK</h3>' +
           '<div class="rtk-stats"><span>' + citiesOf(PF()).length + '/' + CITY_TOTAL + ' thành</span><span>' + G.battles + ' trận</span><span>' + fmtTime(G.time) + '</span></div>' +
           (aiThreatText() ? '<p style="color:#ff9c8a;font-weight:900">' + aiThreatText() + '</p>' : '') +
+          /* Không nút Lưu ván: ván tự lưu sau mọi hành động, dòng trạng
+             thái ngay dưới ghi đúng nơi lưu và giờ lưu gần nhất. */
           '<div class="rtk-menu-grid">' +
-          '<button data-rtk="save"' + (B ? ' disabled' : '') + '>Lưu ván</button>' +
           '<button data-rtk="continue"' + (B || !hasSave() ? ' disabled' : '') + '>Chơi tiếp</button>' +
           '<button data-rtk="new"' + (B ? ' disabled' : '') + '>Ván mới</button>' +
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
