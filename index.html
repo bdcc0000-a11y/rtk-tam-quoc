@@ -5917,7 +5917,7 @@
        Trận đông không còn để mọi đòn tự kêu. Ba kênh riêng (nhạc nền /
        hiệu ứng / ULT) đi vào nén + giới hạn đỉnh; mỗi tiếng là một
        "voice" có gain riêng nên tiếng quan trọng có thể tắt êm tiếng
-       phụ khi đủ ngân sách. Tối đa 6 voice hiệu ứng cùng lúc trong
+       phụ khi đủ ngân sách. Tối đa 8 voice hiệu ứng cùng lúc trong
        trận, ưu tiên ULT > skill tướng > đòn tướng > leng keng lính >
        tên > tiếng nền. ULT tự dìm nhạc và các hiệu ứng khác khoảng
        0,45 giây rồi trả lại, nên khoảnh khắc tuyệt chiêu luôn nổi mà
@@ -5926,7 +5926,7 @@
     var AU_VOICES = [], AU_VOICE_ID = 0;
     function auFreshStats() {
       return { played: {}, dropped: {}, playedByName: {}, droppedByName: {},
-               maxVoices: 0, steals: 0, ducks: 0, triggers: [] };
+               maxVoices: 0, steals: 0, ducks: 0, thuds: 0, crits: 0, ambClinks: 0, ambDrums: 0, triggers: [] };
     }
     var AU_STATS = auFreshStats();
     function auCount(map, key) { map[key] = (map[key] || 0) + 1; }
@@ -5985,8 +5985,12 @@
     }
     function auApplyBattleMix() {
       if (!AC || !AU_CHANNELS) return;
-      AU_CHANNELS.bgm.base = AU_BATTLE ? 0.62 : 1;
-      AU_CHANNELS.sfx.base = 1; AU_CHANNELS.ult.base = 1;
+      /* Trong trận hiệu ứng nâng hẳn (1,15 / ULT 1,10), nhạc lùi sâu
+         hơn (0,45) để binh khí đứng trước; nén + limiter ở bus giữ
+         đỉnh nên nâng gain không vỡ tiếng. */
+      AU_CHANNELS.bgm.base = AU_BATTLE ? 0.45 : 1;
+      AU_CHANNELS.sfx.base = AU_BATTLE ? 1.15 : 1;
+      AU_CHANNELS.ult.base = AU_BATTLE ? 1.10 : 1;
       ['bgm', 'sfx', 'ult'].forEach(function (name) {
         auRampGain(AU_CHANNELS[name].input.gain, AU_CHANNELS[name].base, 0.12);
         auRampGain(AU_CHANNELS[name].wet.gain, 1, 0.12);
@@ -5994,9 +5998,9 @@
       /* Trong trận nhạc bị lọc trầm và vang hội trường giảm hơn nửa,
          để thép/skill có khoảng trống; ra bản đồ trả lại độ sáng cũ. */
       AU_CHANNELS.bgm.filter.frequency.setTargetAtTime(AU_BATTLE ? 2400 : 7200, AC.currentTime, 0.08);
-      auRampGain(AU_REVERB_RETURN.gain, AU_BATTLE ? 0.20 : 0.42, 0.12);
+      auRampGain(AU_REVERB_RETURN.gain, AU_BATTLE ? 0.30 : 0.42, 0.12);
     }
-    function auSetBattleAudio(on) { AU_BATTLE = !!on; auApplyBattleMix(); }
+    function auSetBattleAudio(on) { AU_BATTLE = !!on; auApplyBattleMix(); if (AU_BATTLE) auBattleAmbience(); }
     function auApplyMute() {
       if (AC && AU_MASTER) auRampGain(AU_MASTER.gain, state.sound ? 0.88 : 0, 0.035);
     }
@@ -6014,6 +6018,21 @@
           p.setValueAtTime(low, t + 0.45);
           p.linearRampToValueAtTime(base, t + 0.84);
         });
+      });
+    }
+    function auDuckBrief(delay) {
+      /* Dìm nhạc ngắn cho chí mạng/đòn kết: đòn vẫn ở kênh hiệu ứng
+         nên chỉ hạ nhạc xuống 38% trong ~0,2 giây rồi trả lại. */
+      if (!AC || !AU_CHANNELS) return;
+      AU_STATS.ducks++;
+      var t = AC.currentTime + AU_DELAY + (delay || 0), ch = AU_CHANNELS.bgm;
+      [[ch.input.gain, ch.base], [ch.wet.gain, 1]].forEach(function (r) {
+        var p = r[0], base = r[1];
+        p.cancelScheduledValues(t);
+        p.setValueAtTime(p.value, t);
+        p.linearRampToValueAtTime(base * 0.38, t + 0.025);
+        p.setValueAtTime(base * 0.38, t + 0.20);
+        p.linearRampToValueAtTime(base, t + 0.48);
       });
     }
     function auRoute(node, wet, useDrive) {
@@ -6172,7 +6191,8 @@
                còn bị hạ gain + lọc 2,4 kHz trong auApplyBattleMix(). */
             if (i % 2 === 0 && AU_MELODY[i]) auPluck(AU_MELODY[i], 0.62, 0.036, 0, 0.38);
             if (i % 8 === 0 && AU_BASS[i]) auPluck(AU_BASS[i], 0.9, 0.034, 0, 0.32);
-            if (AU_BGM_STEP % 4 === 0) auDrum(94, 36, 0.32, 0.105, 0, 0.22);
+            /* Trống chiến do lớp nền trận (auBattleAmbience) giữ nhịp
+               ở kênh hiệu ứng, nhạc không đánh trống chồng nữa. */
           } else {
             if (AU_MELODY[i]) auPluck(AU_MELODY[i], 0.72, 0.058, 0, 0.62);
             if (AU_BASS[i]) auPluck(AU_BASS[i], 0.95, 0.050, 0, 0.5);
@@ -6199,7 +6219,7 @@
        điểm chạm rơi đúng khung trúng đòn. Cung/nỏ, nguyên tố, ULT,
        trống-kèn giữ mẫu cũ nhưng hạ gain để không át binh khí. Tên
        tiếng đã có mẫu mà chưa giải mã xong thì im, không rơi xuống
-       synth giả nữa. Bàn trộn 6 voice, ưu tiên, thưa tiếng lính, dìm
+       synth giả nữa. Bàn trộn 8 voice, ưu tiên, mật độ thép lính, dìm
        nhạc khi ULT và nút tắt tiếng không đổi. */
     var AU_SAMPLE_DATA = {
       swing1: 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEyLjEwMgAAAAAAAAAAAAAA//tQwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAcAAAXqwAREREaGhoaIyMjLCwsLDQ0ND09PT1GRkZPT09PWFhYWGFhYWlpaWlycnJ7e3t7hISEjY2NjZaWlpaenp6np6ensLCwubm5ucLCwsvLy8vT09PT3Nzc5eXl5e7u7vf39/f///8AAAAATGF2YzYyLjI4AAAAAAAAAAAAAAAAJAMqAAAAAAAAF6vvaj/JAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7UMQAAEmBdRsAoFiBhq5k5IYXQACUIAACHjG1kj4B/kB+MY3m//9S9oCsBcfLJSJ8U9+4pRbpUIm+Rjn2U/qd1OhCEOc6NQjf/89DncjSEz5zoRtXT3+hCed/5BDv/B8Ov6rIgQWkBNCDno+gfgYm8QMFJKoY/ZJ9CpztySMmHn/YUpogDQFPNJldUe5P1asaJlFEcpj03uWRqlfpvYGbu5menQjV6yWujOZ1dFZn1c3xCyLTMxkr8xOmMDWjS1nfUgko7GUoCUQRNDlNpxX/+1LEBoAL2VUnpixPgXUcpKRmD0CpJJrxMDw8oetjw69Rf77s2agbRTGNTt7l2o+wyrrogRhXmu37TwhzbqHZEo6OZrT0r6h95fu0r19mp0mvexctDSfO+cCqypLdXZhn1prq/3+oKauqgkAmSjiyBBI5kjju7pkfRqCycY512Q927l66T4qNe9Pq8/NGOVhXRU/dpHo7KTV/85cUQfBoZ0rO/+pU0t4BTf06ixE6TeKOIhuNCVjASHO1XthZ9lPn1sebISTraXpKK6bzqVhvl//7UsQGgAvA5SmGGG7BZ5Lk8MQJ8DRWDkExKdf8tuUaSswD3m7BBFeE8Mx4RhzvAYvMkwg1XCQf84R9UMIFzYgp1cyzBFTpZff8Oy+16oj2tAj2ekggwOj51ynvFGFMoR12VK6dywUSZCAwIA8dRvtYo+++BIRl1lqAO0QWZuUJqF2fOix/p/dQ/llokJIx+ZOBc1V8tbccUNOXKOgqAXa3KYNkZ9OVhQqJam6wK9b2RAitQDG0snkjUtNXtLJXLwoXI4B4IAtRtGih5cx/wMkR//tSxAiATBUxKYekR8FwDmeU9hgoOCZAOKHScZ16cSFqUpsML1yAKpkjaQMOPIaDLKhsNvBsArIuyvRgZFda1Z7I8Fr/2V+ZGyctFrs6M3y/2hpdA6xEVxZXIZJzoaUbLBhmvIP8AkRxjcQDRDAOfCQfCA6vM32j3dn7ERcnp2xkRHve+9o73phCPYAABA4lbgIZE4elAxh9QYEZ/OCAaFjhKD58QATxO+ge/Ln7y6z4gxPrdKOg+D7MQHIOROb8oiAkJUYmIxKYpIh8oWUdCSn/+1LECAAL+S9CBIR8wXWP6XGEjOiSyk+nbbd/L3J19jVJZ9jcLjjZwlU+/zzJ2kPEIY9uxCbAYwp1DNo7hb5gHXkjMfIgmzNyqKzvelwUoMXhFiwOmCxBQykoDNCQKxAJ9wkQO3lsrkN0qihMYiQnQCQw6sYeOAgJB44KgLIytNl3wOMP7KZzoeRzxa7k1NigUUAMGdlfKi1CI02IGoLoY0eFjawSepZCpou96xjzilZOYDQW/fkq7IzOps3KQUOb9dX7PTRx+SKIVpAk+rzzPf/7UsQHAAu4x1GHmHFBdygq8PWV8NyTiKONwy3wpD/niQIxoRAcivsZHzT9ftBAlD/TL8Ze97IBF7vXdtEpk5xHdyPif+7zn5PvAAcluB1qdUc3LP8XAjKqcQCcPGEdfTbL70+jdNWslaCICFl3HiSaOtJ9jszqRKPz6VahQczTx9h5hJtJz38PczUqqmfmX3TqjtcMCEPt4Y2rfKncyi6mY9Wd0U8myX+Fk3Y36ZAiKP7J/5Am7WadknCTv/wi/j3xRby5aHRETsORFNTdagFU//tSxAcAC2yvc+YE1kGGKK50kpuZSEpUWQMKviWUpSb3bfyq+7nYcAcEQ8yFwYxyABX5jc4hgIAFX2MCJTdvByJOyoMQ+9jCBByhpqGGFAQ5CD//EAIBA5WH5zUI3+D7wfP//O1oywAJFK1UUsd3ywPtTg3TNfpJ7VRXXygaDKLpRA9jpkXo6hXqee0yBLKTg1uSaW34qkZXzLlyoLGK3/hMf3UpD6rjRUPFbf/9Q8ccrXJzyYFbvzvk6cJIJEJYoL/4rtx7k6dDOQApBMCWQw//+1LEBoAL1UNx55ivAXkocDxkCsAi4biMqOOh5mdfP2NppdtVCxu97jsluKc9SnmYIcED527B1GcNoem93dyEXLIR7UIzKT/UVkPvi1yLtZ1///Y/u26Md6UJdx5wo2QcWFZr6jlU59VFyqFqA3E6rgurk9tM9ljmwMm/piZSmf/M5wcMe7/s8g4qfNysHf/ZAh8+cqkdFZhZ9f6EahKmOFHUiVIdutP55GJsRdlOymEqRzpeYAEEZNrMQDyp/QfU2HgQIf/7yKhhRwAogpsGxP/7UsQGAAuVRX/mGKfBczJv+PSU+s8OhU6VkhRawos3kPpdSbmY8bljab4azek6t15ynEUbpzoUW1MZGeQ67HRX/oCftOWx95loy2T9FYpStVUHFQ7OiPKW84sApa6uwmYnJ3mQxEwyqyoJ+hAI1qHUZ8Q/zuN0fOoXBMNYNqQxKYkqH80274hvMSMs7bjBhSl+akQbtT2Z8Xp4kIGMoeNyN84L+upf9kRFVHeIEJSZ6VVa/qtroRb/29r5dZG/7JceyomXRYZSTxJFDEC4fuFU//tSxAcAC21rgcYI91F7rXC8xpaiCgmr0dSqelqpJOV8UwzD1pYgZ2lnHo++ru+W/8+7ONv2f/PfkPe2j2+Rjsn3Dm1p+naYOgh9Nj2Q5s88gey+cYeT9P/qYQOCI4ldU2KxFSz1DkbgTRCJJuhDSCIUjoBAXKzZlgyC65bL8vsnM133q59kkn54tUixxF/6Ggs4tRizVNRszJJmoUh8zplxRh3MzSFp9/+pv/85doq3iQrT0ig0OsbS+jla3//EgyqIhmeHUzpmCSMc1EMBY7b/+1LEB4AMBWmDxgj1UW0WcTjzFhoPAkE1a8vM4cQVWIUDk2OHB+Xt22QRPOLhx0Iv6PqwUcybt/04BMCu7oZqKPIQv/r//ovea30HgXDp9pxMXiWQLvQuxqzShz/v+YqyggJf5UjVQ7xVMZ/dQp7FUSFRqUw3EzlcdLIRZJjUkOV/ba8huNwuUkCv9MEllHlyTMXZBzCrtSuQUDw+Wlv80GjWu3dxg0KHVh2SVWGiSm+Q/hQGQIBkCELGiv/bFf+t1bmGZ5lTOWpFK0gjGcrcbP/7UsQHgAnpRYnHmOtRTK1w+PMJo+FOXWCgYwUMOAIAOwo6XSSO9l+Xqn2LXr0Rzy85rOn/+pqkZnbmhAMvpsn1S2c/////RU/81Z7snUt7Na3h//pqadmllI5FQE/CFraEHOnU+SNXObbGXLI/YNTIEy3mDjKr2asQXHBK893szB3g53kJfp/5uuo8ubtf/9Xs/+idNQ7tqhn/+cG3/n/117GGlkb2fUqahmWJUSUUAMKxkJrYzqpxTwG/sOKzVUcO5u1SZXx2/XMpbd/GNnqr//tSxBQACdUfhcegT5E4lXE49JTioPbEIKcn1ZS26ydd5OFfb//6uzo//n/QI/0kUOLIYcJxV9N8D/y1TTO8wpGoMilyJ6nCgPIW66QLAoVmIQTFbYgKbSBVUVRRtaeqJ60Wujvq1nIqP1Q/er7mGg8YF05bdIHu/57qYHZIbIxQncEHO8WT/rU6lodldjM4AAAOg/drslxuqlhYVbFhOCMeZfz+rcfVaTwdarSk+f6XM38k6yFNrFv+tqMpE28kv45VnP0P61XtR/iXX3evtJH/+1LEI4AJpQWDx4RXEUmlcXzBllIHfD8dp/XcxEREIqRpIokCaAQ4MScoNganZmIJuOl2DI/ZnaCSc1W7nqGOUndHn8MSf91xBa7/L1KxnQx0Eh/1/1T5kAM5fRLf/fkYBA50Uispih99Xcz5OoiIl5hFaslpAAZEQxEEPxCNR/AiI5JHkkj0dLmhvOsHyOUKNToIstC0cvm/gtoZv/7nKj1CJM81UvlfVV8GVTK3QiF//9IExixv+Nv/X//lXiZh3iHVtSY0CjuX08OY0SjVZv/7UsQxgAoZY4HmCPPRRayvvPKqOjqy8NGHJHwqE8uIMjFjGKhxN0CDNNdnRUL/iPibf+yIVxrUcrdU+tDa/NbN/dkb//qwTT//Ue////4vJt/ntVWIiJiYZ29asYcGaKltOB+ThYS5kq00DJOxkMBkEVfy5h0Fmp7eph4xZVtQwyv8B3gqv/dUvLdTVzerec3/Ozv///9QgL/+glf///zhqGnJ9XKxNWXe3lND+gWkENnh11nbbpTOvCyKqtLpO005hrZJG/+vsjEPKLyh5sMf//tSxD4AClVje+ek7NFIomx9gzXgsZ0NvDt/8ePjFHX/suyO7d0E1s0zT6yL/6O////6zAvgA+Gx/lXf/kW7aW6VVgtkdPyIPIp0qQU7x2rjSLbHFcR+r4+fI4tj9hiehIK5Q96Zqo3+O84JAbN39Os+3tVM1/JH///1///OAlSj/uio2MW6580/SPeZ+Q9Ftt/sssAkYTT4mpc29RHc/UKL0dDGj1KlGh7F+HJFH/9bWdd5olhVedbf/JOgMJ/zmV0Yak6LH6qarUOz8Jydf83/+1LESYAKNVdnp6mz0UcibPTzKeJlb1b//5oTC//E/X3T9HZ9iqurmtmofYG+t4jJeFMSVQHOXFDEilVci0CjsAnS506ZYxRryyqUc93Sfs2d/P8JQWH/19at5AecSGKjVqK5bv+90R////QuCGQNf/J/3rK6Oh/SjQ8vTw62gNxyYRRUiA2y+PullKfk4OigsstZMVTEGYF9eFR6D5KWcP9SLmgPhq/9dm/0b5reQv0Tzu5z+d//+WAoEskL/oy/qTe8j73b6pepp7qZf4DbX//7UsRVgApdE2PnpUzBOadrfMGqGMC7kJsOS44NjduNt1OPpJANXCXkuUppslXL6voYn/bwVX/tc/+6Vba1sUPe2n+v2//+cA8jPf9G/Q0vS0h341ZlGM7LHKFHqnrIiIXcCey0OSKsAIHlBJOQqNkIrEgqmL7pURtr13RXsXoqaupYYdmWb/v4Qhv/r/7Mw4uhyK2AQJE35+19PX//8gCh8o/Vqeqif/4b1VfRhVVlRlNLQEWCxwClw5PkItIZXaVGbdeutQzp36ZVam0XTxYI//tSxGKACfE7ZeYY7MFFomv8w5ZgzK639TXmQwCIweDyjZ7Ia8yqZr/T8hYysnMtW9qf/ih7lO2//accUOMli5zhE1aFZWUjsFYQO4DU7Hohk8UlUqGSRgzRbdDeYlOYYkhoRHaKRkwCf/NNlOZBRDbb9fQNTZHdB0qS27u3c6rtv19X+ur91PVscFg+Edv/z23rzu2u0vgVEKxsUSeU7Dc/WBeYoLG7XWUY4HciXsDgNKETSH0rSzNTL99fYQQcs8tetV7VjUQxEyU2W9p9dqn/+1LEcAAKMMlV5g1QwUIjajjAtiAz0IKf/+3Qu2h0PKFKkM7vVM7ItsDkocvmIVFn2heDSE4EtVVhapfUN2/G/5mJpgRH3AJllaXbxWHfpizxQpLIS+HZSx5Fyr8uKRRC1rE5q///Srv27bVqhnmHVWM7WFHAglUVYZzDUSBN+RCk6wq+Dp/K1BsfKFIYQuErrmcVEHP9Mz4Mij7//NRFNM5ja65D4+LoWMCTAEcKtY44TFCu//9iPkNNOhXh3Z3hk2gUsTXQNADAABbxQKgcMP/7UsR9AAl8fVGHjVDBJg+q/MCeWBANCMjFQoRqCldbBoZIN4KhYbOHlVQRdWtp8DV//9VS9bXuZc9KjgACNDBcoK3x7xZcTBtzS1yfV/bR7Or9VXddLbAyUoEOAKiePJgUysZniwyPi/xWSsZjSKejqZ3jnZjDxjdORJg+HUb9er7/dSlqZSL3ZH9K/ek37KUh7Juy+7Kfurna/bdiz9Xu9a+Om2mlrXxSiNKMJlxKHUAcvuK6E6CLgzBZRNQ7Cd+EWpmLSmZxurfCRA67JX8V//tSxJAACejJU+eNTwFMmOq8kZ4YQjzepvWtlda7HKzohj1yHkpXuTW6KVSNQbDBz9XpXxqqEqv06Pt7Z9G4y2oGnHMdKCSPooH4lJzm7iFjxh0JhRnXPd2Z67Hk436Zsv3eFP4UBKtNCFMhtpjaL0FBlpV1uTuIiMULWJGnQSkP/xgoAyxphRRstYoUaleGdEYuzrIv5eyaF/AMYA2LYJvjfCuFadv6Jdalr2vrortPeyK/1VDb/wMGeufNVaUNVHqraevxvWNXpU5KUERYLKD/+1LEnIAKASFLhgWywUgZKXDDKXA2hWGP/61LetlMilD710pZKGh0RSLYacCEjAHrD2wFQA3wcPyyVFriznKsuTLbWjBd8zhgZT5HX+CifMNfZPOQ2+vZuvIsB9QVJgEA4HUtAs45hMeQU7/6PoADqPl53fbdL29RAIEY+lYlucxfZk8q8OKuamWN65dv6jwTA7MZkChP+98+RJefWGQmaaGJO7mGN6N/2ehQuguGxHJucg6J1n3C11FbSFv/8W02ULQuh9Gb2S5RfrKILVQLpf/7UsSpgApgf1GmDPLBSpjp+PYceGIFQIenFtDXGRXsbUySP4YXEiKiE5RLQd4YPbpkbWZu5t4yDn/brXmq+ezqer7zT83ukz0fSfT22T9j3+Ub96/Xo9Wesc6NXNnr7JHESkwQr4Lkihewl8tmxidmziqi8u84sUJf105GU9qGPUhNpOd6vmd+KwRs09KRRoeY6dFDBjGiK1hqICsa0/hcxqd//tr2I1M+9VN5NmXUUojOjNh1IQ1qlqRsZcywWd48UzaThw4pLiouMVkM0nxv//tSxLSACdDJUeYE8sFNmOnw8aogdDr8G5TgyNbA6ksiJCASTl0CwVh16p1NT8VGuQsq5bG6k/Zd4UxlB25L253UaKsmiqRpwJFAgKNSjAB8urhSOZJofNIm7EvkgoPqpGko+Yk2rr5tN7ml1Yu6j/7AvnbRHaq8c8IlGJKv0qnFHkcgIipVDW9n/71sSvsa+3AaNEdlZluWh3ZUm0abRKSAAELTBJmCDMNwdRCQwWKxpg5i/KffABmAA0qA0OksVuKRH8R4VhVIsZDGFIhpExv/+1LEwYAKVSdNh41PQTePqfT2HHhmxWJhdGbrPRqk6WS6R44q0TEqhcI5SKBRPhiUhEjcnTcyUlVKJ41PlEyM0i8dQl5FH/dJI66kKkGQP3VpUvovZNMwc6qmhuiXqzD6jpmQk0tWlblnf9CP/zagCACZE0ASwhCpCFEJwro+suVpjZf6tKWhspqlKWGAmMBGKncGoKlQ0WnRL6wVLBwRHuDUqd9bgaWd/ljwif//+8SrTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqv/7UsTPAApcfUuHjU9BQw9pvpiAAKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tSxNsAExEpSfj5gAEKEN2zgiAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo=',
@@ -6262,22 +6282,35 @@
         } catch (e) { fail(e); }
       });
     }
-    function auPlaySample(name, vol, delay, rate, wet) {
+    function auPlaySample(name, vol, delay, rate, wet, tail, pan) {
       var buffer = AU_SAMPLES[name];
       if (!AC || !buffer) return false;
       var src = AC.createBufferSource(), gain = AC.createGain();
       src.buffer = buffer;
       src.playbackRate.value = (rate || 1) * (0.975 + Math.random() * 0.05);
-      gain.gain.value = Math.max(0, vol == null ? 1 : vol);
+      var t = AC.currentTime + AU_DELAY + (delay || 0);
+      var level = Math.max(0, vol == null ? 1 : vol);
+      gain.gain.value = level;
+      if (tail) {
+        /* Chỉ lính mới cắt đuôi (tắt êm 90 ms cuối); tướng/chí mạng
+           để bản ghi reo hết đuôi thật của nó (~0,7 giây). */
+        gain.gain.setValueAtTime(level, t);
+        gain.gain.setValueAtTime(level, t + Math.max(0.05, tail - 0.09));
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + tail);
+      }
       src.connect(gain);
       var out = gain;
-      if (AC.createStereoPanner) {
-        var pan = AC.createStereoPanner();
-        pan.pan.value = (Math.random() * 2 - 1) * 0.16;
-        gain.connect(pan); out = pan;
+      /* Voice đã pan theo vị trí quân thì mẫu đi theo voice; tiếng nền
+         trận truyền pan riêng, còn lại lệch nhẹ ngẫu nhiên như cũ. */
+      var voicePan = AU_CURRENT_VOICE && AU_CURRENT_VOICE.pan != null;
+      if (AC.createStereoPanner && (pan != null || !voicePan)) {
+        var panner = AC.createStereoPanner();
+        panner.pan.value = pan != null ? pan : (Math.random() * 2 - 1) * 0.16;
+        gain.connect(panner); out = panner;
       }
-      auRoute(out, wet == null ? 0.07 : wet, false);
-      src.start(AC.currentTime + AU_DELAY + (delay || 0), AU_SAMPLE_OFFSET[name] || 0);
+      auRoute(out, wet == null ? 0.32 : wet, false);
+      src.start(t, AU_SAMPLE_OFFSET[name] || 0);
+      if (tail) src.stop(t + tail + 0.03);
       auCount(AU_SAMPLE_STATE.played, name);
       return true;
     }
@@ -6289,7 +6322,7 @@
     function auSampleLayers(layers) {
       /* Tên đã có mẫu thì luôn coi như đã xử lý: chưa giải mã xong chỉ
          im một nhịp, tuyệt đối không rơi xuống tiếng tổng hợp giả. */
-      layers.forEach(function (q) { auPlaySample(q[0], q[1], q[2] || 0, q[3] || 1, q[4]); });
+      layers.forEach(function (q) { auPlaySample(q[0], q[1], q[2] || 0, q[3] || 1, q[4], q[5], q[6]); });
       return true;
     }
     var AU_REAL_SWINGS = ['swing1', 'swing2', 'swing3', 'swing4', 'swing5', 'swing6'];
@@ -6303,29 +6336,97 @@
     /* Cao độ ngẫu nhiên 0,95-1,05, cộng lệch +-2,5% trong auPlaySample
        thành khoảng 0,93-1,08; base dịch nhẹ theo sức nặng vũ khí. */
     function auRealRate(base) { return (base || 1) * (0.95 + Math.random() * 0.10); }
-    function auRealSwing(v, base, delay) {
-      return [auRealPick('realSwing', AU_REAL_SWINGS), v, delay || 0, auRealRate(base), 0.05];
+    /* Gửi vang thật sự nghe được (~18% ướt sau return 0,30 trong trận):
+       chạm thép 0,55, vung 0,25 — bản cũ 0,05-0,06 nên khô và mỏng. */
+    function auRealSwing(v, base, delay, tail) {
+      return [auRealPick('realSwing', AU_REAL_SWINGS), v, delay || 0, auRealRate(base), 0.25, tail];
     }
-    function auRealClash(v, base, delay) {
-      return [auRealPick('realClash', AU_REAL_CLASHES), v, delay || 0, auRealRate(base), 0.06];
+    function auRealClash(v, base, delay, tail) {
+      return [auRealPick('realClash', AU_REAL_CLASHES), v, delay || 0, auRealRate(base), 0.55, tail];
+    }
+    function auThud(vol, delay, deep) {
+      /* "Thụp" thân trầm lót DƯỚI thép, không thay thép: sine
+         92->45 Hz (sâu 80->36) + hài gấp đôi nhỏ vì loa điện thoại
+         không xuống tới 45 Hz + nhiễu lọc trầm cho cạnh đòn. Đây là
+         lớp sức nặng mà bản ghi chạm thép khô không có. */
+      AU_STATS.thuds++;
+      auBody(deep ? 80 : 92, deep ? 36 : 45, deep ? 0.28 : 0.19, vol, delay || 0);
+      auBody(deep ? 160 : 184, deep ? 74 : 92, 0.10, vol * 0.38, delay || 0);
+      auBurst(0.075, 'lowpass', 380, 95, vol * 0.6, 0.8, delay || 0, 0.05);
+    }
+    /* ===== NỀN CHIẾN TRƯỜNG =====
+       Trong trận luôn có trống chiến giữ nhịp (mỗi ~1 giây, điểm phụ
+       thỉnh thoảng) và leng keng thép xa ngẫu nhiên: bản ghi chạm thép
+       thật hạ nhỏ, lọc trầm 2,1 kHz, nhiều vang, pan rộng hai bên —
+       nghe như hàng nghìn quân đang đánh ngoài khung hình. Âm lượng
+       thấp, không tính vào ngân sách voice, hết trận là tắt hẳn,
+       tắt tiếng/ẩn tab cũng im. */
+    var AU_AMB_ON = false, AU_AMB_STEP = 0;
+    function auBattleAmbience() {
+      if (AU_AMB_ON || !AC) return;
+      AU_AMB_ON = true;
+      (function tick() {
+        if (!AU_BATTLE) { AU_AMB_ON = false; return; }
+        setTimeout(tick, 260);
+        if (!AC || !AU_CHANNELS || !state.sound || document.hidden) return;
+        AU_ROUTE_CHANNEL = 'sfx'; AU_CURRENT_VOICE = null; AU_DELAY = 0;
+        try {
+          if (AU_AMB_STEP % 4 === 0) { AU_STATS.ambDrums++; auDrum(88, 34, 0.34, 0.15, 0, 0.25); }
+          if (AU_AMB_STEP % 4 === 2 && Math.random() < 0.6) auDrum(112, 48, 0.18, 0.075, 0, 0.2);
+          if (Math.random() < 0.30) {
+            AU_STATS.ambClinks++;
+            AU_LOWPASS = 2100;
+            auPlaySample(auRealPick('ambClash', AU_REAL_CLASHES), 0.10 + Math.random() * 0.07,
+                         Math.random() * 0.18, auRealRate(1.02), 0.85, 0.5,
+                         (Math.random() * 2 - 1) * 0.75);
+            AU_LOWPASS = 0;
+          }
+          AU_AMB_STEP++;
+        } catch (e) { AU_LOWPASS = 0; /* nền trận không bao giờ làm sập game */ }
+      })();
     }
     function auSampleSound(name, v, mix) {
       var wm = /^clang(Sword|Dagger|Spear|Heavy|Shield|Staff|Fan|Whip)(Flesh)?$/.exec(name);
       if (wm) {
         var kind = wm[1].toLowerCase();
-        /* Chí mạng của tướng: chạm thép thật + tiếng rút gươm chồng lên. */
-        if (mix && mix.category === 'generalHit' && kind !== 'fan' && Math.random() < 0.12)
-          return auSampleLayers([auRealClash(v * 1.05), ['unsheathe', v * 0.85, 0.01, auRealRate(1.02), 0.06]]);
-        if (kind === 'fan')
-          return auSampleLayers([auRealSwing(v * 0.9, 1.04), auRealClash(v * 0.45, 1.05, 0.07)]);
-        if (kind === 'whip')
-          return auSampleLayers([auRealSwing(v * 0.95, 1.05), ['unsheathe', v * 0.6, 0.08, auRealRate(1.06), 0.06]]);
         /* Trúng người, chạm giáp, đỡ khiên: đều là bản ghi chạm thép
            thật, chỉ dịch cao độ/gain theo sức nặng vũ khí. */
         var base = kind === 'heavy' || kind === 'shield' ? 0.94 : kind === 'staff' ? 0.96
                  : kind === 'dagger' ? 1.05 : kind === 'spear' ? 1.02 : 1;
         var gain = kind === 'staff' ? 0.82 : kind === 'dagger' ? 0.9 : 1;
-        return auSampleLayers([auRealClash(v * gain, base)]);
+        /* Đòn tướng (và màn xem nhân vật) đánh có lớp: vung xé gió
+           trước 55 ms, chạm thép thật nguyên đuôi reo đúng điểm
+           trúng, lót "thụp" trầm dưới thép cho đòn có sức nặng. Lính
+           chỉ một chạm thép cắt đuôi 0,42 giây và nhỏ hơn, để mật độ
+           leng keng cao mà không thành cháo vang. */
+        var isGen = !AU_BATTLE || (mix && mix.category === 'generalHit');
+        if (!isGen) {
+          if (kind === 'fan')
+            return auSampleLayers([auRealSwing(v * 0.9, 1.04, 0, 0.4), auRealClash(v * 0.45, 1.05, 0.07, 0.42)]);
+          if (kind === 'whip')
+            return auSampleLayers([auRealSwing(v * 0.95, 1.05, 0, 0.4), ['unsheathe', v * 0.6, 0.08, auRealRate(1.06), 0.35, 0.42]]);
+          return auSampleLayers([auRealClash(v * gain, base, 0, 0.42)]);
+        }
+        if (kind === 'fan') {
+          auThud(v * 0.20, 0.07, false);
+          return auSampleLayers([auRealSwing(v * 0.95, 1.04), auRealClash(v * 0.5, 1.05, 0.07)]);
+        }
+        if (kind === 'whip') {
+          auThud(v * 0.24, 0.08, false);
+          return auSampleLayers([auRealSwing(v, 1.05), ['unsheathe', v * 0.65, 0.08, auRealRate(1.06), 0.35]]);
+        }
+        if (Math.random() < 0.14) {
+          /* Chí mạng: hai chạm thép khác mẫu lệch 40-70 ms + rút gươm
+             + thụp sâu, nhạc dìm ngắn để đòn bật hẳn lên. */
+          AU_STATS.crits++;
+          auThud(v * 0.52, 0.055, true); auDuckBrief(0.05);
+          return auSampleLayers([auRealSwing(v * 0.58, 1.07),
+                                 auRealClash(v * 1.06 * gain, base, 0.055),
+                                 auRealClash(v * 0.92 * gain, base * 0.96, 0.095 + Math.random() * 0.03),
+                                 ['unsheathe', v * 0.85, 0.06, auRealRate(1.02), 0.35]]);
+        }
+        auThud(v * (kind === 'heavy' || kind === 'shield' ? 0.44 : kind === 'dagger' ? 0.27 : 0.36), 0.055, false);
+        return auSampleLayers([auRealSwing(v * 0.5, base * 1.05), auRealClash(v * gain, base, 0.055)]);
       }
       var sm = /^swing(Sword|Dagger|Spear|Heavy|Shield|Staff|Fan|Whip)?$/.exec(name);
       if (sm) {
@@ -6337,22 +6438,36 @@
       var el = /^(skill|ult)(Fire|Water|Bolt|Wind)$/.exec(name);
       if (el) {
         var sample = el[2].toLowerCase();
-        return el[1] === 'ult'
-          ? auSampleLayers([['drumHorn', v * 0.5], ['magic', v * 0.5, 0.05], [sample, v * 0.78, 0.16], ['ultBoom', v * 0.72, 0.58]])
-          : auSampleLayers([['magic', v * 0.55], [sample, v * 0.72, 0.03]]);
+        if (el[1] === 'ult') {
+          /* Điểm nổ ULT: thụp sâu + hai chạm thép lệch 40-70 ms + rút
+             gươm dưới vụ nổ, nhạc/hiệu ứng đã bị dìm bởi bàn trộn. */
+          auThud(v * 0.55, 0.58, true);
+          return auSampleLayers([['drumHorn', v * 0.5], ['magic', v * 0.5, 0.05], [sample, v * 0.78, 0.16],
+                                 ['ultBoom', v * 0.75, 0.58], auRealClash(v * 0.72, 0.95, 0.58),
+                                 auRealClash(v * 0.6, 0.92, 0.62 + Math.random() * 0.03),
+                                 ['unsheathe', v * 0.6, 0.56, auRealRate(1), 0.35]]);
+        }
+        return auSampleLayers([['magic', v * 0.55], [sample, v * 0.72, 0.03]]);
       }
       switch (name) {
         case 'arrowHit': return auSampleLayers([['arrowFlesh', v * 0.75]]);
         case 'arrowHitMetal': return auSampleLayers([auRealClash(v * 0.7, 1.06)]);
         case 'magicHit': return auSampleLayers([['magic', v * 0.6], ['skillImpact', v * 0.3, 0.025, 1.12]]);
-        case 'skillImpact': return auSampleLayers([['skillImpact', v * 0.8]]);
-        case 'ultImpact': case 'ultBoom': return auSampleLayers([['ultBoom', v * 0.85]]);
+        case 'skillImpact':
+          auThud(v * 0.34, 0, false);
+          return auSampleLayers([['skillImpact', v * 0.8]]);
+        case 'ultImpact': case 'ultBoom':
+          auThud(v * 0.55, 0, true);
+          return auSampleLayers([['ultBoom', v * 0.85], auRealClash(v * 0.75, 0.95),
+                                 auRealClash(v * 0.62, 0.92, 0.04 + Math.random() * 0.03),
+                                 ['unsheathe', v * 0.6, 0.01, auRealRate(1), 0.35]]);
         case 'battleStart': return auSampleLayers([['drumHorn', v * 0.75], ['unsheathe', v * 0.7, 0.12]]);
         case 'duelHorn': /* đơn đấu: kèn nhỏ dưới, rút gươm rồi hai tiếng chạm thép thật */
           return auSampleLayers([['drumHorn', v * 0.6], ['unsheathe', v * 0.9, 0.10],
                                  auRealClash(v, 1, 0.42), auRealClash(v * 0.95, 0.97, 0.68)]);
         case 'horn': case 'dispatch': return auSampleLayers([['drumHorn', v * 0.68, 0, 1.04]]);
-        case 'duelFinal': /* đòn kết đơn đấu: chuỗi ba chạm thép thật + rút gươm */
+        case 'duelFinal': /* đòn kết đơn đấu: chuỗi ba chạm thép thật + rút gươm + thụp sâu */
+          auThud(v * 0.52, 0.34, true); auDuckBrief(0.32);
           return auSampleLayers([auRealClash(v, 1.03), auRealClash(v, 0.98, 0.16),
                                  auRealClash(v * 1.08, 0.94, 0.34), ['unsheathe', v * 0.8, 0.36],
                                  ['ultBoom', v * 0.5, 0.36]]);
@@ -6833,17 +6948,24 @@
       return false;
     }
     /* ===== Ưu tiên, thưa tiếng và ngân sách voice trong trận =====
-       Số liệu trộn: tối đa 6 voice; leng keng mọi nguồn tối đa 8 lần
-       trong 1 giây trượt (lính chỉ 20% đòn được kêu, cách nhau ít nhất
-       120 ms và chừa 2 suất cho tướng; tướng cách 82 ms, mỗi tướng
-       460 ms); tên 18% và 300 ms; cue phụ của skill tướng 850 ms,
+       Số liệu trộn (bản đã tai 2026-12-16): tối đa 8 voice có ưu tiên;
+       lính 55% đòn được xét, riêng lính tối đa 3 leng keng/giây cách
+       tiếng thép gần nhất 75 ms, tổng 10/giây, tướng xếp lịch cách
+       82 ms trần 11 nên không bị lính bóp; đòn tướng lớp vung trước
+       55 ms + thép nguyên đuôi + thụp trầm, chí mạng hai thép lệch
+       40-70 ms; tên 25% và 240 ms; cue phụ của skill tướng 850 ms,
        cue lính và vung vũ khí lính im hẳn; skill lớn tối đa 2 cùng lúc,
        cái thứ hai lùi 420 ms và giảm còn 50% (chiêu 1 hồi 3 giây và
        trận chạy x2 nên không thưa nữa là skill nối skill). Ngoài trận giữ nguyên
        cách kêu giàu lớp của màn xem nhân vật/bản đồ. */
-    var SFX_LAST = {}, AU_CLANG_TIMES = [];
+    var SFX_LAST = {}, AU_CLANG_TIMES = [], AU_TROOP_CLANG_TIMES = [];
     function auUnitOpts(u, kind) {
-      return { source: u && u.isGen ? 'general' : 'troop', kind: kind,
+      /* Pan stereo theo vị trí thật trên chiến trường (rộng 1320, tâm
+         660): quân bên trái kêu bên trái, tối đa +-0,8 để loa điện
+         thoại không mất tiếng một bên. Áp cho vung/chạm/tên/skill. */
+      var pan = u && u.x != null
+        ? Math.max(-1, Math.min(1, (u.x - 660) / 520)) * 0.8 : null;
+      return { source: u && u.isGen ? 'general' : 'troop', kind: kind, pan: pan,
                actor: u ? u.side + ':' + (u.u && u.u.id) : '' };
     }
     function auBattleMix(name, opts) {
@@ -6879,23 +7001,23 @@
         return { category: 'skill', priority: 4, channel: 'sfx', duration: 700, volume: 0.66,
                  delayMs: 0, gate: 'heal', gap: 650, maxActive: 3 };
       if (/^clang/.test(name) && src === 'general')
-        return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 480, volume: 0.96,
-                 delayMs: 0, clang: true, maxActive: 3 };
+        return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 720, volume: 1.0,
+                 delayMs: 0, clang: true, maxActive: 5 };
       if (kind === 'swing' && src === 'general')
         return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 300, volume: 0.78,
-                 delayMs: 0, gate: 'generalSwing', gap: 240, actorGate: 'swing', actorGap: 520, maxActive: 3 };
+                 delayMs: 0, gate: 'generalSwing', gap: 240, actorGate: 'swing', actorGap: 520, maxActive: 5 };
       if (kind === 'arrowLaunch' && src === 'general')
         return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 360, volume: 0.76,
-                 delayMs: 0, gate: 'generalBow', gap: 220, actorGate: 'bow', actorGap: 520, maxActive: 3 };
+                 delayMs: 0, gate: 'generalBow', gap: 220, actorGate: 'bow', actorGap: 520, maxActive: 5 };
       if (kind === 'arrowHit' && src === 'general')
         return { category: 'generalHit', priority: 3, channel: 'sfx', duration: 320, volume: 0.72,
-                 delayMs: 0, gate: 'generalArrowHit', gap: 220, maxActive: 3 };
+                 delayMs: 0, gate: 'generalArrowHit', gap: 220, maxActive: 5 };
       if (/^clang/.test(name))
-        return { category: 'troopClang', priority: 2, channel: 'sfx', duration: 350, volume: 0.62,
-                 delayMs: 0, clang: true, chance: 0.24, maxActive: 2 };
+        return { category: 'troopClang', priority: 2, channel: 'sfx', duration: 420, volume: 0.58,
+                 delayMs: 0, clang: true, chance: 0.55, maxActive: 3 };
       if (kind === 'arrowLaunch' || kind === 'arrowHit' || name === 'arrowHit' || name === 'bow' || name === 'crossbow')
         return { category: 'arrow', priority: 1, channel: 'sfx', duration: 300, volume: 0.44,
-                 delayMs: 0, gate: 'arrow', gap: 300, chance: 0.18, maxActive: 1 };
+                 delayMs: 0, gate: 'arrow', gap: 240, chance: 0.25, maxActive: 2 };
       if (kind === 'swing')
         return { category: 'ambient', priority: 0, channel: 'sfx', duration: 200, volume: 0,
                  delayMs: 0, chance: 0, maxActive: 1 };
@@ -6923,21 +7045,30 @@
       }
       if (mix.clang) {
         AU_CLANG_TIMES = AU_CLANG_TIMES.filter(function (t) { return t > now - 1000; });
+        AU_TROOP_CLANG_TIMES = AU_TROOP_CLANG_TIMES.filter(function (t) { return t > now - 1000; });
         var last = AU_CLANG_TIMES.length ? Math.max.apply(null, AU_CLANG_TIMES) : -1e9;
         if (mix.category === 'generalHit') {
           var actorKey = opts.actor ? 'generalHit:' + opts.actor : '';
           if (actorKey && now - (SFX_LAST[actorKey] || 0) < 460) return false;
           var start = Math.max(now, last + 82);
           if (start - now > 260) return false;
-          if (AU_CLANG_TIMES.filter(function (t) { return t > start - 1000 && t <= start; }).length >= 8) return false;
+          if (AU_CLANG_TIMES.filter(function (t) { return t > start - 1000 && t <= start; }).length >= 11) return false;
           mix.delayMs = start - now;
           AU_CLANG_TIMES.push(start);
           if (actorKey) SFX_LAST[actorKey] = start;
           return true;
         }
-        if (now < last + 120) return false;
-        if (AU_CLANG_TIMES.filter(function (t) { return t > now - 1000 && t <= now; }).length >= 6) return false;
-        AU_CLANG_TIMES.push(now);
+        /* Lính: riêng phần lính tối đa 3 leng keng/giây (trận đông
+           nghe rõ thép 2-3 tiếng/giây), cách tiếng thép gần nhất
+           75 ms, tổng mọi nguồn 11/giây — tướng vẫn được xếp lịch
+           chen vào và trần 11 nên mật độ lính không bóp đòn tướng. */
+        /* Chỉ tính tiếng đã kêu thật: đòn tướng xếp lịch ở tương lai
+           không được chặn leng keng lính của hiện tại. */
+        var past = AU_CLANG_TIMES.filter(function (t) { return t <= now; });
+        if (past.length && now < Math.max.apply(null, past) + 75) return false;
+        if (AU_TROOP_CLANG_TIMES.length >= 3) return false;
+        if (past.length >= 11) return false;
+        AU_CLANG_TIMES.push(now); AU_TROOP_CLANG_TIMES.push(now);
         return true;
       }
       if (mix.actorGate && opts.actor) {
@@ -6974,7 +7105,7 @@
       var active = auActiveVoices(now);
       if (AU_BATTLE && mix.maxActive &&
           active.filter(function (v) { return v.category === mix.category; }).length >= mix.maxActive) return false;
-      var cap = AU_BATTLE ? 6 : 14;
+      var cap = AU_BATTLE ? 8 : 14;
       if (active.length >= cap) {
         active.sort(function (a, b) { return a.priority - b.priority || a.start - b.start; });
         if (mix.priority <= active[0].priority) return false;
@@ -6985,11 +7116,20 @@
     function auMakeVoice(name, mix, now) {
       var ch = AU_CHANNELS[mix.channel] || AU_CHANNELS.sfx;
       var clean = AC.createGain(), drive = AC.createGain(), wet = AC.createGain();
-      clean.connect(ch.input); drive.connect(ch.drive); wet.connect(ch.wet);
+      if (mix.pan != null && AC.createStereoPanner) {
+        /* Pan cả đường sạch (mẫu ghi) lẫn đường bão hòa (thụp/trống)
+           theo vị trí quân; vang để giữa cho không trường rộng. */
+        var pc = AC.createStereoPanner(), pd = AC.createStereoPanner();
+        pc.pan.value = pd.pan.value = mix.pan;
+        clean.connect(pc); pc.connect(ch.input);
+        drive.connect(pd); pd.connect(ch.drive);
+      } else { clean.connect(ch.input); drive.connect(ch.drive); }
+      wet.connect(ch.wet);
       var start = now + (mix.delayMs || 0);
       return { id: ++AU_VOICE_ID, name: name, category: mix.category, priority: mix.priority,
                grand: mix.grand || '', start: start, end: start + mix.duration,
                cleanupAt: start + mix.duration + 1600, faded: false, fadeAt: 0,
+               pan: mix.pan != null ? mix.pan : null,
                clean: clean, drive: drive, wet: wet };
     }
     function sfx(name, vol, opts) {
@@ -7018,6 +7158,7 @@
                 channel: isUlt ? 'ult' : 'sfx', duration: 1300, volume: 1,
                 delayMs: 0, duck: isUlt };
       }
+      if (opts.pan != null) mix.pan = opts.pan;
       if (!auAdmitVoice(mix, nowMs)) {
         auCount(AU_STATS.dropped, mix.category); auCount(AU_STATS.droppedByName, name);
         return false;
