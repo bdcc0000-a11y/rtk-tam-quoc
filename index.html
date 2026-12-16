@@ -1812,6 +1812,18 @@
       .rtk6-pr-acts button.hot { border-color: #c9962a; background: rgba(242,184,33,.16);
         grid-column: 1 / -1; } /* 3 lệnh: chiêu hàng trọn hàng, chuộc/thả chia đôi */
       .rtk6-pr-acts button:disabled { opacity: .45; }
+      /* Tướng tự do canh thành trong panel đánh thành: viền theo bậc
+         danh tiếng, một thẻ mỏng không đẩy nút Tấn công khỏi chân panel */
+      .rtk9-free { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 8px;
+        align-items: center; border: 1.5px solid var(--fc, #9aa3ad); border-radius: 12px;
+        background: rgba(255,255,255,.045); padding: 5px 8px 6px 5px; }
+      .rtk9-free-main { min-width: 0; }
+      .rtk9-free-main > b { display: block; font-size: 15px; line-height: 1.15; color: #f4ecd8; }
+      .rtk9-free-main > b small { font-size: 11.5px; font-weight: 900; }
+      .rtk9-free-main > small { display: block; color: #a9c2d8; font-size: 11.5px;
+        font-weight: 800; line-height: 1.32; }
+      .rtk9-free-main > small.rtk9-chance { color: #d8bd76; }
+      .rtk9-chance b { color: #ffe9a8; }
       /* ===== CHỌN PHE: ván mới bắt đầu bằng Ngụy / Thục / Ngô =====
          Phủ trọn khung game, bản đồ đứng yên phía sau; mỗi thẻ là một lá
          cờ phe + kinh đô + đúng 3 tướng yếu nhất sẽ cầm quân lúc mở ván. */
@@ -18051,7 +18063,9 @@
         });
         return defs;
       }
-      var GEN_MAX = { shu: 1750, wei: 1750, wu: 1750, none: 1650 };
+      /* Tướng tự do đánh một mình, không hậu cần/y binh của một nước sau
+         lưng nên máu thấp hơn tướng có chủ; cấp và skill vẫn thật. */
+      var GEN_MAX = { shu: 1750, wei: 1750, wu: 1750, none: 1250 };
 
       /* Cấp tướng dùng chung cho cả 3 phe. Tướng mới vào cấp 1 chỉ có
          skill 1; skill 2/3/ULT mở ở cấp 5/10/20. Đường XP: cấp 1→5 cần
@@ -18434,9 +18448,97 @@
                           truongan: 84, nghiepthanh: 88, saitang: 96, truongsa: 104,
                           duchuong: 108, kinhchau: 215, giangha: 235, tuongduong: 252,
                           tanduong: 240, thoxuan: 256, hoike: 230 };
-      /* Thành lớn thỉnh thoảng có một tướng tự do trấn giữ cùng thân binh,
-         ngoài đồn trú và tường dày; tướng này không mở đất hay chiêu mộ. */
-      var FREE_DEFENDERS = { tanduong: 'tangba', thoxuan: 'vansinh', hoike: 'thaisutu' };
+      /* ===== TƯỚNG TỰ DO CANH THÀNH =====
+         Mọi thành tự do đều có đúng một tướng tự do trấn giữ, bốc ngẫu
+         nhiên lại mỗi ván mới từ tướng chưa ra sân của cả 3 phe (họ là
+         người tự do, không thuộc phe nào; không trùng, không lấy 9 tướng
+         mở ván, chia đều gốc phe để pool chiêu mộ của phe nào cũng còn
+         người). Thành lớn/trung tâm gặp danh tướng cấp cao, thành nhỏ
+         kề kinh đô chỉ tướng thường cấp 1-2 nên trận mở màn vẫn nhẹ.
+         Thân binh của tướng cắt từ chính đồn trú của thành nên tổng quân
+         số không phình — độ khó tăng nằm ở con người, không ở quân số.
+         Chiếm thành là bốc thu phục đúng tỉ lệ ghi trong panel: tướng
+         càng nổi tiếng càng khó theo. Được thì theo phe chiếm ngay, giữ
+         nguyên cấp, trọng thương; hụt thì phá vây bỏ trốn về pool phiêu
+         bạt sau 2 phút, không mất người. Người chơi, AI, thời gian thực
+         và Truyền thống dùng chung một luật ở captureNode. */
+      var FAME_TIERS = [
+        { name: 'Tướng thường', chance: 0.65, color: '#9aa3ad' },
+        { name: 'Có tiếng', chance: 0.45, color: '#7ec3ff' },
+        { name: 'Danh tướng', chance: 0.25, color: '#c9a0ff' },
+        { name: 'Tuyệt thế danh tướng', chance: 0.13, color: '#f2b821' }
+      ];
+      function fameTier(u) {
+        /* Cùng thang danh tiếng với đơn đấu (DUEL_FAME): Quan Vũ, Trương
+           Phi, Triệu Vân, Trương Liêu, Điển Vi, Hứa Chử, Tôn Sách, Thái
+           Sử Từ là tuyệt thế dù hệ số sát thương gốc không nói hết. */
+        if (!u) return 0;
+        var f = duelFame(u);
+        if (f >= 3) return 3;
+        if (f === 2) return 2;
+        return f === 1 || (u.dmg || 1) >= 1.07 ? 1 : 0;
+      }
+      function freeRecruitChance(s) { return FAME_TIERS[fameTier(unitById(s.gen))].chance; }
+      function freeDefenderAt(n) {
+        return !G || !n ? null : G.squads.filter(function (q) {
+          return q.alive && q.freeDefender && q.fac === 'none' && q.node === n.id;
+        })[0] || null;
+      }
+      function freeCityBand(n) {
+        var men = NEUTRAL_MEN[n.id] || garrisonMen(n);
+        if (n.big) return { tiers: [[3, 0.60], [2, 0.40]], lv: [8, 10], retinue: 0.26 };
+        if (men >= 180) return { tiers: [[3, 0.25], [2, 0.55], [1, 0.20]], lv: [6, 8], retinue: 0.26 };
+        if (men >= 80) return { tiers: [[1, 0.50], [0, 0.50]], lv: [3, 5], retinue: 0.28 };
+        return { tiers: [[0, 1]], lv: [1, 2], retinue: 0.26, weak: true };
+      }
+      function resolveFreeDefender(n, fac, opts) {
+        /* Một lượt bốc duy nhất khi thành đổi chủ, thay cả số phận tù
+           binh/bỏ chạy của tướng canh thành trong trận đó: tỉ lệ người
+           chơi đọc trong panel là đúng tỉ lệ được bốc. */
+        opts = opts || {};
+        if (!n || FACTION_IDS.indexOf(fac) < 0) return null;
+        var s = G.squads.filter(function (q) {
+          return q.freeDefender && q.fac === 'none' && q.node === n.id && (q.alive || q.prisonerOf);
+        })[0];
+        if (!s) return null;
+        var u = unitById(s.gen), tier = fameTier(u), chance = FAME_TIERS[tier].chance;
+        var cap = fac === PF() ? PLAYER_SQUAD_CAP : aiSquadCap();
+        var full = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length >= cap;
+        var roll = opts.roll != null ? opts.roll : Math.random();
+        var ok = !full && roll < chance;
+        var hpFrac = clamp(s.genHp / Math.max(1, genMax(s)), 0.20, 0.45); /* thắng cũng trọng thương */
+        s.prisonerOf = null;
+        if (ok) {
+          reviveSquadAt(s, fac, n, 52, hpFrac); /* giữ cấp/XP, đóng ngay tại thành vừa mất */
+          s.freeDefender = false;
+        } else {
+          s.alive = false; s.freeDefender = false; s.path = []; s.mode = 'idle';
+          s.capNode = null; s.pendingNode = null; s.comp = {}; s.troops = 0;
+          var home = u.faction;
+          if (FACTION_IDS.indexOf(home) < 0 || (home !== PF() && !citiesOf(home).length)) home = PF();
+          FACTION_IDS.forEach(function (f) {
+            G.pools[f] = (G.pools[f] || []).filter(function (id) { return id !== s.gen; });
+          });
+          G.pools[home].push(s.gen);
+          G.poolCd[s.gen] = G.time + 120; /* trốn một thời gian rồi mới phiêu bạt trở lại */
+        }
+        var who = '<b>' + u.name + '</b> (' + FAME_TIERS[tier].name + ' · Lv' + s.level + ')';
+        var res = { gen: s.gen, name: u.name, tier: tier, chance: chance, roll: roll,
+                    ok: ok, full: full, fac: fac, nodeId: n.id, level: s.level,
+                    text: ok
+                      ? '⭐ ' + who + ' tâm phục theo ' + FAC[fac].name +
+                        '! Trọng thương, đóng ngay ở ' + n.name + ' với 52 thân binh.'
+                      : full
+                        ? who + ' muốn theo ' + FAC[fac].name + ' nhưng đội đã đủ ' + cap +
+                          ' tướng — lặng lẽ rời ' + n.name + ', nay phiêu bạt chờ thời.'
+                        : who + ' không chịu theo ai — phá vây bỏ trốn khỏi ' + n.name +
+                          ', nay phiêu bạt chờ thời.' };
+        logEvent(res.text.replace(/<[^>]+>/g, ''));
+        if (B && B.node === n) B._freeRes = res; /* bảng kết quả trận ghi đúng kết cục này */
+        G.lastFreeRecruit = res;
+        mapDirty = true;
+        return res;
+      }
       function garrisonTemplate(n) {
         return poolComp(n, garrisonMen(n)); /* đồn trú đúng binh chủng của thành */
       }
@@ -18459,15 +18561,75 @@
         return s;
       }
       function spawnFreeDefenders() {
-        Object.keys(FREE_DEFENDERS).forEach(function (nodeId) {
-          if (Math.random() >= 0.55) return;
-          var n = NODE[nodeId], genId = FREE_DEFENDERS[nodeId], u = unitById(genId);
-          if (!n || !u || G.squads.some(function (q) { return q.alive && q.gen === genId; })) return;
-          if (G.pools[u.faction]) {
-            G.pools[u.faction] = G.pools[u.faction].filter(function (id) { return id !== genId; });
+        /* Lấp tướng cho mọi thành tự do chưa có người canh: ván mới là cả
+           15 thành, bản lưu cũ là những thành tự do còn lại. Thành mạnh
+           bốc trước để danh tướng không bị thành nhỏ lấy mất; mỗi thành
+           bốc bậc danh tiếng theo hạng thành rồi bốc người thật trong bậc
+           đó, ưu tiên gốc phe ít bị lấy nhất. Pool cạn bậc thì lùi bậc
+           gần nhất, pool cạn hẳn (cuối ván cũ) thì thành ấy không tướng. */
+        var cities = NODES.filter(function (n) {
+          return n.type === 'city' && n.owner === 'none' && !freeDefenderAt(n);
+        }).sort(function (a, b) {
+          return (NEUTRAL_MEN[b.id] || garrisonMen(b)) - (NEUTRAL_MEN[a.id] || garrisonMen(a));
+        });
+        var taken = { shu: 0, wei: 0, wu: 0 };
+        G.squads.forEach(function (q) {
+          if (q.alive && q.freeDefender && taken[unitById(q.gen).faction] != null) {
+            taken[unitById(q.gen).faction]++;
           }
-          var s = spawnSquad(genId, 'none', n, poolComp(n, 48));
-          s.level = 5; s.genHp = genMax(s); s.grace = 0; s.freeDefender = true;
+        });
+        cities.forEach(function (n) {
+          var all = [];
+          FACTION_IDS.forEach(function (f) {
+            (G.pools[f] || []).forEach(function (id) {
+              if (unitById(id).isGeneral && !(G.offer && G.offer.gen === id) &&
+                  !G.squads.some(function (q) { return q.gen === id && (q.alive || q.prisonerOf); })) {
+                all.push(id);
+              }
+            });
+          });
+          if (!all.length) return;
+          var band = freeCityBand(n), r = Math.random(), want = band.tiers[band.tiers.length - 1][0];
+          for (var i = 0; i < band.tiers.length; i++) {
+            if (r < band.tiers[i][1]) { want = band.tiers[i][0]; break; }
+            r -= band.tiers[i][1];
+          }
+          var order = [want, want - 1, want + 1, want - 2, want + 2, want - 3, want + 3]
+            .filter(function (t, j, a) { return t >= 0 && t <= 3 && a.indexOf(t) === j; });
+          var cands = [];
+          order.some(function (t) {
+            cands = all.filter(function (id) { return fameTier(unitById(id)) === t; });
+            return cands.length > 0;
+          });
+          if (!cands.length) return;
+          if (band.weak && cands.length > 4) {
+            /* kề kinh đô chỉ nửa yếu hơn của bậc thường, mở màn không gặp quái vật */
+            cands = cands.slice().sort(function (a, b) {
+              return basePower(unitById(a)) - basePower(unitById(b));
+            }).slice(0, Math.ceil(cands.length * 0.6));
+          }
+          var minTaken = Math.min.apply(null, cands.map(function (id) {
+            return taken[unitById(id).faction] || 0;
+          }));
+          var pref = cands.filter(function (id) {
+            return (taken[unitById(id).faction] || 0) <= minTaken + 1;
+          });
+          if (pref.length) cands = pref;
+          var id = cands[Math.floor(Math.random() * cands.length)], u = unitById(id);
+          FACTION_IDS.forEach(function (f) {
+            G.pools[f] = (G.pools[f] || []).filter(function (q) { return q !== id; });
+          });
+          if (taken[u.faction] != null) taken[u.faction]++;
+          var men = NEUTRAL_MEN[n.id] || compTotal(n.gar || {}) || 80;
+          var ret = Math.max(14, Math.round(men * band.retinue));
+          var garNow = compTotal(n.gar || {});
+          if (garNow > ret + 18) n.gar = scaleComp(n.gar, (garNow - ret) / garNow, 18);
+          else ret = Math.max(14, Math.min(ret, Math.round(garNow * 0.3) || 14));
+          var s = spawnSquad(id, 'none', n, poolComp(n, ret));
+          /* bản lưu cũ giữa ván: tướng mới cử tới cũng đã lăn lộn giang hồ */
+          var seasoned = G.time > 600 ? 3 : G.time > 300 ? 2 : 0;
+          s.level = clamp(band.lv[0] + Math.floor(Math.random() * (band.lv[1] - band.lv[0] + 1)) + seasoned, 1, 14);
+          s.genHp = genMax(s); s.grace = 0; s.freeDefender = true; s.facing = -1;
         });
       }
 
@@ -18839,6 +19001,10 @@
               G.pools[home].push(u.id);
             });
           });
+          /* Bản lưu trước hệ tướng tự do: thành tự do còn lại được cử
+             tướng canh thành từ pool hiện có, đúng hạng thành; tướng đã
+             canh sẵn và mọi trạng thái ván giữ nguyên. */
+          spawnFreeDefenders();
           if (revived) {
             syncArtifactVisuals();
             logEvent('Tin tử trận là sai: ' + revived + ' tướng trọng thương lưu lạc nay lại phiêu bạt chờ chiêu mộ.');
@@ -18906,8 +19072,19 @@
       function strength(s) { return s.troops * 1.6 + s.genHp / 9 + (s.level || 1) * 14; }
       function retreatSquad(s) {
         if (s.fac === 'none') {
+          var homeNode = NODE[s.node];
+          if (s.alive && s.freeDefender && homeNode && homeNode.type === 'city' &&
+              homeNode.owner === 'none') {
+            /* Thành chưa mất (quân đánh thắng trận mà tướng chỉ huy đều bị
+               bắt, hoặc hòa) thì tướng canh thành ở lại giữ thành của mình,
+               trọng thương tự hồi trong thành như mọi tướng đóng quân. */
+            s.x = homeNode.x; s.y = homeNode.y; s.path = []; s.mode = 'idle';
+            s.capNode = null; s.pendingNode = null; s.grace = Math.max(s.grace, 6);
+            return;
+          }
           /* Tướng tự do mất thành thì tan đội, không chạy sang giữ một
-             thành tự do khác; sau này phe gốc vẫn có thể chiêu mộ lại. */
+             thành tự do khác; sau này phe gốc vẫn có thể chiêu mộ lại.
+             (Đường thường đã qua resolveFreeDefender ở captureNode.) */
           s.alive = false; s.path = []; s.mode = 'idle';
           s.capNode = null; s.pendingNode = null;
           var homeFac = unitById(s.gen) && unitById(s.gen).faction;
@@ -19231,6 +19408,9 @@
         s.aiIntercept = null;
         G.nodeTakenAt = G.nodeTakenAt || {}; G.nodeTakenAt[n.id] = G.time;
         if (n.type === 'city') n.gar = scaleComp(garrisonTemplate(n), 0.55, 30); /* chủ mới dựng lại đồn trú */
+        /* Thành tự do đổi chủ: tướng canh thành bốc thu phục ngay tại đây,
+           một luật cho trận nhìn thấy, trận ngoài màn hình và Truyền thống. */
+        var freeRes = old === 'none' && n.type === 'city' ? resolveFreeDefender(n, s.fac) : null;
         if (s.fac !== PF()) s.grace = Math.max(s.grace, 9); /* AI chiếm xong nghỉ ngắn rồi giữ nhịp tiến công */
         /* Kinh đô không còn kết thúc ván, nhưng lấy được kho tàng và danh
            tiếng lớn: vàng/lương ngay, thu nhập cao sẵn có và tướng dễ tìm tới. */
@@ -19242,13 +19422,17 @@
         if (s.fac === PF()) {
           G.captures++;
           sfx(n.type === 'city' ? 'capture' : 'coin', 1);
-          toast(capitalBonus
+          if (freeRes) sfx(freeRes.ok ? 'recruit' : 'roar', freeRes.ok ? 1 : 0.55);
+          toast(freeRes ? freeRes.text
+            : capitalBonus
             ? ico('crown') + 'Chiếm kinh đô ' + n.name + ' · +320 vàng · +160 lương'
             : ico('check') + nodeIco(n) + (n.type === 'food' ? ico('food') + '+' + nodeIncome(n).food : ico('gold') + '+' + nodeIncome(n).gold),
-            capitalBonus ? 3400 : 2600);
+            freeRes ? 4200 : capitalBonus ? 3400 : 2600);
         } else if (old === PF()) {
           toast(ico('warn') + ico('flag', FAC[s.fac].light) + nodeIco(n));
           sfx('roar', 0.7);
+        } else if (freeRes && freeRes.tier >= 2) {
+          toast(ico('warn') + freeRes.text, 3600); /* danh tướng đổi chủ, thiên hạ đều biết */
         }
         if (s.fac === PF() && G.treasure && G.treasure.nodeId === n.id) {
           G.treasure = null; G.gold += 200;
@@ -19562,7 +19746,12 @@
               /* đồn trú hồi dần về trần của thành: thành tự do sát biên
                  Thục trần leo dần và hồi nhanh hơn, thành Thục xa không
                  tướng thì dân binh tản dần về trần thấp hơn */
-              var capMen = n.owner === 'none' ? neutralGarrisonMen(n)
+              /* thành tự do: trần đồn trú trừ thân binh của tướng canh
+                 thành nên tổng quân của thành giữ đúng thiết kế, tướng
+                 mất thân binh thì dân binh tuyển bù dần */
+              var freeGuard = n.owner === 'none' ? freeDefenderAt(n) : null;
+              var capMen = n.owner === 'none'
+                ? Math.max(20, neutralGarrisonMen(n) - (freeGuard ? freeGuard.troops : 0))
                 : Math.round(garrisonMen(n) * playerMilitiaMul(n));
               var garNow = compTotal(n.gar);
               if (n.owner === PF() && garNow > capMen) {
@@ -20138,7 +20327,12 @@
         /* Sức ép hạ ngưỡng về sát lực thủ thật nhưng sàn 1,02 lần giữ
            AI khỏi tự sát vào kinh đô không thắng nổi; ký ức thua trận
            cũng nhạt dần theo sức ép thay vì khóa mục tiêu vĩnh viễn. */
-        var ratio = Math.max(1.10, aiRequiredRatio(n, fac) * diffCfg().required - desp * 0.22);
+        /* Thành tự do không viện binh, không phản công, tướng canh thành
+           đánh một mình: AI dám đánh sát lực thủ hơn thành có chủ, nếu
+           không tướng canh thành làm địch đứng nhìn bản đồ cả ván. */
+        var free = n.owner === 'none' && n.type === 'city';
+        var ratio = Math.max(free ? 1.02 : 1.10,
+          aiRequiredRatio(n, fac) * diffCfg().required - desp * 0.22 - (free ? 0.10 : 0));
         return Math.max(def * ratio,
                         mem ? mem.lastPower * AI_TUNING.lossForceMul * (1 - desp * 0.22) : 0,
                         n.type === 'city' ? 240 : 110);
@@ -21335,7 +21529,9 @@
         var homes = citiesOf(fac);
         if (!homes.length || mine.length >= aiSquadCap() || !G.pools[fac].length) return null;
         /* Chiêu tướng mạnh nhất còn được mở khóa và đủ tiền, không bốc ngẫu nhiên. */
-        var gated = recruitGate(G.pools[fac], fac).slice().sort(function (a, b) {
+        var gated = recruitGate(G.pools[fac].filter(function (id) {
+          return (G.poolCd[id] || 0) <= G.time; /* tướng vừa phá vây trốn chưa lộ diện lại */
+        }), fac).slice().sort(function (a, b) {
           return basePower(unitById(b)) - basePower(unitById(a)); });
         var id = gated.filter(function (q) { return G.aiGold[fac] >= recruitFee(unitById(q)); })[0];
         if (!id) return null;
@@ -24242,7 +24438,9 @@
           var rows = B.gens[side].map(function (g) {
             var lost = Math.max(0, (g.startTroops || 0) - g.squad.troops);
             return '<div><span>' + g.u.name + ' <small>Lv' + g.squad.level + '</small></span>' +
-              '<small>' + (g.fate && g.fate.outcome === 'captured' ? 'bị bắt sống'
+              '<small>' + (B._freeRes && B._freeRes.gen === g.squad.gen
+                ? (B._freeRes.ok ? '⭐ đã theo ' + FAC[B._freeRes.fac].name : 'phá vây bỏ trốn')
+                : g.fate && g.fate.outcome === 'captured' ? 'bị bắt sống'
                 : Math.round(Math.max(0, g.squad.genHp) / genMax(g.squad) * 100) + '% máu · ' +
                   g.squad.troops + ' lính' + (lost ? ' (-' + lost + ')' : '') +
                   ' · +' + Math.round(g.xpGained || 0) + ' XP') + '</small></div>';
@@ -24256,6 +24454,7 @@
         /* Chỉ số phận đáng kể, mỗi tướng một thẻ: bỏ chạy thường lệ đã
            nằm trong bảng quân số, không lặp thẻ giống hệt nhau. */
         var seenFate = {}, fates = (B.fates || []).filter(function (f) {
+          if (B._freeRes && f.gen === B._freeRes.gen) return false; /* kết cục thu phục ghi riêng */
           if (seenFate[f.gen]) return false;
           seenFate[f.gen] = 1;
           return f.outcome !== 'flee' || f.condition === 'down';
@@ -24267,6 +24466,13 @@
           (B.duelResult ? '<span>⚔️ Đơn đấu: ' + B.duelResult.winnerName + ' thắng ' + B.duelResult.loserName + '</span>' : '') +
           (B._drop ? '<span style="color:' + ART_RARITY[B._drop.rarity].color + '">Thần khí: ' + B._drop.name + ' · ' + ART_RARITY[B._drop.rarity].name + '</span>' : '') + '</div>' +
           '<div class="rtk8-result-scroll">' + sideHtml +
+          (B._freeRes
+            ? '<div class="rtk-fates"><div class="rtk-fates-head">TƯỚNG CANH THÀNH · THU PHỤC ' +
+              Math.round(B._freeRes.chance * 100) + '%</div>' +
+              '<div class="rtk-fate ' + (B._freeRes.ok ? 'seized' : 'flee') +
+              '"><span aria-hidden="true">' + (B._freeRes.ok ? '🤝' : '🏃') +
+              '</span><p>' + B._freeRes.text + '</p></div></div>'
+            : '') +
           (fates.length
             ? '<div class="rtk-fates"><div class="rtk-fates-head">SỐ PHẬN TƯỚNG</div>' +
               fates.map(function (f) {
@@ -25217,6 +25423,44 @@
             c.textAlign = 'center'; c.textBaseline = 'middle';
             c.fillText(String(g.squads.length), bx, by + 0.15);
           });
+          /* Tướng tự do canh thành: sao màu bậc danh tiếng ở góc trái
+             (xám thường, lam có tiếng, tím danh tướng, vàng tuyệt thế);
+             danh tướng trở lên hiện cả tên trên thành để nhìn bản đồ là
+             biết chỗ nào đáng đánh, thành nhỏ chạm vào mới xem tên. */
+          var guard = stationed.filter(function (q) { return q.freeDefender && q.fac === 'none'; })[0];
+          if (guard) {
+            var gt = fameTier(unitById(guard.gen)), gc = FAME_TIERS[gt].color;
+            var gx = -R * 0.92, gy = -R * 0.82, gr = 2.85;
+            c.beginPath(); c.arc(gx + 0.3, gy + 0.4, gr, 0, TAU);
+            c.fillStyle = 'rgba(62,44,20,0.45)'; c.fill();
+            c.beginPath(); c.arc(gx, gy, gr, 0, TAU);
+            c.fillStyle = '#3f454d'; c.fill();
+            c.strokeStyle = MAP_INK; c.lineWidth = 1.0; c.stroke();
+            c.beginPath(); c.arc(gx, gy, gr - 0.5, 0, TAU);
+            c.strokeStyle = 'rgba(252,246,226,0.95)'; c.lineWidth = 0.5; c.stroke();
+            c.beginPath();
+            for (var si = 0; si < 10; si++) {
+              var sa = -Math.PI / 2 + si * Math.PI / 5, sr = si % 2 ? 0.85 : 1.95;
+              var px = gx + Math.cos(sa) * sr, py = gy + Math.sin(sa) * sr;
+              if (si) c.lineTo(px, py); else c.moveTo(px, py);
+            }
+            c.closePath();
+            c.fillStyle = gc; c.fill();
+            c.strokeStyle = 'rgba(30,20,10,0.8)'; c.lineWidth = 0.3; c.lineJoin = 'round'; c.stroke();
+            if (gt >= 2) {
+              var nm = unitById(guard.gen).name;
+              c.font = '900 3.7px system-ui, sans-serif';
+              var nw = c.measureText(nm).width + 4.4, ny = -R - 6.4;
+              rr(c, -nw / 2 + 0.25, ny + 0.35, nw, 5.2, 2.6);
+              c.fillStyle = 'rgba(62,44,20,0.45)'; c.fill();
+              rr(c, -nw / 2, ny, nw, 5.2, 2.6);
+              c.fillStyle = 'rgba(38,32,24,0.96)'; c.fill();
+              c.strokeStyle = gc; c.lineWidth = 0.65; c.stroke();
+              c.fillStyle = '#ffe9a8';
+              c.textAlign = 'center'; c.textBaseline = 'middle';
+              c.fillText(nm, 0, ny + 2.75);
+            }
+          }
         }
         c.restore();
       }
@@ -26488,7 +26732,11 @@
       function suggestedForce(n) {
         var m = enemyTroopsAt(n);
         if (!m) return 0;
-        return Math.ceil((m * 1.15 + (n.type === 'city' ? defenseHp(n) / 12 : 0)) / 10) * 10;
+        /* một tướng đóng thành đáng mấy chục lính: gợi ý tính cả con
+           người và cấp của họ, không xúi mang thiếu quân vào danh tướng */
+        var gens = squadsAt(n.id, null).filter(function (q) { return q.fac !== PF(); })
+          .reduce(function (a, q) { return a + 38 + (q.level || 1) * 5; }, 0);
+        return Math.ceil((m * 1.15 + gens + (n.type === 'city' ? defenseHp(n) / 12 : 0)) / 10) * 10;
       }
       function nextObjective() {
         /* Thành địch/tự do yếu và gần quân ta nhất; ưu tiên thành đã có
@@ -26888,6 +27136,23 @@
           turnOrdersHtml(n) +
           generalGridHtml(sortGenerals(ownHere).map(function (g) { return stationedRowHtml(g, g === q); }).join('')), dock);
       }
+      /* Thẻ tướng tự do canh thành: mặt, bậc danh tiếng, cấp, thân binh
+         và đúng tỉ lệ thu phục sẽ bốc khi chiếm — đọc trước khi đánh. */
+      function freeDefenderHtml(n) {
+        var s = n && n.owner === 'none' ? freeDefenderAt(n) : null;
+        if (!s) return '';
+        var u = unitById(s.gen), t = FAME_TIERS[fameTier(u)];
+        var full = playerSquads().length >= PLAYER_SQUAD_CAP;
+        return '<div class="rtk9-free" style="--fc:' + t.color + '">' +
+          '<span class="rtk4-fig"><canvas data-prisoner-cv="' + s.i + '"></canvas>' +
+          levelBadge(s) + '</span>' +
+          '<span class="rtk9-free-main"><b>' + u.name +
+          ' <small style="color:' + t.color + '">⭐ ' + t.name + '</small></b>' +
+          '<small>Tướng tự do canh thành · Lv' + s.level + ' · ' + s.troops + ' thân binh</small>' +
+          '<small class="rtk9-chance">Chiếm thành: <b>' + Math.round(t.chance * 100) +
+          '% thu phục</b>' + (full ? ' · đội đã đủ ' + PLAYER_SQUAD_CAP + ' tướng'
+            : ' · hụt thì tướng ấy bỏ trốn phiêu bạt') + '</small></span></div>';
+      }
       /* Trạng thái 3 — điểm địch / tự do: một nút đỏ duy nhất */
       function targetPanelHtml(n) {
         var sel = dispatchSelected(), men = enemyTroopsAt(n);
@@ -26902,7 +27167,8 @@
           (sel.length ? '<small>' + ourMen + ' lính → ' + n.name +
             (turnMode() ? ' · Qua tháng mới đi' : '') + '</small>' : '') +
           '</button></div>';
-        return simplePanelHtml('target', targetHeaderHtml(n), turnOrdersHtml(n) + dispatchContentHtml(n), dock);
+        return simplePanelHtml('target', targetHeaderHtml(n),
+          freeDefenderHtml(n) + turnOrdersHtml(n) + dispatchContentHtml(n), dock);
       }
       /* Trạng thái 4 — tick tướng xuất quân (một việc duy nhất) */
       function pickPanelHtml(n) {
@@ -27826,7 +28092,7 @@
         var ov = showOverlay('<h3>Cách chơi trong 3 bước</h3>' +
           '<div class="rtk8-steps">' +
           '<div><i>1</i><p><b>Chạm thành của mình</b> để điều tướng, tuyển lính, nâng cấp. Chạm thành địch, tick tướng sát bên rồi tấn công.</p></div>' +
-          '<div><i>2</i><p><b>Trận tự đánh.</b> Tướng tự tung skill, cấp 5/10/20 mở chiêu mới. Bạn chỉ cần chọn đúng quân và rút lui khi cần.</p></div>' +
+          '<div><i>2</i><p><b>Trận tự đánh.</b> Tướng tự tung skill, cấp 5/10/20 mở chiêu mới. Thành tự do có tướng canh thành — chiếm được là có tỉ lệ thu phục, danh tướng càng khó theo.</p></div>' +
           '<div><i>3</i><p><b>Giữ lương và biên giới.</b> Hết lương lính đào ngũ; địch đánh thành trống phía sau. Chiếm hết 18 thành là thắng.</p></div>' +
           '</div><button class="rtk-big-btn" data-rtk="close">Vào trận</button>', 'rtk-tutorial');
         return ov;
@@ -27967,6 +28233,7 @@
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
           '<p>Bạn cầm quân <b style="color:' + FAC[PF()].light + '">' + PN() + '</b> từ một mình <b>' + capitalOf().name + '</b> với 3 tướng yếu nhất của ' + PN() + ' cấp 1-2, không thần khí — ' + foeNames + ' cũng chỉ có 3 tướng yếu nhất. Danh tướng mạnh phải chiêu mộ dần, thần khí đến từ sự kiện hiếm hoặc tước đoạt trong trận. ' + foeHomes + '; 15 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 3 thành lớn Tấn Dương, Thọ Xuân và Hội Kê với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 18 thành, 11 mỏ vàng và 11 ruộng lương. <b>Chiếm hết 18 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
+          '<p><b>⭐ Tướng tự do canh thành:</b> mọi thành tự do đều có một tướng tự do trấn giữ cùng thân binh, <b>bốc ngẫu nhiên lại mỗi ván mới</b> — thành lớn và trung tâm hay gặp danh tướng cấp cao, thành nhỏ kề kinh đô chỉ tướng thường cấp 1-2. Sao trên thành cho biết bậc danh tiếng (xám thường · lam có tiếng · tím danh tướng · vàng tuyệt thế), danh tướng hiện cả tên trên bản đồ; chạm thành xem mặt, cấp và tỉ lệ thu phục. Chiếm thành là bốc một lượt: <b>tướng thường 65% · có tiếng 45% · danh tướng 25% · tuyệt thế danh tướng 13%</b> — càng nổi tiếng càng khó theo. Được thì tướng ấy theo bạn ngay, giữ nguyên cấp, trọng thương đóng tại thành; hụt thì phá vây bỏ trốn, một thời gian sau lại phiêu bạt chờ chiêu mộ. Địch chiếm thành tự do cũng bốc đúng luật này, nên để danh tướng cho địch lấy mất là mất thật.</p>' +
           '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Danh sách tướng</b> (xem chỉ số, skill, lắp thần khí và điều đi) và <b>Danh sách thần khí</b>. Điều quân vẫn làm khi chạm điểm của ta hoặc điểm địch. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; bạn chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân ' + PN() + ' đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
           '<p><b>Đơn đấu tướng:</b> khi hai phe đều có tướng trong trận, có tỉ lệ hai tướng thách đấu một chọi một — tối đa một lần mỗi trận, cấp càng gần và càng nổi danh càng dễ xảy ra. Hai quân ngừng tay xem hai tướng trao đổi 4-5 đòn bằng skill thật; kết quả theo cấp, chỉ số, thần khí, máu hiện tại và một phần may rủi nên kẻ yếu vẫn có thể lật kèo. Tướng thua mất 25-40% máu tối đa, lính phe thắng +15% công còn phe thua -10% trong 20 giây. Bấm BỎ QUA hoặc nút tốc độ để qua hoạt cảnh; đang đơn đấu chưa rút lui được.</p>' +
@@ -28256,7 +28523,10 @@
         hasSave: hasSave, updateMap: updateMap, updateBattle: updateBattle,
         playerSquads: playerSquads, citiesOf: citiesOf, closeBattle: closeBattle,
         hideOverlay: hideOverlay, setMode: setMode, checkEnd: checkEnd, eliminateFaction: eliminateFaction,
-        CITY_TOTAL: CITY_TOTAL, FREE_DEFENDERS: FREE_DEFENDERS, attackCity: attackCity,
+        CITY_TOTAL: CITY_TOTAL, FAME_TIERS: FAME_TIERS, fameTier: fameTier,
+        freeDefenderAt: freeDefenderAt, freeRecruitChance: freeRecruitChance,
+        resolveFreeDefender: resolveFreeDefender, spawnFreeDefenders: spawnFreeDefenders,
+        freeCityBand: freeCityBand, unitById: unitById, attackCity: attackCity,
         refreshTop: refreshTop, refreshInfo: refreshInfo, selectOwnSquad: selectOwnSquad,
         stationedAt: stationedAt, squadsAt: squadsAt, mapTap: mapTap, pickMapNode: pickMapNode, mapT: mapT, sizeCanvas: sizeCanvas,
         syncAppHeight: syncAppHeight,
