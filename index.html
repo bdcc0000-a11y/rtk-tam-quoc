@@ -2081,37 +2081,76 @@
         color: #dcebf7; font-size: var(--rtk-fs-11-5); font-weight: 900; line-height: 1.3;
         padding: 2px 9px; white-space: nowrap;
       }
-      .rtk10-pair-head {
+      .rtk10-team-head {
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;
         color: #d8bd76; font-weight: 900; font-size: var(--rtk-fs-12); letter-spacing: .06em;
-        padding: 0 2px;
+        padding: 2px 2px 0;
       }
-      .rtk10-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .rtk10-mate {
-        position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center;
-        border: 1.5px solid #33506c; border-radius: 14px; background: rgba(255,255,255,.045);
-        padding: 7px 6px 8px;
+      .rtk10-team-head span {
+        color: #93a9bd; font-size: var(--rtk-fs-11-5); letter-spacing: 0; font-weight: 800;
       }
-      .rtk10-mate .cv {
-        border-radius: 10px; border: 1px solid rgba(201,150,42,.55); overflow: hidden;
+      .rtk10-cards { display: flex; flex-direction: column; gap: 9px; }
+      .rtk10-card {
+        min-width: 0; border: 1.5px solid #33506c; border-radius: 16px;
+        background: rgba(255,255,255,.045); color: #e8f0f6; padding: 9px 10px 10px;
+      }
+      .rtk10-card.is-you {
+        border: 2px solid var(--fc);
+        background: linear-gradient(100deg, rgba(var(--ft),.30), rgba(255,255,255,.045) 62%);
+        box-shadow: inset 0 0 0 1.5px rgba(242,184,33,.45);
+      }
+      .rtk10-card-top {
+        display: grid; grid-template-columns: 90px minmax(0,1fr); gap: 11px; align-items: start;
+      }
+      .rtk10-card .cv {
+        border-radius: 11px; border: 1px solid rgba(201,150,42,.55); overflow: hidden;
         background: radial-gradient(110% 80% at 50% 0%, #fdf6e0, #e9d9b6);
         display: flex; align-items: flex-end; justify-content: center;
       }
-      .rtk10-mate canvas { display: block; width: 118px; height: 82px; max-width: 100%; }
-      .rtk10-mate b {
-        display: block; margin-top: 5px; color: #ffffff; font-weight: 900;
-        font-size: var(--rtk-fs-15-5); line-height: 1.18; text-align: center;
+      .rtk10-card .cv canvas { display: block; width: 90px; height: 100px; max-width: 100%; }
+      .rtk10-card-id { min-width: 0; }
+      .rtk10-card-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+      .rtk10-card-tags .who-tag {
+        border-radius: 999px; padding: 1px 9px; font-size: var(--rtk-fs-10-5);
+        font-weight: 900; letter-spacing: .05em; line-height: 1.5; white-space: nowrap;
+        color: #c4d5e4; border: 1px solid #33506c; background: rgba(13,22,34,.72);
       }
-      .rtk10-mate small {
-        display: block; color: #93a9bd; font-weight: 800; font-size: var(--rtk-fs-11);
-        line-height: 1.3; text-align: center;
+      .rtk10-card.is-you .who-tag {
+        color: #2a1c02; border-color: #a97c14;
+        background: linear-gradient(90deg, #d99a1e, #f2c94c);
       }
-      .rtk10-mate em {
-        position: absolute; top: 6px; right: 6px; font-style: normal; border-radius: 999px;
-        padding: 1px 9px; font-size: var(--rtk-fs-11); font-weight: 900; line-height: 1.45;
+      .rtk10-card-tags em {
+        font-style: normal; border-radius: 999px; padding: 1px 9px;
+        font-size: var(--rtk-fs-11); font-weight: 900; line-height: 1.45; white-space: nowrap;
         color: #fff6dd; border: 1px solid rgba(242,205,106,.8);
       }
-      .rtk10-mate em.martial { background: #8e2f16; }
-      .rtk10-mate em.civil { background: #24508e; }
+      .rtk10-card-tags em.lord { background: #8a6408; }
+      .rtk10-card-tags em.martial { background: #8e2f16; }
+      .rtk10-card-tags em.civil { background: #24508e; }
+      .rtk10-card h4 {
+        margin: 4px 0 0; color: #ffffff; font-family: Georgia, "Times New Roman", serif;
+        font-size: var(--rtk-fs-20); font-weight: 900; line-height: 1.12;
+      }
+      .rtk10-card .title {
+        color: #a9c2d8; font-size: var(--rtk-fs-12); font-weight: 800; line-height: 1.35;
+        margin-top: 1px;
+      }
+      .rtk10-card-facts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+      .rtk10-card-facts span {
+        border: 1.5px solid #33506c; border-radius: 999px; background: rgba(13,22,34,.72);
+        color: #dcebf7; font-size: var(--rtk-fs-11-5); font-weight: 900; line-height: 1.3;
+        padding: 2px 9px;
+      }
+      .rtk10-card .style {
+        margin: 8px 0 0; color: #c4d5e4; font-size: var(--rtk-fs-12-5); font-weight: 750;
+        line-height: 1.42;
+      }
+      .rtk10-card .style b { color: #f2cd6a; }
+      .rtk10-skills { display: grid; gap: 5px; margin-top: 8px; }
+      .rtk10-skills .rtk5-skill.open {
+        border-color: rgba(87,217,130,.7); background: rgba(29,90,60,.22);
+      }
+      .rtk10-skills .rtk5-skill .no .rtk-ico { width: 16px; height: 16px; }
       #rtk-game.rtk-short .rtk10-inner { gap: 8px; }
       #rtk-game.rtk-short .rtk10-q { padding: 12px 13px 11px; border-radius: 14px; }
       #rtk-game.rtk-short .rtk10-q p { font-size: var(--rtk-fs-17); line-height: 1.42; }
@@ -2121,7 +2160,6 @@
       #rtk-game.rtk-short .rtk10-hero { grid-template-columns: 132px minmax(0,1fr); gap: 11px; padding: 8px 11px 8px 8px; }
       #rtk-game.rtk-short .rtk10-face canvas { width: 130px; height: 142px; }
       #rtk-game.rtk-short .rtk10-who h3 { font-size: var(--rtk-fs-27); }
-      #rtk-game.rtk-short .rtk10-mate canvas { width: 110px; height: 76px; }
       #rtk-game.rtk-tiny .rtk10-q p { font-size: var(--rtk-fs-16); }
       #rtk-game.rtk-tiny .rtk10-answer { min-height: 50px; font-size: var(--rtk-fs-13-5); }
       #rtk-game.rtk-tiny .rtk10-answer i { width: 26px; height: 26px; }
@@ -2131,17 +2169,18 @@
       #rtk-game.rtk-tiny .rtk10-face canvas { width: 110px; height: 118px; }
       #rtk-game.rtk-tiny .rtk10-who h3 { font-size: var(--rtk-fs-24); }
       #rtk-game.rtk-tiny .rtk10-who p { font-size: var(--rtk-fs-12); line-height: 1.38; }
-      #rtk-game.rtk-tiny .rtk10-mate canvas { width: 98px; height: 66px; }
-      /* Ngang thấp: câu hỏi trái đáp án phải; kết quả lãnh đạo trái,
-         hai tướng phải — chế độ/độ khó/Xuất quân vẫn dính đáy. */
+      #rtk-game.rtk-tiny .rtk10-card-top { grid-template-columns: 78px minmax(0,1fr); gap: 9px; }
+      #rtk-game.rtk-tiny .rtk10-card .cv canvas { width: 78px; height: 88px; }
+      #rtk-game.rtk-tiny .rtk10-card h4 { font-size: var(--rtk-fs-18); }
+      /* Ngang thấp: câu hỏi trái đáp án phải; kết quả vẫn một cột
+         cuộn ở giữa (lãnh đạo trên, 3 thẻ tướng xếp dọc, skill hai
+         cột cho đỡ dài) — chế độ/độ khó/Xuất quân vẫn dính đáy. */
       @media (orientation: landscape) and (max-height: 540px) {
         .rtk7-wrap.rtk10-wrap .rtk7-head p { display: none; }
         .rtk10-ask { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 10px; align-items: center; }
-        .rtk10-result { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 10px; align-items: center; }
-        .rtk10-result .rtk10-pair { grid-template-columns: 1fr 1fr; }
+        .rtk10-skills { grid-template-columns: 1fr 1fr; }
         #rtk-game .rtk10-hero { grid-template-columns: 118px minmax(0,1fr); }
         #rtk-game .rtk10-face canvas { width: 116px; height: 128px; }
-        #rtk-game .rtk10-mate canvas { width: 102px; height: 70px; }
       }
     </style>
   </head>
@@ -18158,6 +18197,11 @@
         return martial.length === 1 && civil.length === 1
           ? [martial[0].id, civil[0].id] : null;
       }
+      /* Cấp và quân số mở ván theo thứ tự lãnh đạo, tướng Võ, tướng
+         Văn — màn kết quả định mệnh đọc cùng hai hằng này nên thẻ
+         tướng không bao giờ lệch đội hình thật lúc Xuất quân. */
+      var START_LEVELS = [2, 1, 1];
+      var START_TROOPS = { player: [130, 112, 106], ai: [116, 100, 94] };
       function startingDefs(playerPair) {
         var homes = CAPITAL_ID;
         var defs = [];
@@ -18165,8 +18209,8 @@
           var pool = CITY_TROOPS[homes[fac]];
           var pair = (fac === PF() && validCompanions(fac, playerPair)) || rollCompanions(fac);
           [LEADER_ID[fac]].concat(pair).forEach(function (id, i) {
-            defs.push({ gen: id, fac: fac, node: homes[fac], level: [2, 1, 1][i],
-                        troops: fac === PF() ? [130, 112, 106][i] : [116, 100, 94][i],
+            defs.push({ gen: id, fac: fac, node: homes[fac], level: START_LEVELS[i],
+                        troops: (fac === PF() ? START_TROOPS.player : START_TROOPS.ai)[i],
                         types: pool.slice(i).concat(pool.slice(0, i)).concat([pool[i % pool.length]]) });
           });
         });
@@ -28650,8 +28694,9 @@
          Không chọn phe nữa. Năm tình huống lần lượt, mỗi câu 3 cách xử
          trí, điểm cộng ngầm theo tính cách (Lưu Bị nhân nghĩa, Tào Tháo
          quyết đoán, Tôn Quyền giữ nghiệp chờ thời) — người chơi không
-         thấy điểm hay phe nào đang dẫn; hòa điểm thì phe của đáp án câu
-         cuối thắng. Sửa đáp án bằng nút Câu trước trong lúc đang trả
+         thấy điểm hay phe nào đang dẫn; hòa điểm chỉ xét các phe hòa
+         điểm cao nhất, đi ngược từ câu cuối lên câu đầu. Sửa đáp án
+         bằng nút Câu trước trong lúc đang trả
          lời. Màn kết quả hiện lãnh đạo hóa thân kèm 2 tướng đi theo bốc
          ngẫu nhiên (1 Võ + 1 Văn) và cặp đó CỐ ĐỊNH cho ván này: không
          nút đổi tướng, không bốc lại, không trả lời lại — chỉ chọn chế
@@ -28670,14 +28715,14 @@
           q: 'Một tướng tài xuất chúng xin theo bạn, nhưng xuất thân thấp và từng làm cho địch.',
           a: [
             { t: 'Tiếp đãi trọng hậu, lấy lòng thành đổi lấy lòng trung.', fac: 'shu', pts: { shu: 2 } },
-            { t: 'Dùng ngay. Tài năng quan trọng hơn quá khứ, nhưng vẫn đặt người theo dõi.', fac: 'wei', pts: { wei: 2 } },
+            { t: 'Dùng ngay. Tài năng quan trọng hơn quá khứ, nhưng vẫn đặt người theo dõi.', fac: 'wei', pts: { wei: 2, shu: 1 } },
             { t: 'Cho thử sức ở biên thành, lập công rồi mới trọng dụng.', fac: 'wu', pts: { wu: 2, wei: 1 } }
           ] },
         { tag: 'ĐỒNG MINH CẦU CỨU',
           q: 'Đồng minh yếu bị đánh. Cứu họ, quân của bạn sẽ tổn thất nặng.',
           a: [
             { t: 'Không bỏ người từng giúp mình. Đích thân mang quân đi cứu.', fac: 'shu', pts: { shu: 2 } },
-            { t: 'Chỉ cứu nếu giữ được tuyến đường và có lợi cho đại cục.', fac: 'wei', pts: { wei: 2, wu: 1 } },
+            { t: 'Chỉ cứu nếu giữ được tuyến đường và có lợi cho đại cục.', fac: 'wei', pts: { wei: 2, shu: 1 } },
             { t: 'Gửi lương và một đội nhỏ cầm cự, giữ chủ lực bảo vệ nhà.', fac: 'wu', pts: { wu: 2 } }
           ] },
         { tag: 'THÀNH GIÀU MỚI CHIẾM',
@@ -28712,9 +28757,55 @@
         var best = Math.max(score.shu, score.wei, score.wu);
         var tied = FACTION_IDS.filter(function (f) { return score[f] === best; });
         if (tied.length === 1) return tied[0];
-        /* hòa điểm: câu cuối quyết định */
-        var last = DESTINY_QUESTIONS[DESTINY_QUESTIONS.length - 1];
-        return (last.a[answers[DESTINY_QUESTIONS.length - 1]] || last.a[0]).fac;
+        /* hòa điểm: chỉ xét các phe hòa điểm cao nhất — đi ngược từ
+           câu cuối lên câu đầu, câu đầu tiên gặp mà đáp án đã chọn
+           thuộc một phe trong nhóm hòa thì phe đó thắng; phe điểm
+           thấp hơn không bao giờ thắng nhờ hòa điểm */
+        for (var i = DESTINY_QUESTIONS.length - 1; i >= 0; i--) {
+          var fac = (DESTINY_QUESTIONS[i].a[answers[i]] || DESTINY_QUESTIONS[i].a[0]).fac;
+          if (tied.indexOf(fac) >= 0) return fac;
+        }
+        return tied[0];
+      }
+      /* Thẻ chi tiết một tướng ở màn kết quả: mọi dòng đọc thẳng từ
+         dữ liệu thật của tướng (danh hiệu, vũ khí, bậc danh tiếng,
+         lối đánh, 4 skill cùng cơ chế và hồi chiêu) và hằng mở ván
+         chung với startingDefs — không chép tay tên skill nào. Skill
+         đã mở sáng rõ, skill chưa mở mờ kèm khóa và cấp mở khóa. */
+      function destinyCardHtml(id, i) {
+        var u = unitById(id), tier = FAME_TIERS[fameTier(u)];
+        var role = i === 0 ? 'lord' : generalRole(u);
+        var roleName = i === 0 ? 'Chủ công' : role === 'civil' ? 'Văn' : 'Võ';
+        return '<div class="rtk10-card' + (i === 0 ? ' is-you' : '') +
+          '" data-destiny-card="' + id + '">' +
+          '<div class="rtk10-card-top"><span class="cv"><canvas data-destiny-cv="' + id +
+          '" aria-label="Chân dung ' + u.name + '"></canvas></span>' +
+          '<div class="rtk10-card-id"><div class="rtk10-card-tags">' +
+          '<span class="who-tag">' + (i === 0 ? 'BẠN HÓA THÂN THÀNH' : 'TƯỚNG ĐI THEO') +
+          '</span><em class="' + role + '">' + roleName + '</em></div>' +
+          '<h4>' + u.name + '</h4>' +
+          (u.title ? '<div class="title">' + u.title + '</div>' : '') +
+          '<div class="rtk10-card-facts"><span>Cấp ' + START_LEVELS[i] + ' · ' +
+          START_TROOPS.player[i] + ' lính</span>' +
+          '<span style="color:' + tier.color + '">★ ' + tier.name + '</span>' +
+          (u.weaponLabel ? '<span>' + u.weaponLabel + '</span>' : '') +
+          '</div></div></div>' +
+          (SKILL_KITS[u.id] ? '<p class="style"><b>Lối đánh:</b> ' + SKILL_KITS[u.id][0] + '</p>' : '') +
+          '<div class="rtk10-skills">' + u.skills.map(function (name, j) {
+            var d = skillDesign(u, j), open = START_LEVELS[i] >= SKILL_LEVELS[j];
+            var fx = d ? skillEffectText(d, j) : '';
+            var effect = d ? d.def.label +
+              (d.shape === 'stance' ? '' : ' · tối đa ' + d.def.targets[j] + ' mục tiêu') +
+              (fx ? ' · ' + fx : '') : '';
+            return '<div class="rtk5-skill' + (j === 3 ? ' ult' : '') +
+              (open ? ' open' : ' locked') + '" data-destiny-skill="' + j +
+              '" data-unlock="' + SKILL_LEVELS[j] + '">' +
+              '<span class="no">' + (open ? j + 1 : ico('lock', '#c4d5e4')) + '</span>' +
+              '<span><b>' + name + '<span>' + (j === 3 ? 'ULT · ' : '') +
+              (open ? 'Mở sẵn' : 'Mở ở cấp ' + SKILL_LEVELS[j]) +
+              ' · hồi ' + fmtCd(skillCooldown(u, j)) + '</span></b>' +
+              (effect ? '<small>' + effect + '</small>' : '') + '</span></div>';
+          }).join('') + '</div></div>';
       }
       function hideFactionSelect() {
         var el = $('rtk-faction');
@@ -28840,9 +28931,9 @@
           var fac = result.fac, f = FAC[fac], cap = capitalOf(fac);
           var leader = unitById(LEADER_ID[fac]), info = DESTINY_LEADERS[fac];
           el.innerHTML = '<div class="rtk7-wrap rtk10-wrap">' +
-            '<div class="rtk10-scroll"><div class="rtk10-inner rtk10-result">' +
-            '<div class="rtk10-hero" style="--fc:' + f.color + ';--fl:' + f.light +
-            ';--fd:' + f.dark + ';--ft:' + f.tint + '">' +
+            '<div class="rtk10-scroll"><div class="rtk10-inner rtk10-result" style="--fc:' +
+            f.color + ';--fl:' + f.light + ';--fd:' + f.dark + ';--ft:' + f.tint + '">' +
+            '<div class="rtk10-hero">' +
             '<div class="rtk10-face"><span class="flag" aria-hidden="true">' + f.flag + '</span>' +
             '<canvas data-destiny-leader="1" aria-label="Chân dung ' + leader.name + '"></canvas></div>' +
             '<div class="rtk10-who"><small>ĐỊNH MỆNH ĐÃ ĐỊNH</small>' +
@@ -28852,16 +28943,14 @@
             '<div class="rtk10-meta"><span>👑 ' + f.name + ' · ' + cap.name + '</span>' +
             '<span>Lv2</span><span>620 vàng · 520 lương</span></div>' +
             '</div></div>' +
-            '<div><div class="rtk10-pair-head">HAI TƯỚNG ĐI THEO</div>' +
-            '<div class="rtk10-pair" style="margin-top:6px">' +
-            result.pair.map(function (id) {
-              var u = unitById(id), role = generalRole(u);
-              return '<div class="rtk10-mate" data-destiny-mate="' + id + '">' +
-                '<em class="' + role + '">' + (role === 'civil' ? 'Văn' : 'Võ') + '</em>' +
-                '<span class="cv"><canvas data-destiny-cv="' + id +
-                '" aria-label="Chân dung ' + u.name + '"></canvas></span>' +
-                '<b>' + u.name + '</b><small>Lv1 · ' + u.title + '</small></div>';
-            }).join('') + '</div></div>' +
+            /* 3 thẻ chi tiết xếp dọc trong vùng cuộn giữa: lãnh đạo
+               hóa thân trước, rồi hai tướng đi theo — chỉ để xem,
+               không nút đổi/bốc lại tướng hay trả lời lại nào. */
+            '<div class="rtk10-team-head">ĐỘI HÌNH MỞ VÁN<span>3 tướng · skill mở dần ở cấp 5/10/20</span></div>' +
+            '<div class="rtk10-cards">' +
+            [LEADER_ID[fac]].concat(result.pair).map(function (id, i) {
+              return destinyCardHtml(id, i);
+            }).join('') + '</div>' +
             '</div></div>' +
             '<div class="rtk7-modes" role="group" aria-label="Chế độ chơi">' +
             '<button class="rtk7-mode" data-play-mode="realtime" aria-pressed="false">' +
@@ -28875,9 +28964,9 @@
                      d[1] + '<small>' + d[2] + '</small></button>';
             }).join('') + '</div>' +
             '<button class="rtk7-start" data-faction-start="1"></button></div>';
-          drawPortrait(el.querySelector('[data-destiny-leader]'), leader, fac, 148, 158, 5.2);
+          drawPortrait(el.querySelector('[data-destiny-leader]'), leader, fac, 148, 158, 4.3);
           el.querySelectorAll('[data-destiny-cv]').forEach(function (cvF) {
-            drawPortrait(cvF, unitById(cvF.getAttribute('data-destiny-cv')), fac, 118, 82, 2.55);
+            drawPortrait(cvF, unitById(cvF.getAttribute('data-destiny-cv')), fac, 90, 100, 2.7);
           });
           function paint() {
             /* Chỉ đổi chế độ/độ khó và dòng chữ nút Xuất quân — kết quả
