@@ -22461,15 +22461,18 @@
         /* Lâu không mở được trận thành thì dám đánh sát hơn một chút,
            nhưng không bao giờ hạ xuống mức tự sát; thành vừa thua vẫn
            phải mang lực mạnh hơn rõ rệt lần trước. */
-        ratio = Math.max(strong ? 1.22 : 1.08,
-          ratio * diffCfg().required - Math.min(0.09, Math.max(0, idleMonths - 3) * 0.018));
+        ratio = Math.max(strong ? 1.16 : 1.05,
+          ratio * diffCfg().required - Math.min(0.15, Math.max(0, idleMonths - 2) * 0.02));
         return Math.max(defense * ratio,
           mem ? mem.lastPower * 1.24 : 0,
           n.type === 'city' ? 260 : 90);
       }
       function turnAiEligible(n, fac) {
-        var threat = aiThreatLevel(), mem = aiMemoryOf(fac, n.id);
-        if (!n || n.owner === fac || (mem && G.time < mem.until)) return false;
+        var threat = aiThreatLevel();
+        /* Không khóa cứng theo lịch sau trận thua: tháng sau đã xét lại
+           được ngay, nhưng turnAiRequired bắt mang lực mạnh hơn rõ rệt
+           đạo quân vừa thua nên quân tàn không tự nộp mạng lần nữa. */
+        if (!n || n.owner === fac) return false;
         if (buffOn('ceasefire') && n.owner === PF()) return false;
         if (n.owner === PF() && (G.month || 1) < 3 && !threat) return false;
         if (n.owner === PF() && n.capital === PF() && (G.month || 1) < 6 &&
@@ -22484,6 +22487,15 @@
         var score = 520 - defense * 0.30 - hops * 72 - Math.max(0, teamSize - 2) * 34 +
           (n.big ? 72 : 0) + (n.capital ? 58 : 0) + ADJ[n.id].length * 7 +
           (st.turnTarget === n.id ? 95 : 0);
+        /* Mất thành không quên: thành vừa mất được ưu tiên chiếm lại
+           trong các tháng sau, đất của kẻ vừa lấy thành của mình cũng
+           bị nhắm đánh trả trước khi ký ức nhạt hẳn. */
+        var lost = (st.turnLost || {})[n.id];
+        if (lost) score += Math.max(150, 380 - ((G.month || 1) - lost.month) * 28);
+        else if (n.owner !== 'none' && Object.keys(st.turnLost || {}).some(function (id) {
+              return st.turnLost[id].to === n.owner &&
+                     (G.month || 1) - st.turnLost[id].month <= 5;
+            })) score += 95;
         if (n.owner === 'none') score += threat ? 35 : 190;
         else if (n.owner === PF()) {
           score += 105 + threat * 230 + (aiPlayerLeading(fac) ? 155 : 0) +
@@ -22526,6 +22538,79 @@
         });
         return best;
       }
+      /* ===== GIỮ NHÀ THEO ĐE DỌA THẬT =====
+         Bệnh cũ: giữ biên chỉ là tượng trưng — một tướng yếu nhất ngồi
+         ở 1-2 thành có điểm cao, các thành biên còn lại rút sạch tướng
+         đi đánh, người chơi tập kết kề bên cả tháng cũng không ai về
+         cứu, tới khi bị đánh mới sơ tán cho thành trống. Nay mỗi thành
+         được đo đe dọa thật của tháng này: lực đang hành quân vào thành
+         cộng lực địch đóng (hoặc sắp tới) ở các điểm kề bên, tháng sau
+         đánh tới được. Quân thành tự do không bao giờ xuất quân nên
+         không tính. Giữ nhà xét trước mọi đòn công. */
+      function turnAiEndNode(q) {
+        /* Nơi đạo này đứng khi tháng khép lại, theo lệnh đã thấy được:
+           đang hành quân thì là đích của cạnh tháng này, còn lại là
+           điểm đang đóng. Lệnh tháng này của phe AI kia đã bị giấu khi
+           lập kế hoạch (turnAiPlanMoves) nên không ai đọc trộm được. */
+        if (q.mode === 'move' && q.path && q.path.length) return NODE[q.path[0]];
+        return stationedAt(q);
+      }
+      function turnAiCityThreat(n, fac) {
+        var incoming = {}, adjacent = {};
+        G.squads.forEach(function (q) {
+          if (!q.alive || q.fac === fac || q.fac === 'none') return;
+          if (q.mode === 'move' && q.path && q.path[0] === n.id) {
+            (incoming[q.fac] = incoming[q.fac] || []).push(q); return;
+          }
+          var end = turnAiEndNode(q);
+          if (end && ADJ[n.id].indexOf(end.id) >= 0)
+            (adjacent[q.fac] = adjacent[q.fac] || []).push(q);
+        });
+        function worst(map) {
+          var best = { fac: null, squads: [], power: 0 };
+          Object.keys(map).forEach(function (f) {
+            var p = map[f].reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
+            if (p > best.power) best = { fac: f, squads: map[f], power: p };
+          });
+          return best;
+        }
+        var inc = worst(incoming), adj = worst(adjacent);
+        return { n: n, incoming: inc, adjacent: adj,
+                 power: Math.max(inc.power, adj.power) };
+      }
+      function turnAiDefenseWant(n, fac, t) {
+        /* Lực thủ cần có mặt ở thành này. Đang bị đánh thì phải hơn lực
+           tấn công; địch mới tập kết kề bên thì giữ gần ngang lực đó
+           (đồn trú + tường đánh sân nhà, và tháng bị đánh thật viện
+           binh kề bên còn vào thêm được). Đe dọa nhỏ mà đồn trú tự
+           kham nổi thì không khóa tướng ngồi nhà. */
+        if (!t || !t.power) return null;
+        var gar = aiGarrisonPower(n);
+        if (!t.incoming.power && t.power < 340 && gar >= t.power * 0.82) return null;
+        var want = 0;
+        if (t.incoming.power) want = Math.max(want, t.incoming.power * 1.08);
+        if (t.adjacent.power) want = Math.max(want, t.adjacent.power * 0.90 + 40);
+        var minGens = t.power >= 1250 ? 3
+          : (t.power >= 650 || ((n.capital || n.big) && t.power >= 380)) ? 2 : 1;
+        return { want: want, minGens: minGens,
+                 maxGens: t.incoming.power ? 5
+                   : (n.capital || t.power >= 1600) ? 4 : 3 };
+      }
+      function turnAiTrackLosses(fac, state) {
+        /* So đất tháng trước với tháng này: thành nào vừa mất, mất vào
+           tay ai. Lưu trong aiPlan nên ván lưu lại vẫn nhớ. */
+        var now = citiesOf(fac).map(function (n) { return n.id; });
+        state.turnLost = state.turnLost || {};
+        (state.turnOwned || []).forEach(function (id) {
+          if (now.indexOf(id) < 0 && NODE[id])
+            state.turnLost[id] = { month: G.month || 1, to: NODE[id].owner };
+        });
+        now.forEach(function (id) { delete state.turnLost[id]; });
+        Object.keys(state.turnLost).forEach(function (id) {
+          if ((G.month || 1) - state.turnLost[id].month > 12) delete state.turnLost[id];
+        });
+        state.turnOwned = now;
+      }
       function turnAiStrategy(fac) {
         var state = ensureAiState(fac), book = TURN_AI_ORDERS[fac];
         if (!book || !citiesOf(fac).length) return;
@@ -22540,48 +22625,137 @@
           return turnAiOrderLeft(fac) - count >= (reserve || 0);
         }
 
-        /* 1) Thủ thành bằng quân thật sự kịp tới trong tháng này. */
+        turnAiTrackLosses(fac, state);
+        var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; });
+
+        /* 1) GIỮ NHÀ TRƯỚC MỌI ĐÒN CÔNG. Đo đe dọa thật của từng thành,
+           khóa tướng trấn giữ tương xứng đang có mặt (tướng trấn giữ
+           cuối cùng của thành bị đe dọa không bao giờ bị rút đi đánh
+           nơi khác), rồi kéo viện binh từ các thành gần nhất — kể cả
+           đạo đang đóng ở mỏ/ruộng. Thiếu người thì đòn công phía dưới
+           tự hoãn vì quân rảnh không đủ, không bỏ nhà trống. */
+        var homeDeficit = 0, defenseRows = [];
         citiesOf(fac).forEach(function (n) {
-          var foes = G.squads.filter(function (q) {
-            return q.alive && q.fac !== fac && q.fac !== 'none' && q.mode === 'move' &&
-                   q.path && q.path[0] === n.id;
+          var t = turnAiCityThreat(n, fac), w = turnAiDefenseWant(n, fac, t);
+          if (!w) return;
+          defenseRows.push({ n: n, t: t, want: w.want, minGens: w.minGens,
+            maxGens: w.maxGens, guards: [], defense: aiGarrisonPower(n),
+            evacuated: false,
+            urgency: (t.incoming.power ? 6000 : 0) + w.want - aiGarrisonPower(n) +
+              (n.capital ? 380 : n.big ? 190 : 0) +
+              ((t.incoming.fac || t.adjacent.fac) === PF() ? 140 : 0) });
+        });
+        defenseRows.sort(function (a, b) { return b.urgency - a.urgency; });
+        function reliefFor(r, maxHops) {
+          return mine().filter(function (q) {
+            return !used[q.i] && stationedAt(q) !== r.n &&
+                   q.troops >= 45 && aiHpFrac(q) >= 0.38;
+          }).map(function (q) {
+            var path = turnAiPath(q.node, r.n.id, fac);
+            return path && path.length && path.length <= maxHops
+              ? { q: q, path: path } : null;
+          }).filter(function (x) {
+            if (!x) return false;
+            var step = NODE[x.path[0]];
+            /* Viện binh không đâm đầu vào điểm địch mạnh giữa đường. */
+            return step.owner === fac ||
+                   aiPresentDefense(step, fac) <= aiSquadPower(x.q) * 0.8;
+          }).sort(function (a, b) {
+            function guarding(x) {
+              return defenseRows.some(function (d) {
+                return d !== r && stationedAt(x.q) === d.n; }) ? 1 : 0;
+            }
+            return a.path.length - b.path.length || guarding(a) - guarding(b) ||
+                   aiSquadPower(b.q) - aiSquadPower(a.q);
           });
-          if (!foes.length) return;
-          var attack = foes.reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
-          var here = squadsAt(n.id, null).filter(function (q) { return q.fac === fac; });
-          var relief = mine().filter(function (q) {
-            return !used[q.i] && stationedAt(q) !== n &&
-                   ADJ[n.id].indexOf(q.node) >= 0 && q.troops >= 40 && aiHpFrac(q) >= 0.35;
-          }).sort(function (a, b) { return aiSquadPower(b) - aiSquadPower(a); });
-          var defense = aiGarrisonPower(n) + here.concat(turnAiIncoming(fac, n.id))
-            .reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
-          var possible = defense + relief.reduce(function (a, q) {
-            return a + aiSquadPower(q); }, 0);
-          var others = citiesOf(fac).filter(function (m) { return m !== n; });
-          if (others.length && attack > possible * 1.48 + 150) {
-            /* Chắc mất thì rút tướng sang đất nhà kề bên, đồn trú ở lại
-               cầm chân; không có đường nhà kề bên thì tử thủ. */
-            var safe = ADJ[n.id].map(function (id) { return NODE[id]; })
+        }
+        /* Khóa quân có mặt: tướng thương đằng nào cũng ở lại chữa nên
+           tính trước, rồi tới tướng khỏe nhất; thừa hơn mức cần giữ mới
+           được đi việc khác. Thành đang bị đánh THẬT tháng này được
+           khóa quân và kéo viện binh trước cả — quân của thành mới bị
+           đe dọa kề bên cũng phải về cứu trận đang diễn ra, không ngồi
+           giữ một đòn chưa chắc tới trong khi thành bên cạnh mất. */
+        function lockGuards(r) {
+          var here = squadsAt(r.n.id, null).filter(function (q) {
+            return q.fac === fac && !used[q.i];
+          }).sort(function (a, b) {
+            function hurt(q) { return aiHpFrac(q) < 0.45 || q.troops < 55 ? 0 : 1; }
+            return hurt(a) - hurt(b) || aiSquadPower(b) - aiSquadPower(a);
+          });
+          here.forEach(function (q) {
+            if (r.guards.length >= r.maxGens ||
+                (r.defense >= r.want && r.guards.length >= r.minGens)) return;
+            used[q.i] = 1; r.guards.push(q); r.defense += aiSquadPower(q);
+          });
+        }
+        defenseRows.filter(function (r) { return r.t.incoming.power; })
+          .forEach(function (r) {
+          lockGuards(r);
+          var attack = r.t.incoming.power;
+          /* Bị đánh tháng này: chỉ viện binh kề bên kịp vào thành. */
+          var relief = reliefFor(r, 1);
+          var possible = r.defense + relief.slice(0, Math.max(0, r.maxGens - r.guards.length))
+            .reduce(function (a, x) { return a + aiSquadPower(x.q); }, 0);
+          var others = citiesOf(fac).filter(function (m) { return m !== r.n; });
+          if (others.length && attack > possible * 1.6 + 180) {
+            /* Chắc chắn mất dù có viện binh mới sơ tán: tướng rút sang
+               đất nhà kề bên, đồn trú ở lại cầm chân, viện binh đứng
+               nguyên ở thành kề để phản công tháng sau thay vì nộp
+               mạng vào trận không thắng nổi. Không có đường nhà thì
+               tử thủ. */
+            var safe = ADJ[r.n.id].map(function (id) { return NODE[id]; })
               .filter(function (m) { return m.owner === fac; })
               .sort(function (a, b) {
                 return (b.type === 'city' ? 1 : 0) - (a.type === 'city' ? 1 : 0);
               })[0];
             if (safe) {
+              var here = squadsAt(r.n.id, null).filter(function (q) {
+                return q.fac === fac;
+              });
               var out = here.filter(function (q) { return turnAiMove(q, safe.id); });
               mark(here);
-              if (out.length) turnAiRecord(fac, 'evacuate', n, out);
+              relief.forEach(function (x) { used[x.q.i] = 1; });
+              r.evacuated = true;
+              if (out.length) turnAiRecord(fac, 'evacuate', r.n, out);
               return;
             }
           }
-          mark(here);
-          var sent = [];
-          relief.forEach(function (q) {
-            if (defense >= attack * 1.10) return;
-            if (turnAiMove(q, n.id)) {
-              sent.push(q); used[q.i] = 1; defense += aiSquadPower(q);
+          var sentIn = [];
+          relief.forEach(function (x) {
+            if (r.guards.length >= r.maxGens ||
+                (r.defense >= r.want && r.guards.length >= r.minGens)) return;
+            if (turnAiMove(x.q, r.n.id)) {
+              sentIn.push(x.q); used[x.q.i] = 1; r.guards.push(x.q);
+              r.defense += aiSquadPower(x.q);
             }
           });
-          if (sent.length) turnAiRecord(fac, 'defend', n, sent);
+          if (sentIn.length) turnAiRecord(fac, 'defend', r.n, sentIn);
+        });
+        /* Rồi mới tới thành địch mới tập kết kề bên: khóa quân có mặt ở
+           mọi thành như vậy trước, để viện binh của thành này không rút
+           mất tướng trấn giữ của thành kia, xong kéo viện binh ngay
+           tháng này — đạo ở xa tới ba cạnh cũng lên đường về giữ nhà
+           thay vì chờ bị đánh rồi mới chạy. Chừa một lệnh nội chính. */
+        var adjacentRows = defenseRows.filter(function (r) {
+          return !r.t.incoming.power;
+        });
+        adjacentRows.forEach(lockGuards);
+        adjacentRows.forEach(function (r) {
+          var sent = [];
+          reliefFor(r, 3).forEach(function (x) {
+            if (r.guards.length >= r.maxGens ||
+                (r.defense >= r.want && r.guards.length >= r.minGens)) return;
+            if (!ordersFor(1, 1)) return;
+            if (turnAiMove(x.q, x.path[0])) {
+              sent.push(x.q); used[x.q.i] = 1; r.guards.push(x.q);
+              r.defense += aiSquadPower(x.q);
+            }
+          });
+          if (sent.length) turnAiRecord(fac, 'defend', r.n, sent);
+        });
+        defenseRows.forEach(function (r) {
+          if (!r.evacuated) homeDeficit += Math.max(0, r.want - r.defense) +
+            Math.max(0, r.minGens - r.guards.length) * 220;
         });
 
         /* Tướng tàn quân ở lại thành chữa/bổ, hoặc rút một cạnh về nhà. */
@@ -22597,29 +22771,6 @@
             })[0];
           if (home && ordersFor(1, 1)) turnAiMove(q, home.id);
         });
-
-        /* Chừa quân ở biên đang có địch áp sát; nước yên thì không khóa
-           tướng ngồi nhà chỉ vì một hạn ngạch cứng. */
-        var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; });
-        if (gens.length >= 4) {
-          var border = citiesOf(fac).map(function (n) {
-            var near = G.squads.filter(function (q) {
-              var at = stationedAt(q);
-              return q.alive && q.fac !== fac && q.fac !== 'none' && at &&
-                     ADJ[n.id].indexOf(at.id) >= 0;
-            }).reduce(function (a, q) { return a + aiSquadPower(q); }, 0);
-            var playerEdge = ADJ[n.id].some(function (id) { return NODE[id].owner === PF(); });
-            return { n: n, score: near + (playerEdge ? 260 : 0) +
-                     (aiThreatLevel() && playerEdge ? 320 : 0) + (n.capital ? 70 : 0) };
-          }).filter(function (r) { return r.score >= 260; })
-            .sort(function (a, b) { return b.score - a.score; });
-          border.slice(0, gens.length >= 7 ? 2 : 1).forEach(function (r) {
-            var guard = squadsAt(r.n.id, null).filter(function (q) {
-              return q.fac === fac && !used[q.i] && q.troops >= 60;
-            }).sort(function (a, b) { return aiSquadPower(a) - aiSquadPower(b); })[0];
-            if (guard) used[guard.i] = 1;
-          });
-        }
 
         function available(minTroops) {
           return mine().filter(function (q) {
@@ -22650,13 +22801,11 @@
                   (power >= required && team.length >= minTeam)) return;
               team.push(r.q); power += aiSquadPower(r.q);
             });
-            var urgent = n.owner === PF() && !guards.length &&
-              (aiThreatLevel() || aiPlayerLeading(fac));
-            /* Đánh thành xong cần một tháng củng cố, bổ quân và giữ đất
-               mới; cơ hội thọc vào thành trống của phe dẫn trước là ngoại lệ. */
-            var consolidating = !urgent && state.turnLastCityMonth &&
-              (G.month || 1) <= state.turnLastCityMonth + ((G.month || 1) <= 12 ? 2 : 1);
-            var feasible = !consolidating && power >= required &&
+            /* Không khóa củng cố theo lịch nữa: đánh xong hay thua xong,
+               tháng sau xét đòn tiếp theo theo tình hình thật — còn quân
+               khỏe kề mục tiêu vừa sức thì đánh tiếp, quân tàn thì tự
+               không đủ lực yêu cầu và ở lại tập kết/bổ quân. */
+            var feasible = power >= required &&
               (team.length >= minTeam || (!strong && power >= required * 1.48));
             var hops = Math.min.apply(null, routes.map(function (r) { return r.route.hops; }));
             plans.push({ n: n, routes: routes, adjacent: adjacent, team: team,
@@ -22677,7 +22826,7 @@
           return true;
         }
         function muster(plan) {
-          if (!plan) return false;
+          if (!plan) return null;
           var ranked = plan.routes.slice().sort(function (a, b) {
             return (a.route.hops * 210 - aiSquadPower(a.q) * 0.42) -
                    (b.route.hops * 210 - aiSquadPower(b.q) * 0.42);
@@ -22688,7 +22837,7 @@
                 (power >= plan.required && team.length >= plan.minTeam)) return;
             team.push(r); power += aiSquadPower(r.q);
           });
-          if (!team.length) return false;
+          if (!team.length) return null;
           state.turnTarget = plan.n.id;
           state.phase = 'muster'; state.target = plan.n.id;
           state.stage = team[0].route.stage.id;
@@ -22703,8 +22852,10 @@
           });
           turnAiRecord(fac, 'muster', plan.n,
             team.map(function (r) { return r.q; }));
-          return true;
+          return { plan: plan, power: power,
+                   team: team.map(function (r) { return r.q; }) };
         }
+        var raidedNodes = {};
         function resourceOps(maxOps) {
           var done = 0;
           while (done < maxOps && ordersFor(1, 1)) {
@@ -22712,7 +22863,8 @@
             available(55).forEach(function (q) {
               ADJ[q.node].forEach(function (id) {
                 var n = NODE[id];
-                if (!n || n.type === 'city' || !turnAiEligible(n, fac)) return;
+                if (!n || n.type === 'city' || raidedNodes[n.id] ||
+                    !turnAiEligible(n, fac)) return;
                 var defense = turnAiDefense(n, fac);
                 if (aiSquadPower(q) < defense * 1.16 + 70) return;
                 var unlock = ADJ[n.id].some(function (x) {
@@ -22727,21 +22879,51 @@
             });
             options.sort(function (a, b) { return b.score - a.score; });
             if (!options.length || !turnAiMove(options[0].q, options[0].n.id)) break;
-            used[options[0].q.i] = 1;
+            used[options[0].q.i] = 1; raidedNodes[options[0].n.id] = 1;
             turnAiRecord(fac, 'raid', options[0].n, [options[0].q]);
             done++;
           }
           return done;
         }
 
-        /* 2) Hướng chính: đánh được thì đánh ngay; chưa được thì chọn
-           thành vừa sức nhất để tiến tới, không ôm thành lớn xa vời. */
-        var plans = cityPlans();
+        /* 2) Hướng chính được dồn quân trước: đánh được thì cả cụm
+           2-3 tướng xuất quân cùng tháng; chưa được thì chọn thành vừa
+           sức nhất để tập kết tới, không ôm thành lớn xa vời. Quân giữ
+           nhà đã khóa ở trên nên đòn này không bao giờ vét sạch nhà. */
+        /* Nhà đang nguy cấp thật (thiếu quân giữ rõ rệt) thì hoãn hẳn
+           đòn công và gọi mọi đạo còn rảnh về phía thành thiếu quân
+           nhất, kể cả đạo ở xa ngoài tầm viện binh ba cạnh. */
+        var homeDanger = defenseRows.some(function (r) {
+              return !r.evacuated && r.want - r.defense > 750;
+            }) || (homeDeficit > 1600 && defenseRows.some(function (r) {
+              return !r.evacuated;
+            }));
+        if (homeDanger) {
+          var neediest = defenseRows.filter(function (r) { return !r.evacuated; })
+            .sort(function (a, b) {
+              return (b.want - b.defense) - (a.want - a.defense);
+            })[0];
+          mine().filter(function (q) {
+            return !used[q.i] && q.troops >= 45 && aiHpFrac(q) >= 0.38 &&
+                   stationedAt(q) !== neediest.n;
+          }).forEach(function (q) {
+            used[q.i] = 1;
+            var path = turnAiPath(q.node, neediest.n.id, fac);
+            if (!path || !path.length || !ordersFor(1, 1)) return;
+            var step = NODE[path[0]];
+            if (step.owner !== fac &&
+                aiPresentDefense(step, fac) > aiSquadPower(q) * 0.8) return;
+            turnAiMove(q, step.id);
+          });
+        }
+        var plans = homeDanger ? [] : cityPlans();
         var feasible = plans.filter(function (p) { return p.feasible; })
           .sort(function (a, b) { return b.score - a.score; });
-        var mainDone = false;
-        if (feasible.length) mainDone = launchCity(feasible[0]);
-        if (!mainDone) {
+        var mainPlan = null, mainLaunched = false, mainPower = 0;
+        if (feasible.length && launchCity(feasible[0])) {
+          mainPlan = feasible[0]; mainLaunched = true; mainPower = mainPlan.power;
+        }
+        if (!mainPlan) {
           var candidates = plans.map(function (p) {
             var potential = p.routes.slice().sort(function (a, b) {
               return aiSquadPower(b.q) - aiSquadPower(a.q);
@@ -22749,22 +22931,49 @@
               return a + aiSquadPower(r.q); }, 0);
             p.potential = potential;
             p.musterScore = p.score - Math.max(0, p.required - potential) * 0.42 -
-              (potential < p.required * 0.68 ? 420 : 0);
+              (potential < p.required * 0.80 ? 500 : 0);
             return p;
           }).sort(function (a, b) { return b.musterScore - a.musterScore; });
-          mainDone = muster(candidates[0]);
+          var mu = muster(candidates[0]);
+          if (mu) { mainPlan = mu.plan; mainPower = mu.power; }
+        }
+        var mainDone = !!mainPlan;
+        var mainEnough = !!mainPlan &&
+          (mainLaunched || mainPower >= mainPlan.required * 0.94);
+        var homeSecure = homeDeficit <= 200;
+
+        /* 3) Tối đa MỘT hướng phụ, và chỉ khi hướng chính đã đủ lực, nhà
+           đã giữ chắc: đông tướng thì thành thứ hai, còn lại một đạo
+           lấy mỏ/ruộng. Hướng chính còn thiếu quân thì quân thừa nhập
+           vào hướng chính thay vì rải mỗi tướng một nơi. */
+        if (mainEnough && homeSecure) {
+          var secondDone = false;
+          if (gens.length >= 8 && (G.month || 1) >= 9 && ordersFor(2, 1)) {
+            var second = cityPlans().filter(function (p) {
+              return p.feasible && p.n !== mainPlan.n;
+            }).sort(function (a, b) { return b.score - a.score; })[0];
+            if (second) secondDone = launchCity(second);
+          }
+          if (!secondDone) resourceOps(1);
+        } else if (mainPlan && !mainLaunched) {
+          available(55).forEach(function (q) {
+            var r = turnAiRoute(q, mainPlan.n, fac);
+            if (!r) return;
+            used[q.i] = 1; /* đã kề mục tiêu thì ở lại chờ cụm, không đi lẻ */
+            if (!r.path.length || !ordersFor(1, 1)) return;
+            var step = NODE[r.path[0]];
+            if (step.owner !== fac &&
+                aiPresentDefense(step, fac) > aiSquadPower(q) * 0.82) return;
+            turnAiMove(q, step.id);
+          });
+        } else if (!mainPlan && homeSecure && !homeDanger) {
+          resourceOps(1); /* chưa có thành nào vừa sức: nuôi kinh tế một hướng */
         }
 
-        /* 3) Hướng phụ khi đã đông tướng, rồi mỏ/ruộng nuôi kinh tế. */
-        if (gens.length >= 8 && (G.month || 1) >= 9 && ordersFor(2, 1)) {
-          var second = cityPlans().filter(function (p) { return p.feasible; })
-            .sort(function (a, b) { return b.score - a.score; })[0];
-          if (second) launchCity(second);
-        }
-        resourceOps(2);
-
-        /* Tướng còn rảnh ở hậu phương tiến một cạnh về biên, để tháng
-           sau có mặt trong kế hoạch thay vì ngồi kinh đô cả ván. */
+        /* Tướng còn rảnh tiến một cạnh về nơi tháng sau cần người nhất:
+           thành còn thiếu quân giữ, rồi tới điểm tập kết hướng chính,
+           yên cả hai mới ra biên — không ngồi kinh đô cả ván, cũng không
+           tản mỗi người một ngả. */
         for (var rep = 0; rep < 2 && ordersFor(1, 1); rep++) {
           var idle = available(55)[0];
           if (!idle) break;
@@ -22775,27 +22984,94 @@
                 return n.type === 'city' && n.owner === fac;
               })[0] : null;
           if (cityHome) { turnAiMove(idle, cityHome.id); continue; }
-          var frontier = NODES.filter(function (n) {
-            return n.owner === fac && ADJ[n.id].some(function (id) {
-              return NODE[id].owner !== fac;
+          var needy = defenseRows.filter(function (r) {
+            return !r.evacuated && (r.defense < r.want || r.guards.length < r.minGens);
+          })[0];
+          var dest = needy ? needy.n : null;
+          if (!dest && mainPlan && !mainLaunched) {
+            var mr = turnAiRoute(idle, mainPlan.n, fac);
+            dest = mr ? mr.stage : null;
+          }
+          if (!dest) {
+            var frontier = NODES.filter(function (n) {
+              return n.owner === fac && ADJ[n.id].some(function (id) {
+                return NODE[id].owner !== fac;
+              });
             });
-          });
-          if (frontier.length && frontier.indexOf(atIdle) < 0) {
-            var routes = frontier.map(function (n) {
+            dest = frontier.map(function (n) {
               return { n: n, path: turnAiPath(idle.node, n.id, fac) };
             }).filter(function (r) { return r.path && r.path.length; })
-              .sort(function (a, b) { return a.path.length - b.path.length; });
-            if (routes.length && NODE[routes[0].path[0]].owner === fac)
-              turnAiMove(idle, routes[0].path[0]);
+              .sort(function (a, b) { return a.path.length - b.path.length; })
+              .map(function (r) { return r.n; })[0] || null;
+          }
+          if (dest && dest !== atIdle) {
+            var path = turnAiPath(idle.node, dest.id, fac);
+            if (path && path.length && NODE[path[0]].owner === fac)
+              turnAiMove(idle, path[0]);
           }
         }
         if (!mainDone) { state.phase = 'develop'; state.target = null; }
       }
+      function turnAiDefenseSpend(fac) {
+        /* Lệnh kinh tế đầu tiên của tháng đi cho thành đang bị đe dọa
+           thật: chữa tướng trấn giữ, bổ quân cho đội giữ thành, tăng
+           đồn trú, nâng tường — đúng giá và đúng sổ lệnh như mọi việc
+           nội chính khác, vẫn chừa quỹ chiêu tướng khi đang ít người.
+           Nhà yên thì trả null, nội chính thường lệ chạy như cũ. */
+        var rows = citiesOf(fac).map(function (n) {
+          var t = turnAiCityThreat(n, fac), w = turnAiDefenseWant(n, fac, t);
+          return w ? { n: n, t: t, want: w.want } : null;
+        }).filter(Boolean).sort(function (a, b) {
+          return (b.t.incoming.power ? 6000 : 0) + b.want -
+                 ((a.t.incoming.power ? 6000 : 0) + a.want);
+        });
+        if (!rows.length) return null;
+        var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
+        var reserve = gens < 5 && poolIdsFor(fac).length ? 170 : 60;
+        for (var i = 0; i < Math.min(2, rows.length); i++) {
+          var n = rows[i].n;
+          var guards = squadsAt(n.id, null).filter(function (q) {
+            return q.fac === fac && q.mode === 'idle';
+          });
+          var hurt = guards.filter(function (q) { return aiHpFrac(q) < 0.72; })
+            .sort(function (a, b) { return aiHpFrac(a) - aiHpFrac(b); })[0];
+          if (hurt && G.aiGold[fac] >= HEAL_COST) {
+            G.aiGold[fac] -= HEAL_COST;
+            hurt.genHp = Math.min(genMax(hurt),
+              hurt.genHp + Math.round(genMax(hurt) * 0.30));
+            return { kind: 'heal', detail: { squad: hurt, cost: HEAL_COST } };
+          }
+          if (guards.some(function (q) { return q.troops < 205; })) {
+            var only = {}; only[n.id] = 1;
+            var rr = reinforceAiSquad(fac, { upTo: 222, cities: only,
+                                             reserve: Math.round(reserve / 2) });
+            if (rr) return { kind: 'troops', detail: rr };
+          }
+          if (compTotal(n.gar || {}) < garrisonMen(n) + 50 &&
+              G.aiGold[fac] >= 120 + reserve && G.aiFood[fac] > 0) {
+            G.aiGold[fac] -= 120; n.gar = n.gar || {};
+            addCityTroops(n.gar, n, 24);
+            return { kind: 'garrison', detail: n };
+          }
+          if (upLevel(n, 'wall') < 4) {
+            var cost = upgradeCost(n, 'wall');
+            if (cost != null && G.aiGold[fac] >= cost + reserve &&
+                applyUpgrade(n, 'wall')) {
+              G.aiGold[fac] -= cost;
+              return { kind: 'upgrade', detail: { n: n, key: 'wall', cost: cost } };
+            }
+          }
+        }
+        return null;
+      }
       function turnAiSpend(fac) {
-        /* Nội chính của một tháng không bị nhịp giây khóa cứng: việc
-           thường lệ trước, còn lệnh và còn vàng thật thì xây/luyện/bổ
-           tiếp đúng giá người chơi, vẫn chừa quỹ chiêu tướng khi ít người. */
-        var r = aiSpend(fac, G.aiGold[fac] > 1150);
+        /* Nội chính của một tháng không bị nhịp giây khóa cứng: giữ nhà
+           trước, rồi việc thường lệ, còn lệnh và còn vàng thật thì
+           xây/luyện/bổ tiếp đúng giá người chơi, vẫn chừa quỹ chiêu
+           tướng khi ít người. */
+        var r = turnAiDefenseSpend(fac);
+        if (r) return r;
+        r = aiSpend(fac, G.aiGold[fac] > 1150);
         if (r) return r;
         var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
         var reserve = gens < 5 && poolIdsFor(fac).length ? 180 : 50;
@@ -22869,6 +23145,60 @@
         G.turnNews = { month: rep.month || G.month, lines: rep.lines.slice() };
         return rep.lines;
       }
+      /* ===== HAI PHE AI RA LỆNH CÙNG LÚC =====
+         Bệnh cũ: phe ra lệnh sau nhìn thấy quân phe kia vừa xuất phát mà
+         kéo viện binh về thủ, phe ra lệnh trước không phản ứng được.
+         Nay cả hai lập kế hoạch từ cùng một trạng thái đầu tháng: khi
+         một phe nghĩ, lệnh tháng này của phe kia bị giấu về đúng vị trí
+         đầu tháng (kể cả tướng vừa chiêu mộ trong pha nội chính), nghĩ
+         xong cả hai mới áp lệnh cùng lúc. Phòng thủ chỉ dựa trên vị trí
+         quân đã thấy ở đầu tháng và quân người chơi đã xuất phát. */
+      function turnAiSnapshotMoves(fac) {
+        return G.squads.filter(function (q) { return q.fac === fac; })
+          .map(function (q) {
+            return { q: q, path: (q.path || []).slice(), mode: q.mode,
+                     capNode: q.capNode, pendingNode: q.pendingNode,
+                     marchDelay: q.marchDelay, aiWarnFor: q.aiWarnFor };
+          });
+      }
+      function turnAiRestoreMoves(snap) {
+        (snap || []).forEach(function (x) {
+          x.q.path = x.path.slice(); x.q.mode = x.mode;
+          x.q.capNode = x.capNode; x.q.pendingNode = x.pendingNode;
+          x.q.marchDelay = x.marchDelay; x.q.aiWarnFor = x.aiWarnFor;
+        });
+      }
+      function turnAiPlanMoves() {
+        var view = { facs: aiFactions().filter(function (f) {
+                       return !!TURN_AI_ORDERS[f]; }),
+                     start: {}, planned: {}, startSquads: G.squads.slice() };
+        view.facs.forEach(function (f) { view.start[f] = turnAiSnapshotMoves(f); });
+        view.facs.forEach(function (fac) {
+          view.facs.forEach(function (o) {
+            if (o !== fac) turnAiRestoreMoves(view.start[o]);
+          });
+          turnAiStrategy(fac); /* bộ não tháng riêng, không mượn nhịp giây */
+          view.planned[fac] = turnAiSnapshotMoves(fac);
+        });
+        turnAiShowAll(view);
+        return view;
+      }
+      function turnAiShowOnly(fac, view) {
+        view.facs.forEach(function (o) {
+          turnAiRestoreMoves(o === fac ? view.planned[o] : view.start[o]);
+          if (o !== fac) G.squads.forEach(function (q) {
+            if (q.fac === o && view.startSquads.indexOf(q) < 0 && q._turnHidden == null) {
+              q._turnHidden = q.alive; q.alive = false;
+            }
+          });
+        });
+      }
+      function turnAiShowAll(view) {
+        G.squads.forEach(function (q) {
+          if (q._turnHidden != null) { q.alive = q._turnHidden; delete q._turnHidden; }
+        });
+        view.facs.forEach(function (f) { turnAiRestoreMoves(view.planned[f]); });
+      }
       function turnAiPhase() {
         G.time += TURN_TUNING.monthSeconds;
         G.squads.forEach(function (q) { q.grace = 0; q.marchDelay = 0; });
@@ -22888,11 +23218,13 @@
                                   movement: 0, economy: 0, moved: {}, troopCities: {} };
         });
         G.aiT = 0; G.aiReactT = 99;
+        var view = null;
         try {
-          aiFactions().forEach(turnAiStrategy); /* bộ não tháng riêng, không mượn nhịp giây */
+          view = turnAiPlanMoves(); /* hai phe nghĩ từ cùng trạng thái đầu tháng */
           aiFactions().forEach(function (fac) {
             var b = TURN_AI_ORDERS[fac];
             if (!b) return;
+            turnAiShowOnly(fac, view); /* nội chính cũng không đọc lệnh phe kia */
             var guard = 0;
             while (guard++ < 160) {
               /* Còn lệnh: một quyết định chi tiêu như cũ. Hết lệnh: chỉ
@@ -22912,6 +23244,7 @@
             }
           });
         } finally {
+          if (view) turnAiShowAll(view);
           G.turnReport.aiCommands = {};
           Object.keys(TURN_AI_ORDERS).forEach(function (fac) {
             var b = TURN_AI_ORDERS[fac];
@@ -30636,6 +30969,10 @@
         startDispatch: startDispatch, stationedAt: stationedAt,
         get infoNode() { return infoNode; },
         get turnAiOrders() { return TURN_AI_ORDERS; },
+        setTurnAiOrders: function (v) { TURN_AI_ORDERS = v; },
+        turnAiStrategy: turnAiStrategy, turnAiPlanMoves: turnAiPlanMoves,
+        turnAiCityThreat: turnAiCityThreat, turnAiDefenseWant: turnAiDefenseWant,
+        turnAiSnapshotMoves: turnAiSnapshotMoves, turnAiRestoreMoves: turnAiRestoreMoves,
         openGeneralDetail: openGeneralDetail, openArtifactDetail: openArtifactDetail,
         generalCombatStats: generalCombatStats, skillDetail: skillDetail,
         get detailGenI() { return detailGenI; }, get detailArtId() { return detailArtId; },
