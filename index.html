@@ -1399,9 +1399,8 @@
       }
       .rtk9-free-main > small.rtk9-chance { color: #d8bd76; }
       .rtk9-chance b { color: #ffe9a8; }
-      /* ===== CHỌN PHE: ván mới bắt đầu bằng Ngụy / Thục / Ngô =====
-         Phủ trọn khung game, bản đồ đứng yên phía sau; mỗi thẻ là một lá
-         cờ phe + kinh đô + đúng 3 tướng yếu nhất sẽ cầm quân lúc mở ván. */
+      /* ===== MÀN VÁN MỚI (nay là 5 câu định mệnh, xem khối rtk10) =====
+         Phủ trọn khung game, bản đồ đứng yên phía sau. */
       #rtk-faction {
         position: absolute; inset: 0; z-index: 80; overscroll-behavior: contain; color: #e8f0f6;
         background: radial-gradient(120% 62% at 50% -8%, rgba(242,184,33,.14), rgba(242,184,33,0) 62%), linear-gradient(180deg, #162636 0%, #101b27 46%, #0b141f 100%);
@@ -1977,6 +1976,173 @@
         }
         .contact-grid.open { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       }
+      /* ===== 5 CÂU ĐỊNH MỆNH: THAY MÀN CHỌN PHE =====
+         Ván mới không chọn phe nữa: 5 tình huống lần lượt, điểm cộng
+         ngầm, kết quả là một trong ba lãnh đạo kèm 2 tướng đi theo cố
+         định (không nút đổi/bốc lại/trả lời lại ở màn kết quả). Phần
+         giữa cuộn bên trong, nút Xuất quân ngoài vùng cuộn nên luôn
+         dính đáy; ngang thấp xếp câu hỏi/kết quả thành hai cột. */
+      .rtk7-wrap.rtk10-wrap .rtk7-head p { display: block; }
+      .rtk10-progress {
+        flex: none; display: flex; align-items: center; gap: 10px; padding: 2px 2px 0;
+      }
+      .rtk10-progress b {
+        flex: none; color: #f2cd6a; font-weight: 900; font-size: var(--rtk-fs-13);
+        font-variant-numeric: tabular-nums; line-height: 1.2;
+      }
+      .rtk10-segs { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+      .rtk10-segs i {
+        height: 6px; border-radius: 99px; background: #24384e; border: 1px solid #33506c;
+      }
+      .rtk10-segs i.on { background: linear-gradient(90deg, #d99a1e, #f2c94c); border-color: #a97c14; }
+      .rtk10-scroll {
+        flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+        overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+        scrollbar-color: #4a6a8a transparent; padding: 2px;
+      }
+      .rtk10-scroll::-webkit-scrollbar { width: 5px; }
+      .rtk10-scroll::-webkit-scrollbar-thumb { background: #4a6a8a; border-radius: 99px; }
+      .rtk10-inner { margin: auto 0; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+      .rtk10-q {
+        position: relative; border: 1.5px solid #a97c14; border-radius: 16px;
+        background: linear-gradient(180deg, rgba(242,184,33,.10), rgba(255,255,255,.035) 55%), #162636;
+        padding: 16px 16px 15px;
+      }
+      .rtk10-q small {
+        display: block; color: #d8bd76; font-weight: 900; font-size: var(--rtk-fs-11-5);
+        letter-spacing: .08em; margin-bottom: 5px;
+      }
+      .rtk10-q p {
+        margin: 0; color: #fdf6e0; font-family: Georgia, "Times New Roman", serif;
+        font-size: var(--rtk-fs-19); font-weight: 700; line-height: 1.48;
+      }
+      .rtk10-answers { display: flex; flex-direction: column; gap: 8px; }
+      .rtk10-answer {
+        display: flex; align-items: center; gap: 11px; width: 100%; min-height: 62px;
+        text-align: left; border: 2px solid #33506c; border-radius: 14px; background: #162636;
+        color: #e8f0f6; padding: 10px 13px 10px 11px;
+        font-size: var(--rtk-fs-15-5); font-weight: 800; line-height: 1.38;
+      }
+      .rtk10-answer i {
+        flex: none; width: 30px; height: 30px; display: grid; place-items: center;
+        border-radius: 50%; border: 1.5px solid #a97c14; color: #f2cd6a; background: #1d3044;
+        font-style: normal; font-weight: 900; font-size: var(--rtk-fs-14);
+      }
+      .rtk10-answer[aria-pressed="true"] {
+        border-color: #f2b821; background: #24384e;
+        box-shadow: inset 0 0 0 1.5px rgba(242,184,33,.55);
+      }
+      .rtk10-answer[aria-pressed="true"] i { background: #f2b821; color: #2a1c02; }
+      .rtk10-foot { flex: none; min-height: 42px; display: flex; align-items: center; }
+      .rtk10-back {
+        border: 1.5px solid #33506c; border-radius: 11px; background: #1d3044; color: #dcebf7;
+        min-height: 42px; padding: 4px 14px; font-size: var(--rtk-fs-13); font-weight: 900;
+      }
+      /* Màn kết quả: lãnh đạo hóa thân + hai tướng đi theo cố định */
+      .rtk10-hero {
+        position: relative; display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 13px;
+        border: 2px solid var(--fc); border-radius: 18px; padding: 10px 13px 10px 10px;
+        background: linear-gradient(100deg, rgba(var(--ft),.40), rgba(255,255,255,.045) 58%);
+        box-shadow: inset 0 0 0 1.5px rgba(242,184,33,.45), 0 10px 26px rgba(0,0,0,.34);
+      }
+      .rtk10-face {
+        position: relative; border-radius: 13px; border: 1px solid rgba(201,150,42,.65);
+        background: radial-gradient(110% 78% at 50% 0%, #fdf6e0, #f0e2c2 58%, #e2cfa3);
+        display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+      }
+      .rtk10-face canvas { display: block; width: 148px; height: 158px; max-width: 100%; }
+      .rtk10-face .flag {
+        position: absolute; top: 6px; left: 6px; width: 32px; height: 32px; display: grid;
+        place-items: center; border-radius: 8px; color: #fff6dd; font-weight: 900;
+        font-size: var(--rtk-fs-18); border: 1.5px solid rgba(242,205,106,.9);
+        background: var(--fc); text-shadow: 0 1px 3px rgba(0,0,0,.5);
+      }
+      .rtk10-who { min-width: 0; align-self: center; }
+      .rtk10-who small {
+        display: block; color: #d8bd76; font-weight: 900; font-size: var(--rtk-fs-11-5);
+        letter-spacing: .08em; line-height: 1.3;
+      }
+      .rtk10-who h3 {
+        margin: 1px 0 0; color: #ffffff; font-family: Georgia, "Times New Roman", serif;
+        font-size: var(--rtk-fs-31); font-weight: 900; line-height: 1.1;
+      }
+      .rtk10-who .epithet {
+        display: block; color: #f2cd6a; font-weight: 900; font-size: var(--rtk-fs-14);
+        line-height: 1.32; margin-top: 2px;
+      }
+      .rtk10-who p {
+        margin: 6px 0 0; color: #c4d5e4; font-size: var(--rtk-fs-13); font-weight: 750;
+        line-height: 1.45;
+      }
+      .rtk10-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+      .rtk10-meta span {
+        border: 1.5px solid #33506c; border-radius: 999px; background: rgba(13,22,34,.72);
+        color: #dcebf7; font-size: var(--rtk-fs-11-5); font-weight: 900; line-height: 1.3;
+        padding: 2px 9px; white-space: nowrap;
+      }
+      .rtk10-pair-head {
+        color: #d8bd76; font-weight: 900; font-size: var(--rtk-fs-12); letter-spacing: .06em;
+        padding: 0 2px;
+      }
+      .rtk10-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .rtk10-mate {
+        position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center;
+        border: 1.5px solid #33506c; border-radius: 14px; background: rgba(255,255,255,.045);
+        padding: 7px 6px 8px;
+      }
+      .rtk10-mate .cv {
+        border-radius: 10px; border: 1px solid rgba(201,150,42,.55); overflow: hidden;
+        background: radial-gradient(110% 80% at 50% 0%, #fdf6e0, #e9d9b6);
+        display: flex; align-items: flex-end; justify-content: center;
+      }
+      .rtk10-mate canvas { display: block; width: 118px; height: 82px; max-width: 100%; }
+      .rtk10-mate b {
+        display: block; margin-top: 5px; color: #ffffff; font-weight: 900;
+        font-size: var(--rtk-fs-15-5); line-height: 1.18; text-align: center;
+      }
+      .rtk10-mate small {
+        display: block; color: #93a9bd; font-weight: 800; font-size: var(--rtk-fs-11);
+        line-height: 1.3; text-align: center;
+      }
+      .rtk10-mate em {
+        position: absolute; top: 6px; right: 6px; font-style: normal; border-radius: 999px;
+        padding: 1px 9px; font-size: var(--rtk-fs-11); font-weight: 900; line-height: 1.45;
+        color: #fff6dd; border: 1px solid rgba(242,205,106,.8);
+      }
+      .rtk10-mate em.martial { background: #8e2f16; }
+      .rtk10-mate em.civil { background: #24508e; }
+      #rtk-game.rtk-short .rtk10-inner { gap: 8px; }
+      #rtk-game.rtk-short .rtk10-q { padding: 12px 13px 11px; border-radius: 14px; }
+      #rtk-game.rtk-short .rtk10-q p { font-size: var(--rtk-fs-17); line-height: 1.42; }
+      #rtk-game.rtk-short .rtk10-answer {
+        min-height: 56px; padding: 8px 11px 8px 9px; font-size: var(--rtk-fs-15);
+      }
+      #rtk-game.rtk-short .rtk10-hero { grid-template-columns: 132px minmax(0,1fr); gap: 11px; padding: 8px 11px 8px 8px; }
+      #rtk-game.rtk-short .rtk10-face canvas { width: 130px; height: 142px; }
+      #rtk-game.rtk-short .rtk10-who h3 { font-size: var(--rtk-fs-27); }
+      #rtk-game.rtk-short .rtk10-mate canvas { width: 110px; height: 76px; }
+      #rtk-game.rtk-tiny .rtk10-q p { font-size: var(--rtk-fs-16); }
+      #rtk-game.rtk-tiny .rtk10-answer { min-height: 50px; font-size: var(--rtk-fs-13-5); }
+      #rtk-game.rtk-tiny .rtk10-answer i { width: 26px; height: 26px; }
+      #rtk-game.rtk-tiny .rtk10-foot { min-height: 38px; }
+      #rtk-game.rtk-tiny .rtk10-back { min-height: 38px; }
+      #rtk-game.rtk-tiny .rtk10-hero { grid-template-columns: 112px minmax(0,1fr); }
+      #rtk-game.rtk-tiny .rtk10-face canvas { width: 110px; height: 118px; }
+      #rtk-game.rtk-tiny .rtk10-who h3 { font-size: var(--rtk-fs-24); }
+      #rtk-game.rtk-tiny .rtk10-who p { font-size: var(--rtk-fs-12); line-height: 1.38; }
+      #rtk-game.rtk-tiny .rtk10-mate canvas { width: 98px; height: 66px; }
+      /* Ngang thấp: câu hỏi trái đáp án phải; kết quả lãnh đạo trái,
+         hai tướng phải — chế độ/độ khó/Xuất quân vẫn dính đáy. */
+      @media (orientation: landscape) and (max-height: 540px) {
+        .rtk7-wrap.rtk10-wrap .rtk7-head p { display: none; }
+        .rtk10-ask { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 10px; align-items: center; }
+        .rtk10-result { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 10px; align-items: center; }
+        .rtk10-result .rtk10-pair { grid-template-columns: 1fr 1fr; }
+        #rtk-game .rtk10-hero { grid-template-columns: 118px minmax(0,1fr); }
+        #rtk-game .rtk10-face canvas { width: 116px; height: 128px; }
+        #rtk-game .rtk10-mate canvas { width: 102px; height: 70px; }
+      }
     </style>
   </head>
   <body>
@@ -2033,7 +2199,7 @@
           <button class="rtk-retreat" id="rtk-retreat" aria-label="Rút lui khỏi trận">RÚT LUI</button>
         </div>
       </div>
-      <div id="rtk-faction" role="dialog" aria-modal="true" aria-label="Chọn phe cho ván mới" hidden></div>
+      <div id="rtk-faction" role="dialog" aria-modal="true" aria-label="5 câu định mệnh cho ván mới" hidden></div>
     </section>
 
     <main class="app" id="viewer-app" hidden>
@@ -17945,23 +18111,62 @@
         return path;
       }
 
-      /* Mở ván mỗi phe chỉ có 3 tướng YẾU NHẤT của mình (xếp theo chỉ số
-         gốc: hệ số sát thương là chính, tầm vóc là phụ), cấp 1-2, không
-         thần khí. Danh tướng mạnh phải chiêu mộ/gặp qua sự kiện về sau. */
       function basePower(u) {
         return (u.dmg || 1) * 1000 + (u.scale || 1.2) * 10 + (u.bulk || 1.1) * 5 + (u.runFreq || 2.25);
       }
-      function weakestGenerals(fac) {
-        return FAC_ROSTER[fac].slice().sort(function (a, b) { return basePower(a) - basePower(b); }).slice(0, 3);
+      /* Mở ván theo định mệnh: mỗi phe ra quân bằng lãnh đạo của mình
+         cấp 2 kèm 2 tướng đi theo cấp 1 bốc ngẫu nhiên — đúng 1 Võ +
+         1 Văn/hỗ trợ — không thần khí, đóng ở kinh đô. Văn là mưu sĩ/
+         hỗ trợ của từng phe theo danh sách dưới, còn lại là Võ. Cặp
+         của người chơi bốc một lần ở màn kết quả 5 câu và cố định cho
+         ván đó (không đổi/bốc lại được); hai phe AI bốc đúng luật này
+         lúc dựng ván nên mỗi ván đối thủ mỗi khác. Quân số hạ so với
+         đội yếu nhất cũ để tướng mạnh ngẫu nhiên (chỉ có skill đầu ở
+         cấp 1) không làm trận mở màn quá dễ. Pool chiêu mộ dựng từ
+         người chưa có đội và tướng tự do canh thành bốc từ pool nên
+         9 tướng mở ván không trùng người ở bất cứ đâu. */
+      var LEADER_ID = { shu: 'liubei', wei: 'caocao', wu: 'tonquyen' };
+      var CIVIL_IDS = {
+        shu: ['giacat', 'bangthong', 'phapchinh', 'nguyetanh', 'maluong',
+              'lynghiem', 'duongnghi', 'tuonguyen', 'phiy'],
+        wei: ['quachgia', 'tuanuc', 'simay', 'mansung', 'chunghoi'],
+        wu: ['chudu', 'lotuc', 'lucton', 'truongchieu', 'giacatcan',
+             'bochat', 'tieukieu']
+      };
+      function generalRole(u) {
+        return u && CIVIL_IDS[u.faction] && CIVIL_IDS[u.faction].indexOf(u.id) >= 0
+          ? 'civil' : 'martial';
       }
-      function startingDefs() {
+      function rollCompanions(fac) {
+        var rest = FAC_ROSTER[fac].filter(function (u) { return u.id !== LEADER_ID[fac]; });
+        var pick = function (role) {
+          var c = rest.filter(function (u) { return generalRole(u) === role; });
+          return c[Math.floor(Math.random() * c.length)].id;
+        };
+        return [pick('martial'), pick('civil')];
+      }
+      function validCompanions(fac, ids) {
+        /* Cặp từ màn kết quả chỉ dùng khi đúng luật: 2 người khác nhau
+           của phe đó, không phải lãnh đạo, đủ 1 Võ + 1 Văn. */
+        if (!Array.isArray(ids) || ids.length !== 2 || ids[0] === ids[1]) return null;
+        var us = ids.map(function (id) { return unitById(id); });
+        if (us.some(function (u) {
+          return !u || !u.isGeneral || u.faction !== fac || u.id === LEADER_ID[fac];
+        })) return null;
+        var martial = us.filter(function (u) { return generalRole(u) === 'martial'; });
+        var civil = us.filter(function (u) { return generalRole(u) === 'civil'; });
+        return martial.length === 1 && civil.length === 1
+          ? [martial[0].id, civil[0].id] : null;
+      }
+      function startingDefs(playerPair) {
         var homes = CAPITAL_ID;
         var defs = [];
         FACTION_IDS.forEach(function (fac) {
           var pool = CITY_TROOPS[homes[fac]];
-          weakestGenerals(fac).forEach(function (u, i) {
-            defs.push({ gen: u.id, fac: fac, node: homes[fac], level: [1, 1, 2][i],
-                        troops: fac === PF() ? [130, 124, 118][i] : [116, 110, 104][i],
+          var pair = (fac === PF() && validCompanions(fac, playerPair)) || rollCompanions(fac);
+          [LEADER_ID[fac]].concat(pair).forEach(function (id, i) {
+            defs.push({ gen: id, fac: fac, node: homes[fac], level: [2, 1, 1][i],
+                        troops: fac === PF() ? [130, 112, 106][i] : [116, 100, 94][i],
                         types: pool.slice(i).concat(pool.slice(0, i)).concat([pool[i % pool.length]]) });
           });
         });
@@ -18750,10 +18955,12 @@
         }
       }
 
-      function newGame(fac, playMode, difficulty) {
-        /* Phe nào cũng mở ván như nhau: 1 kinh đô, 3 tướng yếu nhất cấp
-           1-2, 620 vàng, 520 lương, không thần khí. Khác biệt chỉ còn địa
-           lý, binh chủng kinh đô và đội hình 20 tướng của phe đó. */
+      function newGame(fac, playMode, difficulty, playerPair) {
+        /* Phe nào cũng mở ván như nhau: 1 kinh đô, lãnh đạo cấp 2 + 2
+           tướng đi theo ngẫu nhiên cấp 1 (1 Võ + 1 Văn), 620 vàng, 520
+           lương, không thần khí. playerPair là cặp cố định đã hiện ở màn
+           kết quả 5 câu; không có thì bốc mới (ván nền lúc mở trang,
+           bản lưu sắp ghi đè). */
         fac = FACTION_IDS.indexOf(fac) >= 0 ? fac : 'shu';
         NODES.forEach(function (n) {
           n.owner = START_OWNER[n.id] || 'none';
@@ -18793,13 +19000,13 @@
           G.aiPlan[f] = { phase: 'develop', target: null, stage: null, since: 0, recoverUntil: 0 };
           G.aiMemory[f] = {};
         });
-        G.squads = startingDefs().map(function (d, i) {
+        G.squads = startingDefs(playerPair).map(function (d, i) {
           var n = NODE[d.node];
           var s = { i: i, gen: d.gen, fac: d.fac, node: d.node, x: n.x, y: n.y,
                     path: [], mode: 'idle', capT: 0, capNode: null, grace: 0, facing: d.fac === PF() ? 1 : -1,
                     animT: i * 0.7, comp: compFromTypes(d.types, d.troops), troops: 0,
                     level: d.level, xp: 0, levelFlashT: 0, genHp: 0, alive: true, thinkT: 6 + i * 2.5 };
-          s.genHp = genMax(s); /* 3 tướng yếu nhất, cấp 1-2, 1 skill */
+          s.genHp = genMax(s); /* lãnh đạo cấp 2 + 2 tướng đi theo cấp 1, 1 skill */
           syncTroops(s);
           return s;
         });
@@ -28439,41 +28646,94 @@
         ensureAudio(); skipDuel();
       });
 
-      /* ===== CHỌN PHE CHO VÁN MỚI =====
-         Mới vào chưa có bản lưu, hoặc bấm Ván mới: chọn Ngụy / Thục / Ngô
-         trước khi thấy bản đồ. Thẻ ghi đúng kinh đô, 3 tướng yếu nhất thật
-         của phe đó (weakestGenerals, không chép tay), binh chủng kinh đô
-         và sức đội hình 20 tướng: Ngụy đỉnh cao nhất, Ngô đều nhất, Thục
-         khởi đầu nhẹ nhất. Ván đang chơi khôi phục nguyên phe, không qua
-         màn này. */
-      var FACTION_CARDS = [
-        { fac: 'wei', region: 'Đất bắc · trung nguyên',
-          style: 'Kỵ binh sẵn ở kinh đô, đất rộng nhiều hướng mở; danh tướng cuối ván mạnh nhất.',
-          roster: '25 tướng · đỉnh Điển Vi, Hứa Chử, Trương Liêu' },
-        { fac: 'shu', region: 'Tây nam núi non',
-          style: 'Cân bằng công thủ, y binh ở kinh đô; Ngũ Hổ Tướng và Gia Cát Lượng đến sau.',
-          roster: '25 tướng · khởi đầu nhẹ nhất, danh tướng gánh cuối ván' },
-        { fac: 'wu', region: 'Đông nam Trường Giang',
-          style: 'Thủy binh và y binh, góc bản đồ dễ giữ; đội hình đều, ít tướng yếu.',
-          roster: '25 tướng · sức mạnh trung bình cao nhất' }
+      /* ===== 5 CÂU ĐỊNH MỆNH CHO VÁN MỚI =====
+         Không chọn phe nữa. Năm tình huống lần lượt, mỗi câu 3 cách xử
+         trí, điểm cộng ngầm theo tính cách (Lưu Bị nhân nghĩa, Tào Tháo
+         quyết đoán, Tôn Quyền giữ nghiệp chờ thời) — người chơi không
+         thấy điểm hay phe nào đang dẫn; hòa điểm thì phe của đáp án câu
+         cuối thắng. Sửa đáp án bằng nút Câu trước trong lúc đang trả
+         lời. Màn kết quả hiện lãnh đạo hóa thân kèm 2 tướng đi theo bốc
+         ngẫu nhiên (1 Võ + 1 Văn) và cặp đó CỐ ĐỊNH cho ván này: không
+         nút đổi tướng, không bốc lại, không trả lời lại — chỉ chọn chế
+         độ, độ khó và Xuất quân; đổi chế độ/độ khó không bốc lại tướng.
+         Chơi ván mới khác, trả lời lại từ đầu, mới bốc cặp mới. Ván đang
+         chơi khôi phục nguyên phe và đội hình, không qua màn này. */
+      var DESTINY_QUESTIONS = [
+        { tag: 'THÀNH BỊ VÂY',
+          q: 'Thành bạn giữ bị vây, lương chỉ đủ mười ngày. Viện binh hứa tới trong bảy ngày, nhưng chưa chắc đã tới.',
+          a: [
+            { t: 'Mở kho phát lương cho dân, cùng dân giữ thành tới cùng.', fac: 'shu', pts: { shu: 2, wu: 1 } },
+            { t: 'Cắt khẩu phần, ưu tiên quân sĩ. Ai gây loạn, xử nghiêm.', fac: 'wei', pts: { wei: 2, wu: 1 } },
+            { t: 'Đàm phán hoãn binh, giữ thành và chờ thời cơ phản công.', fac: 'wu', pts: { wu: 2, wei: 1 } }
+          ] },
+        { tag: 'TƯỚNG TÀI XIN THEO',
+          q: 'Một tướng tài xuất chúng xin theo bạn, nhưng xuất thân thấp và từng làm cho địch.',
+          a: [
+            { t: 'Tiếp đãi trọng hậu, lấy lòng thành đổi lấy lòng trung.', fac: 'shu', pts: { shu: 2 } },
+            { t: 'Dùng ngay. Tài năng quan trọng hơn quá khứ, nhưng vẫn đặt người theo dõi.', fac: 'wei', pts: { wei: 2 } },
+            { t: 'Cho thử sức ở biên thành, lập công rồi mới trọng dụng.', fac: 'wu', pts: { wu: 2, wei: 1 } }
+          ] },
+        { tag: 'ĐỒNG MINH CẦU CỨU',
+          q: 'Đồng minh yếu bị đánh. Cứu họ, quân của bạn sẽ tổn thất nặng.',
+          a: [
+            { t: 'Không bỏ người từng giúp mình. Đích thân mang quân đi cứu.', fac: 'shu', pts: { shu: 2 } },
+            { t: 'Chỉ cứu nếu giữ được tuyến đường và có lợi cho đại cục.', fac: 'wei', pts: { wei: 2, wu: 1 } },
+            { t: 'Gửi lương và một đội nhỏ cầm cự, giữ chủ lực bảo vệ nhà.', fac: 'wu', pts: { wu: 2 } }
+          ] },
+        { tag: 'THÀNH GIÀU MỚI CHIẾM',
+          q: 'Bạn vừa chiếm một thành giàu. Kho bạc đầy, nhưng dân trong thành còn hoảng loạn.',
+          a: [
+            { t: 'Giảm thuế, an dân trước. Thu phục lòng người quan trọng hơn kho bạc.', fac: 'shu', pts: { shu: 2, wu: 1 } },
+            { t: 'Thu kho, mộ binh ngay. Biến thành này thành bàn đạp tiến quân.', fac: 'wei', pts: { wei: 2 } },
+            { t: 'Giữ nguyên quan lại cũ, ổn định lòng dân rồi mới cải cách.', fac: 'wu', pts: { wu: 2 } }
+          ] },
+        { tag: 'CƠ HỘI QUYẾT ĐỊNH',
+          q: 'Cơ hội diệt đối thủ mạnh nhất ở ngay trước mắt, nhưng phải bội ước với đồng minh.',
+          a: [
+            { t: 'Không bội ước. Thắng bằng nhân nghĩa mới giữ được thiên hạ.', fac: 'shu', pts: { shu: 2 } },
+            { t: 'Thiên hạ không chờ người do dự. Ra tay trước, tính sau.', fac: 'wei', pts: { wei: 2 } },
+            { t: 'Chưa ra tay vội. Để hai bên hao mòn, rồi thu lợi về mình.', fac: 'wu', pts: { wu: 2, wei: 1 } }
+          ] }
       ];
+      var DESTINY_LEADERS = {
+        shu: { epithet: 'Nhân nghĩa thu phục lòng người',
+               desc: 'Bạn thắng bằng lòng người: dân và tướng theo bạn vì nghĩa khí. Đường đi chậm mà chắc.' },
+        wei: { epithet: 'Quyết đoán, trọng tài hơn trọng danh',
+               desc: 'Bạn nhìn thẳng đại cục, không ngại mang tiếng. Người tài đều có chỗ đứng dưới trướng bạn — đường đi nhanh và mạnh.' },
+        wu: { epithet: 'Giữ nghiệp, biết người biết thời',
+              desc: 'Bạn giữ cơ nghiệp vững, biết dùng người và biết chờ thời, lấy ổn định làm sức mạnh.' }
+      };
+      function destinyResult(answers) {
+        var score = { shu: 0, wei: 0, wu: 0 };
+        DESTINY_QUESTIONS.forEach(function (qq, i) {
+          var a = qq.a[answers[i]] || qq.a[0];
+          Object.keys(a.pts).forEach(function (f) { score[f] += a.pts[f]; });
+        });
+        var best = Math.max(score.shu, score.wei, score.wu);
+        var tied = FACTION_IDS.filter(function (f) { return score[f] === best; });
+        if (tied.length === 1) return tied[0];
+        /* hòa điểm: câu cuối quyết định */
+        var last = DESTINY_QUESTIONS[DESTINY_QUESTIONS.length - 1];
+        return (last.a[answers[DESTINY_QUESTIONS.length - 1]] || last.a[0]).fac;
+      }
       function hideFactionSelect() {
         var el = $('rtk-faction');
         el.hidden = true; el.innerHTML = '';
         factionSelectOpen = false; overlayOpen = false;
       }
-      function startFactionGame(fac, playMode, difficulty, firstTime) {
+      function startFactionGame(fac, playMode, difficulty, firstTime, pair) {
         hideFactionSelect();
         clearSave();
         factionSelectPending = false;
-        newGame(fac, playMode, difficulty);
+        newGame(fac, playMode, difficulty, pair);
         infoNode = null; infoSquad = null; panelNodeId = null; panelView = 'home';
         detailGenI = null; detailArtId = null; rosterFilter = 'all';
         closeBattle(); refreshTop(); refreshInfo();
         $('rtk-hint').hidden = true;
         saveGame();
-        toast(ico('flag', FAC[PF()].light) + '<b>' + PN() + '</b> xuất quân từ ' +
-              capitalOf().name + (turnMode() ? ' · ' + G.commandsMax + ' lệnh' : ''), 2800);
+        toast(ico('flag', FAC[PF()].light) + '<b>' + unitById(LEADER_ID[PF()]).name +
+              '</b> xuất quân từ ' + capitalOf().name +
+              (turnMode() ? ' · ' + G.commandsMax + ' lệnh' : ''), 2800);
         refreshTurnBar();
         drum();
         if (firstTime && !tutorialSeen) showTutorial();
@@ -28489,9 +28749,11 @@
         return ov;
       }
       function showFactionSelect(canCancel) {
-        var el = $('rtk-faction'), sel = PF(), selMode = G && G.playMode === 'turn' ? 'turn' : 'realtime',
-            selDiff = (G && G.difficulty) || 'normal';
-        factionSelectOpen = true; overlayOpen = true; /* bản đồ đứng yên sau màn chọn */
+        var el = $('rtk-faction');
+        var selMode = G && G.playMode === 'turn' ? 'turn' : 'realtime';
+        var selDiff = (G && G.difficulty) || 'normal';
+        var step = 0, answers = [], result = null; /* result chốt một lần: phe + cặp tướng cố định */
+        factionSelectOpen = true; overlayOpen = true; /* bản đồ đứng yên sau màn định mệnh */
         el.hidden = false;
         var meta = saveMeta();
         var continueHtml = meta
@@ -28508,101 +28770,147 @@
             DIFFICULTY[meta.difficulty].name + '</small></span>' +
             '<span class="go" aria-hidden="true">▶</span></button>'
           : '';
-        el.innerHTML = '<div class="rtk7-wrap' + (meta ? ' has-continue' : '') + '">' +
-          '<div class="rtk7-head"><div><h2>Chọn phe</h2>' +
-          '<p>1 kinh đô · 3 tướng yếu nhất cấp 1-2 · 620 vàng · 520 lương · ' +
-          'không thần khí. <b>Chiếm hết 21 thành là thắng.</b></p></div>' +
-          (canCancel ? '<button class="rtk7-cancel" data-faction-cancel="1">Giữ ván cũ</button>' : '') +
-          '</div>' + continueHtml + '<div class="rtk7-modes" role="group" aria-label="Chế độ chơi">' +
-          '<button class="rtk7-mode" data-play-mode="realtime" aria-pressed="false">' +
-          '<b>⏱ Thời gian thực</b><small>Đồng hồ chạy · địch đánh bất cứ lúc nào</small></button>' +
-          '<button class="rtk7-mode" data-play-mode="turn" aria-pressed="false">' +
-          '<b>📅 Truyền thống</b><small>Theo lượt tháng · điểm lệnh · thong thả nghĩ</small></button>' +
-          '</div><div class="rtk8-diffs" role="group" aria-label="Độ khó">' +
-          [['easy', 'Dễ', 'địch chậm, dè dặt'], ['normal', 'Thường', 'địch xây rồi đánh'],
-           ['hard', 'Khó', 'địch giàu, đánh sớm']].map(function (d) {
-            return '<button class="rtk8-diff" data-difficulty="' + d[0] + '" aria-pressed="false">' +
-                   d[1] + '<small>' + d[2] + '</small></button>';
-          }).join('') + '</div><div class="rtk7-cards" role="group" aria-label="Ba phe">' +
-          FACTION_CARDS.map(function (card) {
-            var f = FAC[card.fac], cap = capitalOf(card.fac);
-            var gens = weakestGenerals(card.fac);
-            return '<button class="rtk7-card" data-faction="' + card.fac + '" aria-pressed="false" ' +
-              'style="--fc:' + f.color + ';--fl:' + f.light + ';--fd:' + f.dark + ';--ft:' + f.tint + '" ' +
-              'aria-label="Chọn ' + f.name + ', kinh đô ' + cap.name + ', tướng mở ván ' +
-              gens.map(function (u) { return u.name; }).join(', ') + '">' +
-              '<span class="rtk7-banner" aria-hidden="true"><b>' + f.flag + '</b><i></i></span>' +
-              '<span class="rtk7-main"><span class="rtk7-name"><b>' + f.name + '</b>' +
-              '<span>👑 ' + cap.name + '</span><small>' + card.region + '</small></span>' +
-              '<span class="rtk7-style">' + card.style + '</span>' +
-              '<span class="rtk7-roster">' + card.roster + '</span>' +
-              '<span class="rtk7-gens">' + gens.map(function (u, i) {
-                return '<span class="rtk7-gen"><canvas data-faction-gen="' + card.fac + ':' + u.id +
-                  '"></canvas><em>Lv' + [1, 1, 2][i] + '</em><small>' + u.name + '</small></span>';
-              }).join('') + '</span></span>' +
-              '<span class="rtk7-check" aria-hidden="true">✓</span></button>';
-          }).join('') + '</div>' +
-          '<button class="rtk7-start" data-faction-start="1"></button></div>';
-        el.querySelectorAll('[data-faction-gen]').forEach(function (cvF) {
-          var parts = cvF.getAttribute('data-faction-gen').split(':');
-          drawPortrait(cvF, unitById(parts[1]), parts[0], 76, 62, 1.75);
-        });
-        function paint() {
-          el.querySelectorAll('[data-faction]').forEach(function (b) {
-            b.setAttribute('aria-pressed', String(b.getAttribute('data-faction') === sel));
+        function bindOldGame() {
+          var cont = el.querySelector('[data-faction-continue]');
+          if (cont) cont.addEventListener('click', function () {
+            ensureAudio();
+            if (!loadGame()) {
+              clearSave(); showFactionSelect(canCancel);
+              toast(ico('warn') + 'Bản lưu cũ không đọc được — hãy mở ván mới', 2600);
+              return;
+            }
+            hideFactionSelect();
+            infoNode = null; infoSquad = null; panelNodeId = null; panelView = 'home';
+            closeBattle(); refreshTop(); refreshInfo(); refreshTurnBar(); syncSpeedBtn();
+            toast(ico('check') + 'Đã khôi phục ván đang chơi · <b>' + PN() + '</b> ' +
+                  citiesOf(PF()).length + '/' + CITY_TOTAL + ' thành', 2400);
+            drum();
           });
+          var cancel = el.querySelector('[data-faction-cancel]');
+          if (cancel) cancel.addEventListener('click', function () {
+            hideFactionSelect(); refreshTop(); refreshInfo();
+          });
+        }
+        function renderQuestion() {
+          var qq = DESTINY_QUESTIONS[step];
+          el.innerHTML = '<div class="rtk7-wrap rtk10-wrap' + (meta ? ' has-continue' : '') + '">' +
+            '<div class="rtk7-head"><div><h2>Bạn là ai thời Tam Quốc?</h2>' +
+            '<p>Trả lời 5 câu — định mệnh sẽ định bạn hóa thân thành <b>Lưu Bị</b>, ' +
+            '<b>Tào Tháo</b> hay <b>Tôn Quyền</b>, kèm 2 tướng đi theo ngẫu nhiên. ' +
+            '<b>Chiếm hết 21 thành là thắng.</b></p></div>' +
+            (canCancel ? '<button class="rtk7-cancel" data-faction-cancel="1">Giữ ván cũ</button>' : '') +
+            '</div>' + continueHtml +
+            '<div class="rtk10-progress"><b>Câu ' + (step + 1) + '/5</b>' +
+            '<span class="rtk10-segs" aria-hidden="true">' +
+            DESTINY_QUESTIONS.map(function (_, i) {
+              return '<i' + (i <= step ? ' class="on"' : '') + '></i>';
+            }).join('') + '</span></div>' +
+            '<div class="rtk10-scroll"><div class="rtk10-inner rtk10-ask">' +
+            '<div class="rtk10-q"><small>' + qq.tag + '</small><p>' + qq.q + '</p></div>' +
+            '<div class="rtk10-answers" role="group" aria-label="Ba cách xử trí">' +
+            qq.a.map(function (a, i) {
+              return '<button class="rtk10-answer" data-answer="' + i + '" aria-pressed="' +
+                String(answers[step] === i) + '"><i aria-hidden="true">' + (i + 1) +
+                '</i><span>' + a.t + '</span></button>';
+            }).join('') + '</div></div></div>' +
+            '<div class="rtk10-foot">' +
+            (step > 0 ? '<button class="rtk10-back" data-destiny-back="1">← Câu trước</button>' : '') +
+            '</div></div>';
+          bindOldGame();
+          el.querySelectorAll('[data-answer]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              ensureAudio();
+              answers[step] = Number(b.getAttribute('data-answer'));
+              sfx('select', 0.9);
+              if (step < DESTINY_QUESTIONS.length - 1) { step++; renderQuestion(); return; }
+              /* Kết quả chốt đúng một lần ở đây: cặp tướng bốc ngay lúc
+                 này và giữ nguyên tới khi Xuất quân. */
+              var fac = destinyResult(answers);
+              result = { fac: fac, pair: rollCompanions(fac) };
+              renderResult();
+              drum();
+            });
+          });
+          var back = el.querySelector('[data-destiny-back]');
+          if (back) back.addEventListener('click', function () {
+            ensureAudio(); step--; renderQuestion(); sfx('select', 0.7);
+          });
+        }
+        function renderResult() {
+          var fac = result.fac, f = FAC[fac], cap = capitalOf(fac);
+          var leader = unitById(LEADER_ID[fac]), info = DESTINY_LEADERS[fac];
+          el.innerHTML = '<div class="rtk7-wrap rtk10-wrap">' +
+            '<div class="rtk10-scroll"><div class="rtk10-inner rtk10-result">' +
+            '<div class="rtk10-hero" style="--fc:' + f.color + ';--fl:' + f.light +
+            ';--fd:' + f.dark + ';--ft:' + f.tint + '">' +
+            '<div class="rtk10-face"><span class="flag" aria-hidden="true">' + f.flag + '</span>' +
+            '<canvas data-destiny-leader="1" aria-label="Chân dung ' + leader.name + '"></canvas></div>' +
+            '<div class="rtk10-who"><small>ĐỊNH MỆNH ĐÃ ĐỊNH</small>' +
+            '<h3>' + leader.name + '</h3>' +
+            '<span class="epithet">' + info.epithet + '</span>' +
+            '<p>' + info.desc + '</p>' +
+            '<div class="rtk10-meta"><span>👑 ' + f.name + ' · ' + cap.name + '</span>' +
+            '<span>Lv2</span><span>620 vàng · 520 lương</span></div>' +
+            '</div></div>' +
+            '<div><div class="rtk10-pair-head">HAI TƯỚNG ĐI THEO</div>' +
+            '<div class="rtk10-pair" style="margin-top:6px">' +
+            result.pair.map(function (id) {
+              var u = unitById(id), role = generalRole(u);
+              return '<div class="rtk10-mate" data-destiny-mate="' + id + '">' +
+                '<em class="' + role + '">' + (role === 'civil' ? 'Văn' : 'Võ') + '</em>' +
+                '<span class="cv"><canvas data-destiny-cv="' + id +
+                '" aria-label="Chân dung ' + u.name + '"></canvas></span>' +
+                '<b>' + u.name + '</b><small>Lv1 · ' + u.title + '</small></div>';
+            }).join('') + '</div></div>' +
+            '</div></div>' +
+            '<div class="rtk7-modes" role="group" aria-label="Chế độ chơi">' +
+            '<button class="rtk7-mode" data-play-mode="realtime" aria-pressed="false">' +
+            '<b>⏱ Thời gian thực</b><small>Đồng hồ chạy · địch đánh bất cứ lúc nào</small></button>' +
+            '<button class="rtk7-mode" data-play-mode="turn" aria-pressed="false">' +
+            '<b>📅 Truyền thống</b><small>Theo lượt tháng · điểm lệnh · thong thả nghĩ</small></button>' +
+            '</div><div class="rtk8-diffs" role="group" aria-label="Độ khó">' +
+            [['easy', 'Dễ', 'địch chậm, dè dặt'], ['normal', 'Thường', 'địch xây rồi đánh'],
+             ['hard', 'Khó', 'địch giàu, đánh sớm']].map(function (d) {
+              return '<button class="rtk8-diff" data-difficulty="' + d[0] + '" aria-pressed="false">' +
+                     d[1] + '<small>' + d[2] + '</small></button>';
+            }).join('') + '</div>' +
+            '<button class="rtk7-start" data-faction-start="1"></button></div>';
+          drawPortrait(el.querySelector('[data-destiny-leader]'), leader, fac, 148, 158, 5.2);
+          el.querySelectorAll('[data-destiny-cv]').forEach(function (cvF) {
+            drawPortrait(cvF, unitById(cvF.getAttribute('data-destiny-cv')), fac, 118, 82, 2.55);
+          });
+          function paint() {
+            /* Chỉ đổi chế độ/độ khó và dòng chữ nút Xuất quân — kết quả
+               và cặp tướng không bao giờ bốc lại ở màn này. */
+            el.querySelectorAll('[data-play-mode]').forEach(function (b) {
+              b.setAttribute('aria-pressed', String(b.getAttribute('data-play-mode') === selMode));
+            });
+            el.querySelectorAll('[data-difficulty]').forEach(function (b) {
+              b.setAttribute('aria-pressed', String(b.getAttribute('data-difficulty') === selDiff));
+            });
+            el.querySelector('[data-faction-start]').innerHTML =
+              '⚔️ Xuất quân · ' + f.name +
+              '<small>' + leader.name + ' từ ' + cap.name + ' · ' +
+              (selMode === 'turn' ? 'truyền thống theo lượt' : 'thời gian thực') + ' · ' +
+              DIFFICULTY[selDiff].name + ' · 2 phe kia AI cầm</small>';
+          }
           el.querySelectorAll('[data-play-mode]').forEach(function (b) {
-            b.setAttribute('aria-pressed', String(b.getAttribute('data-play-mode') === selMode));
+            b.addEventListener('click', function () {
+              ensureAudio(); selMode = b.getAttribute('data-play-mode'); paint(); sfx('select', 0.9);
+            });
           });
           el.querySelectorAll('[data-difficulty]').forEach(function (b) {
-            b.setAttribute('aria-pressed', String(b.getAttribute('data-difficulty') === selDiff));
+            b.addEventListener('click', function () {
+              ensureAudio(); selDiff = b.getAttribute('data-difficulty'); paint(); sfx('select', 0.9);
+            });
           });
-          el.querySelector('[data-faction-start]').innerHTML =
-            '⚔️ Xuất quân · ' + FAC[sel].name +
-            '<small>từ ' + capitalOf(sel).name + ' · ' +
-            (selMode === 'turn' ? 'truyền thống theo lượt' : 'thời gian thực') + ' · ' + DIFFICULTY[selDiff].name +
-            ' · 2 phe kia AI cầm</small>';
-        }
-        el.querySelectorAll('[data-faction]').forEach(function (b) {
-          b.addEventListener('click', function () {
+          el.querySelector('[data-faction-start]').addEventListener('click', function () {
             ensureAudio();
-            sel = b.getAttribute('data-faction');
-            paint(); sfx('select', 0.9);
+            startFactionGame(result.fac, selMode, selDiff, !canCancel, result.pair);
           });
-        });
-        el.querySelectorAll('[data-play-mode]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            ensureAudio(); selMode = b.getAttribute('data-play-mode'); paint(); sfx('select', 0.9);
-          });
-        });
-        el.querySelectorAll('[data-difficulty]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            ensureAudio(); selDiff = b.getAttribute('data-difficulty'); paint(); sfx('select', 0.9);
-          });
-        });
-        el.querySelector('[data-faction-start]').addEventListener('click', function () {
-          ensureAudio(); startFactionGame(sel, selMode, selDiff, !canCancel);
-        });
-        var cont = el.querySelector('[data-faction-continue]');
-        if (cont) cont.addEventListener('click', function () {
-          ensureAudio();
-          if (!loadGame()) {
-            clearSave(); showFactionSelect(canCancel);
-            toast(ico('warn') + 'Bản lưu cũ không đọc được — hãy mở ván mới', 2600);
-            return;
-          }
-          hideFactionSelect();
-          infoNode = null; infoSquad = null; panelNodeId = null; panelView = 'home';
-          closeBattle(); refreshTop(); refreshInfo(); refreshTurnBar(); syncSpeedBtn();
-          toast(ico('check') + 'Đã khôi phục ván đang chơi · <b>' + PN() + '</b> ' +
-                citiesOf(PF()).length + '/' + CITY_TOTAL + ' thành', 2400);
-          drum();
-        });
-        var cancel = el.querySelector('[data-faction-cancel]');
-        if (cancel) cancel.addEventListener('click', function () {
-          hideFactionSelect(); refreshTop(); refreshInfo();
-        });
-        paint();
+          paint();
+        }
+        renderQuestion();
         return el;
       }
       function showOverlay(html, cls) {
@@ -28654,7 +28962,7 @@
           '<button data-rtk="new"' + (B ? ' disabled' : '') + '>Ván mới</button>' +
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
-          '<p>Bạn cầm quân <b style="color:' + FAC[PF()].light + '">' + PN() + '</b> từ một mình <b>' + capitalOf().name + '</b> với 3 tướng yếu nhất của ' + PN() + ' cấp 1-2, không thần khí — ' + foeNames + ' cũng chỉ có 3 tướng yếu nhất. Danh tướng mạnh phải chiêu mộ dần, thần khí đến từ sự kiện hiếm hoặc tước đoạt trong trận. ' + foeHomes + '; 18 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 6 thành lớn Tấn Dương, Thọ Xuân, Hội Kê, Vũ Uy, Nam Trung và Giao Châu với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 21 thành, 14 mỏ vàng và 14 ruộng lương. <b>Chiếm hết 21 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
+          '<p>Ván mới không chọn phe: trả lời <b>5 câu định mệnh</b>, bạn hóa thân thành <b>Lưu Bị, Tào Tháo hay Tôn Quyền</b> theo cách bạn xử trí, kèm <b>2 tướng đi theo ngẫu nhiên</b> (1 Võ, 1 Văn) — cặp tướng đã hiện ở màn kết quả là cố định cho ván đó, không đổi được. Hai phe địch cũng mở ván bằng lãnh đạo của họ cộng 2 tướng ngẫu nhiên đúng luật này. Bạn cầm quân <b style="color:' + FAC[PF()].light + '">' + PN() + '</b> từ một mình <b>' + capitalOf().name + '</b>: lãnh đạo cấp 2, hai tướng đi theo cấp 1, không thần khí — ' + foeNames + ' cũng vậy. Tướng còn lại phải chiêu mộ dần, thần khí đến từ sự kiện hiếm hoặc tước đoạt trong trận. ' + foeHomes + '; 18 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 6 thành lớn Tấn Dương, Thọ Xuân, Hội Kê, Vũ Uy, Nam Trung và Giao Châu với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 21 thành, 14 mỏ vàng và 14 ruộng lương. <b>Chiếm hết 21 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
           '<p><b>⭐ Tướng tự do canh thành:</b> mọi thành tự do đều có một tướng tự do trấn giữ cùng thân binh, <b>bốc ngẫu nhiên lại mỗi ván mới</b> — thành lớn và trung tâm hay gặp danh tướng cấp cao, thành nhỏ kề kinh đô chỉ tướng thường cấp 1-2. Sao trên thành cho biết bậc danh tiếng (xám thường · lam có tiếng · tím danh tướng · vàng tuyệt thế), danh tướng hiện cả tên trên bản đồ; chạm thành xem mặt, cấp và tỉ lệ thu phục. Chiếm thành là bốc một lượt: <b>tướng thường 50% · có tiếng 34% · danh tướng 18% · tuyệt thế danh tướng 9%</b> — càng nổi tiếng càng khó theo. Được thì tướng ấy theo bạn ngay, giữ nguyên cấp, trọng thương đóng tại thành; hụt thì phá vây bỏ trốn, một thời gian sau lại phiêu bạt chờ chiêu mộ. Địch chiếm thành tự do cũng bốc đúng luật này, nên để danh tướng cho địch lấy mất là mất thật.</p>' +
           '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Danh sách tướng</b> (xem chỉ số, skill, lắp thần khí và điều đi) và <b>Danh sách thần khí</b>. Điều quân vẫn làm khi chạm điểm của ta hoặc điểm địch. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; bạn chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. <b>20 binh chủng khắc nhau thật trong trận:</b> trường thương chống kỵ, kỵ và song đao xung xạ thủ, thuẫn chắn tên, phủ/chùy phá giáp, nỏ xuyên giáp, hỏa tiễn đốt thuẫn và máy móc, thủy binh dập hỏa, thích khách săn tướng, Y binh hồi máu, trống binh +12% công cho đồng đội gần, công thành và máy bắn đá phá thẳng máu tường — chạm thành địch là thấy đội hình hai bên kèm ▲ khắc / ▼ bị khắc trước khi đánh. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân ' + PN() + ' đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
@@ -28924,10 +29232,11 @@
       if (restoredSave) setTimeout(function () { toast('Đã khôi phục ván đang chơi', 2600); }, 600);
       try { window.addEventListener('beforeunload', function () { saveGame(); });
             document.addEventListener('visibilitychange', function () { if (document.hidden) saveGame(); }); } catch (e) {}
-      /* Mở trang luôn qua màn chọn phe: chưa có bản lưu thì ván mặc định
-         phía trên chưa được lưu (factionSelectPending chặn saveGame) và
-         người chơi chọn Ngụy / Thục / Ngô; có ván dở thì màn này hiện
-         nút Tiếp tục ván cũ ở trên cùng, chọn phe ở dưới vẫn là ván mới. */
+      /* Mở trang luôn qua màn 5 câu định mệnh: chưa có bản lưu thì ván
+         mặc định phía trên chưa được lưu (factionSelectPending chặn
+         saveGame) và người chơi trả lời 5 câu để hóa thân thành một
+         lãnh đạo; có ván dở thì màn này hiện nút Tiếp tục ván cũ ở trên
+         cùng, trả lời 5 câu ở dưới vẫn là ván mới. */
       showFactionSelect(false);
       syncAppHeight();
       frameHandler = gameLoop;
@@ -28940,8 +29249,8 @@
         castSkill: castSkill, SKILL_KITS: SKILL_KITS, SKILL_SHAPES: SKILL_SHAPES,
         skillDesign: skillDesign, skillCooldown: skillCooldown, skillAudit: skillAudit,
         skillEffectText: skillEffectText, updateSkillZones: updateSkillZones,
-        newGame: function (fac, mode) { hideFactionSelect(); clearSave(); factionSelectPending = false;
-          newGame(fac, mode); refreshTurnBar(); infoNode = null; panelNodeId = null; panelView = 'home';
+        newGame: function (fac, mode, diff, pair) { hideFactionSelect(); clearSave(); factionSelectPending = false;
+          newGame(fac, mode, diff, pair); refreshTurnBar(); infoNode = null; panelNodeId = null; panelView = 'home';
           closeBattle(); refreshTop(); refreshInfo(); },
         PF: PF, PN: PN, FAC: FAC, FACTION_IDS: FACTION_IDS, aiFactions: aiFactions,
         isAiFac: isAiFac, capitalOf: capitalOf, showFactionSelect: showFactionSelect,
@@ -29023,7 +29332,10 @@
         EVENT_TYPES: EVENT_TYPES, buildEvent: buildEvent, queueEvent: queueEvent, showNextEvent: showNextEvent,
         randomEventType: randomEventType, aiEvent: aiEvent, buffOn: buffOn, addBuff: addBuff,
         toast: toast, renderBuffs: renderBuffs,
-        pickArtifact: pickArtifact, basePower: basePower, weakestGenerals: weakestGenerals,
+        pickArtifact: pickArtifact, basePower: basePower, LEADER_ID: LEADER_ID,
+        CIVIL_IDS: CIVIL_IDS, generalRole: generalRole, rollCompanions: rollCompanions,
+        validCompanions: validCompanions, DESTINY_QUESTIONS: DESTINY_QUESTIONS,
+        DESTINY_LEADERS: DESTINY_LEADERS, destinyResult: destinyResult,
         startingDefs: startingDefs, updateEvents: updateEvents, resolveEventChoice: resolveEventChoice,
         get currentEvent() { return currentEvent; },
         AI_TUNING: AI_TUNING, EVENT_TUNING: EVENT_TUNING, eventWeights: eventWeights,
