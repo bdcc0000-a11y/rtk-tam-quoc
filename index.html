@@ -2197,6 +2197,9 @@
       #err-overlay button { min-height: 44px; border: 0; border-radius: 10px; padding: 0 16px;
         margin-right: 7px; font-weight: 900; background: #f2c94c; color: #2a1c02; }
       #err-overlay button + button { background: #33506c; color: #e8f0f6; }
+      #err-overlay textarea { display: block; width: 100%; box-sizing: border-box; margin: 0 0 9px;
+        background: #12202f; color: #cfe2f2; border: 1px solid #33506c; border-radius: 9px;
+        padding: 7px 9px; font: 11px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
       .contact-grid { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
     </style>
   </head>
@@ -2344,19 +2347,53 @@
 
     <script>
     'use strict';
-    window.onerror = function () {
+    /* Lỗi không bị nuốt: ghi đủ message/source/line/stack ra console.error,
+       popup thân thiện kèm mã lỗi ngắn + ô chi tiết sao chép được cho tester. */
+    function showGameError(message, source, lineno, colno, error) {
+      var detail = String(message || 'Lỗi không rõ') +
+        (source ? '\n' + source + ':' + (lineno || '?') + ':' + (colno || '?') : '') +
+        (error && error.stack ? '\n' + error.stack : '');
+      if (window.console && console.error) console.error('[RTK] ' + detail, error || '');
       var el = document.getElementById('err-overlay');
-      if (el && !el.firstChild) {
-        el.style.display = 'block';
-        el.innerHTML = '<b>Game gặp trục trặc.</b><span>Ván đang chơi vẫn được giữ nguyên.</span>' +
-          '<button type="button" id="err-recover">Khôi phục</button>' +
-          '<button type="button" id="err-reload">Tải lại</button>';
-        var rc = document.getElementById('err-recover'), rl = document.getElementById('err-reload');
-        if (rc) rc.addEventListener('click', function () { el.style.display = 'none'; el.innerHTML = ''; });
-        if (rl) rl.addEventListener('click', function () { window.location.reload(); });
-      }
-      return true;
+      if (!el || el.firstChild) return;
+      var hash = 0;
+      for (var i = 0; i < detail.length; i++) hash = ((hash << 5) - hash + detail.charCodeAt(i)) | 0;
+      var code = 'RTK-' + Math.abs(hash).toString(36).toUpperCase().slice(0, 6) +
+                 (lineno ? '-L' + lineno : '');
+      el.style.display = 'block';
+      el.innerHTML = '<b>Game gặp trục trặc.</b><span>Ván đang chơi vẫn được giữ nguyên. Mã lỗi ' + code +
+        ' — sao chép chi tiết dưới đây gửi cho người làm game là truy được ngay.</span>' +
+        '<textarea id="err-detail" readonly rows="4" aria-label="Chi tiết lỗi"></textarea>' +
+        '<button type="button" id="err-copy">Sao chép lỗi</button>' +
+        '<button type="button" id="err-recover">Khôi phục</button>' +
+        '<button type="button" id="err-reload">Tải lại</button>';
+      var ta = document.getElementById('err-detail');
+      if (ta) ta.value = 'Mã lỗi ' + code + '\n' + detail;
+      var cp = document.getElementById('err-copy');
+      if (cp) cp.addEventListener('click', function () {
+        if (!ta) return;
+        ta.focus(); ta.select();
+        function done() { cp.textContent = 'Đã sao chép'; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value).then(done, function () {
+            try { document.execCommand('copy'); done(); } catch (e) { cp.textContent = 'Bôi đen rồi sao chép'; }
+          });
+        } else {
+          try { document.execCommand('copy'); done(); } catch (e) { cp.textContent = 'Bôi đen rồi sao chép'; }
+        }
+      });
+      var rc = document.getElementById('err-recover'), rl = document.getElementById('err-reload');
+      if (rc) rc.addEventListener('click', function () { el.style.display = 'none'; el.innerHTML = ''; });
+      if (rl) rl.addEventListener('click', function () { window.location.reload(); });
+    }
+    window.onerror = function (message, source, lineno, colno, error) {
+      showGameError(message, source, lineno, colno, error);
+      return true; /* đã log console.error + hiện chi tiết ở trên */
     };
+    window.addEventListener('unhandledrejection', function (ev) {
+      var r = ev && ev.reason;
+      showGameError(r && r.message ? r.message : String(r), '', 0, 0, r instanceof Error ? r : null);
+    });
 
     /* =====================================================================
        STICKMAN VECTOR RIG — một bộ xương 11 khớp dùng chung cho 6 chủng lính
@@ -3968,9 +4005,11 @@
       c.beginPath(); /* rãnh máu sát sống */
       c.moveTo(0.705, -0.028); c.quadraticCurveTo(0.87, -0.038, 1.005, -0.018);
       c.strokeStyle = STEEL_D; c.lineWidth = 0.009; c.lineCap = 'round'; c.stroke();
-      c.beginPath(); /* cạnh bén sáng */
-      c.moveTo(0.705, 0.076); c.quadraticCurveTo(0.80, 0.118, 0.90, 0.098);
-      c.quadraticCurveTo(0.985, 0.098, 1.075, -0.038);
+      c.beginPath(); /* cạnh bén sáng: lùi vào trong thép ~0.01H, bám khấc
+         (1.010, 0.026) rồi vuốt tới mũi, không vênh ra ngoài lưỡi khi zoom */
+      c.moveTo(0.710, 0.070); c.quadraticCurveTo(0.760, 0.112, 0.830, 0.106);
+      c.quadraticCurveTo(0.925, 0.082, 1.002, 0.018);
+      c.quadraticCurveTo(1.032, 0.002, 1.070, -0.034);
       c.strokeStyle = 'rgba(230,255,240,0.97)'; c.lineWidth = 0.011; c.stroke();
       /* đầu rồng vàng ngậm gốc lưỡi */
       poly(c, [[0.56, -0.030], [0.60, -0.085], [0.66, -0.095], [0.715, -0.062], [0.70, -0.025],
@@ -4357,23 +4396,24 @@
       ['thanhLong','Thanh Long Yển Nguyệt Đao',4,'guandao','#2edc82','quanyu','crit'],
       ['xaMau','Trượng Bát Xà Mâu',3,'snake','#e5482e','truongphi','crit'],
       ['longDam','Long Đảm Thương',3,'spear','#7ec3ff','trieuvan','cd'],
-      ['phuongThien','Phương Thiên Họa Kích',4,'halberd','#ff5a3e','masieu','crit'],
+      ['phuongThien','Phương Thiên Họa Kích',4,'halberd','#ff5a3e',null,'crit',
+        'Kích của <b>Lữ Bố</b>, Chiến Thần vô song. Lữ Bố không thuộc ba phe Ngụy–Thục–Ngô nên món này vô chủ: tướng nào cầm cũng chỉ hưởng chỉ số gốc, không ai có duyên.'],
       ['yThien','Ỷ Thiên Kiếm',4,'sword','#5ec8ff','caocao','crit'],
-      ['thanhCong','Thanh Công Kiếm',3,'sword','#3ed9c4','trieuvan','lifesteal'],
+      ['thanhCong','Diệu Tài Thần Thương',3,'spear','#3ed9c4','hahouyuan','cd'],
       ['coDinh','Cổ Đĩnh Đao',2,'saber','#ff8a2e','tonkien','crit'],
-      ['thatTinh','Thất Tinh Bảo Đao',3,'dagger','#b45eff','caocao','crit'],
-      ['hienVien','Hiên Viên Kiếm',4,'sword','#ffd23e','liubei','shield'],
+      ['thatTinh','Tuấn Nghệ Thần Thương',2,'spear','#b45eff','truongcap','crit'],
+      ['hienVien','Thư Hùng Song Kiếm',4,'sword','#ffd23e','liubei','shield'],
       ['canTuong','Can Tương',3,'sword','#ff6a3e','chudu','crit'],
       ['macTa','Mạc Tà',3,'sword','#ff8ab0','tieukieu','lifesteal'],
       ['thaiA','Thái A',2,'sword','#7ec3ff','tonquyen','shield'],
       ['longUyen','Long Uyên',2,'sword','#2edc82','khuongduy','cd'],
-      ['thuanQuan','Thuần Quân',1,'sword','#e8c96a','lucton','crit'],
-      ['tramLo','Trạm Lô',2,'sword','#9ad9ff','lotuc','shield'],
-      ['nguTruong','Ngư Trường',2,'dagger','#5ec8c4','tangba','crit'],
+      ['thuanQuan','Thuần Quân',2,'sword','#e8c96a','lucton','crit'],
+      ['tramLo','Trạm Lô',1,'sword','#9ad9ff','lotuc','shield'],
+      ['nguTruong','Ngư Trường',1,'dagger','#5ec8c4','tangba','crit'],
       ['cuKhuyet','Cự Khuyết',3,'sword','#c9d4e0','hahoudun','shield'],
-      ['xichTieu','Xích Tiêu',3,'sword','#e5341f','liubei','lifesteal'],
-      ['hoaAnh','Họa Ảnh',2,'sword','#8a5cff','simay','cd'],
-      ['dangKhong','Đằng Không',1,'sword','#b45eff','quachgia','cd'],
+      ['xichTieu','Bá Vương Thương',3,'spear','#e5341f','tonsach','crit'],
+      ['hoaAnh','Họa Ảnh',2,'sword','#8a5cff','dengai','cd'],
+      ['dangKhong','Đằng Không',1,'sword','#b45eff','phapchinh','cd'],
       ['thietTich','Thiết Tích Xà Mâu',2,'snake','#3e8fe8','trinhpho','shield'],
       ['khaiSon','Khai Sơn Đại Phủ',2,'axe','#c9a45c','tuhoang','crit'],
       ['hoSiChuy','Hổ Si Thần Chùy',2,'hammer','#e0a52e','huchu','shield'],
@@ -4381,37 +4421,52 @@
       ['linhDang','Linh Đang Song Đao',2,'saber','#ff5a82','camninh','cd'],
       ['xuyenDuong','Xuyên Dương Thần Cung',3,'bow','#ffb52e','hoangtrung','crit'],
       ['thanTien','Thần Tiễn Cung',2,'bow','#5ec8e8','thaisutu','cd'],
-      ['lienNo','Liên Nỏ Gia Cát',3,'crossbow','#ff6ab8','nguyetanh','cd'],
+      ['lienNo','Cơ Quan Liên Nỏ',3,'crossbow','#ff6ab8','nguyetanh','cd'],
       ['vuPhien','Vũ Phiến Ngọa Long',4,'fan','#ff7a26','giacat','cd'],
       ['hacPhien','Quỷ Tài Hắc Phiến',3,'fan','#b45eff','quachgia','crit'],
       ['phuongVu','Phượng Vũ Thần Trượng',2,'staff','#c06aff','bangthong','lifesteal'],
-      ['batQuai','Bát Quái Linh Châu',4,'orb','#3ed9c4','giacat','shield'],
-      ['hoaQuy','Hỏa Quy Thần Châu',2,'orb','#ff5a2e','tonquyen','lifesteal'],
-      ['thietBich','Thiết Bích Thần Thuẫn',2,'shield','#7ec3ff','taoren','shield'],
+      ['batQuai','Bát Quái Linh Châu',4,'orb','#3ed9c4','simay','shield'],
+      ['hoaQuy','Bạch Y Độ Giang Đao',3,'saber','#ff5a2e','lumong','crit'],
+      ['thietBich','Thiết Bích Thần Thuẫn',1,'shield','#7ec3ff','taoren','shield'],
       ['voDuong','Vô Đương Thuẫn',0,'shield','#57d982','vuongbinh','shield'],
       ['cuuTiet','Cửu Tiết Thiết Tiên',2,'whip','#ff8a2e','hoangcai','crit'],
-      ['tayLuong','Thiết Thương Tây Lương',0,'spear','#c9d4e0','masieu','crit'],
-      ['nganNguyet','Ngân Nguyệt Đao',1,'guandao','#9ad9ff','truonglieu','cd'],
-      ['cuongDao','Cuồng Đao Hán Trung',0,'guandao','#e5482e','nguydien','lifesteal'],
-      ['hoaVu','Hoa Vũ Thần Phiến',1,'fan','#ff8ab0','tieukieu','lifesteal']
+      ['tayLuong','Long Kỵ Thương Tây Lương',3,'spear','#c9d4e0','masieu','crit'],
+      ['nganNguyet','Hợp Phì Ngân Nguyệt Đao',3,'guandao','#9ad9ff','truonglieu','cd'],
+      ['cuongDao','Cuồng Đao Hán Trung',2,'guandao','#e5482e','nguydien','lifesteal'],
+      ['hoaVu','Kiêu Cơ Thần Cung',2,'bow','#ff8ab0','tonhuong','crit']
     ].map(function (a, i) {
-      return { id: a[0], name: a[1], rarity: a[2], shape: a[3], color: a[4], affinity: a[5], special: a[6], v: i };
+      return { id: a[0], name: a[1], rarity: a[2], shape: a[3], color: a[4], affinity: a[5], special: a[6], desc: a[7] || '', v: i };
     });
     var ART_BY_ID = {};
     ARTIFACTS.forEach(function (a) { ART_BY_ID[a.id] = a; });
     var ART_SPECIAL = { crit: 'Bạo', lifesteal: 'Hút máu', shield: 'Giảm ST', cd: 'Hồi chiêu' };
+    /* Cân bằng thần khí (sửa audit 2026-12-16): bậc leo thoai thoải, DUYÊN
+       cộng +50% chỉ số thần khí (không còn Công ×2), dòng đặc biệt kẹp trần
+       18% — món Thần đúng duyên mạnh khoảng 3-4 lần món Thường, không còn
+       11 lần lăn cầu tuyết. Rèn (forge) là bonus CỘNG RIÊNG mỗi cấp
+       +3% Công / +2% Máu / +3% Skill, tối đa +3 cấp, không gộp vào bậc nên
+       món bậc Thần rèn vẫn tăng chỉ số thật. Mỗi tướng tối đa 1 món duyên;
+       Phương Thiên Họa Kích của Lữ Bố để vô chủ (affinity null). */
+    var ART_FORGE_MAX = 3;
     function artStats(a, genId) {
       if (!a) return null;
-      var r = Math.min(4, a.rarity + (a.forge || 0)), isDuyen = genId && a.affinity === genId;
-      return { atk: [4, 7, 11, 16, 22][r] * (isDuyen ? 2 : 1),
-               hp: [4, 6, 10, 14, 20][r], skill: [4, 8, 12, 18, 26][r],
-               special: { crit: 6 + r * 4, lifesteal: 4 + r * 3, shield: 5 + r * 4, cd: 6 + r * 5 }[a.special],
-               affinity: !!isDuyen };
+      var r = clamp(a.rarity, 0, 4), f = clamp(a.forge || 0, 0, ART_FORGE_MAX);
+      var isDuyen = !!(genId && a.affinity && a.affinity === genId), m = isDuyen ? 1.5 : 1;
+      return { atk: Math.round([7, 9, 12, 15, 18][r] * m) + f * 3,
+               hp: Math.round([5, 7, 9, 11, 13][r] * m) + f * 2,
+               skill: Math.round([6, 8, 11, 13, 16][r] * m) + f * 3,
+               special: Math.min(18, Math.round({ crit: [5, 7, 9, 11, 13], lifesteal: [4, 5, 7, 8, 10],
+                 shield: [5, 6, 8, 10, 12], cd: [6, 8, 10, 12, 15] }[a.special][r] * m)),
+               affinity: isDuyen };
+    }
+    function artAffinityText(a) {
+      return a.affinity ? 'Duyên ' + unitById(a.affinity).name + ' · chỉ số thần khí +50%'
+                        : 'Thần khí vô chủ · không duyên tướng nào';
     }
     function artStatsText(a, genId) {
       var st = artStats(a, genId);
       return 'Công +' + st.atk + '% · Máu +' + st.hp + '% · Skill +' + st.skill + '% · ' +
-             ART_SPECIAL[a.special] + ' ' + st.special + '%' + (a.forge ? ' · đã rèn +' + a.forge + ' bậc' : '');
+             ART_SPECIAL[a.special] + ' ' + st.special + '%' + (a.forge ? ' · đã rèn +' + Math.min(ART_FORGE_MAX, a.forge) + ' cấp' : '');
     }
     /* Vẽ một thần khí trên socket: hào quang theo độ hiếm, thép nhuộm màu
        khí, ngọc/phù văn, vệt sáng khi vung (qi). Không khung, không vuông:
@@ -22280,18 +22335,18 @@
             })
           ] };
         if (type === 'smith') {
-          var cands = ownedArtifacts(PF()).filter(function (a) { return a.rarity + (a.forge || 0) < 4; })
-            .sort(function (x, y) { return x.rarity - y.rarity; });
+          var cands = ownedArtifacts(PF()).filter(function (a) { return (a.forge || 0) < ART_FORGE_MAX; })
+            .sort(function (x, y) { return ((x.forge || 0) - (y.forge || 0)) || (y.rarity - x.rarity); });
           if (!cands.length) return null;
           var a2 = cands[0];
           return { type: type, icon: 'up', title: 'Thợ rèn thần binh',
             text: 'Lão thợ rèn họ Âu ghé qua, vuốt lưỡi ' + artNameHtml(a2) +
-                  ': "Món này còn rèn lên được một bậc, chỉ cần vàng và lửa tốt."',
+                  ': "Món này còn rèn thêm được một cấp (tối đa +3 cấp, bậc Thần cũng tăng thật), chỉ cần vàng và lửa tốt."',
             choices: [
-              C('Rèn lên một bậc', '-170 vàng · ' + a2.name + ' chỉ số bậc trên', function () {
+              C('Rèn thêm một cấp', '-170 vàng · ' + a2.name + ' Công +3% · Máu +2% · Skill +3%', function () {
                 G.gold -= 170; a2.forge = (a2.forge || 0) + 1; syncArtifactVisuals();
                 playerSquads().forEach(function (q) { q.genHp = Math.min(genMax(q), q.genHp); });
-                return 'Ba ngày lửa không tắt. ' + artNameHtml(a2) + ' nay sắc bén như món bậc trên: ' + artStatsText(a2, null) + '.';
+                return 'Ba ngày lửa không tắt. ' + artNameHtml(a2) + ' rèn xong, chỉ số mới: ' + artStatsText(a2, null) + '.';
               }, { hot: true, disabled: gold < 170 }),
               C('Mài vũ khí toàn quân', '-70 vàng · Sĩ khí +12% trong 130s', function () {
                 G.gold -= 70; addBuff('morale', 130, 'Sĩ khí +12%');
@@ -22470,7 +22525,7 @@
         return null;
       }
       function eventAvailable(type) {
-        if (type === 'smith') return ownedArtifacts(PF()).some(function (a) { return a.rarity + (a.forge || 0) < 4; });
+        if (type === 'smith') return ownedArtifacts(PF()).some(function (a) { return (a.forge || 0) < ART_FORGE_MAX; });
         if (type === 'wanderer') return (G.pools[PF()] || []).length > 0 && playerSquads().length < PLAYER_SQUAD_CAP;
         if (type === 'treasure') return !G.treasure;
         if (type === 'duel') return G.squads.some(function (q) { return q.alive && isAiFac(q.fac); });
@@ -27020,11 +27075,11 @@
         return html + list.map(function (a) {
           var holder = artifactHolder(a), mine = cur === a;
           var st = q ? artStats(a, q.gen) : null;
-          var who = mine ? (st.affinity ? 'Đang cầm · DUYÊN, Công ×2' : 'Đang cầm')
+          var who = mine ? (st.affinity ? 'Đang cầm · DUYÊN, chỉ số +50%' : 'Đang cầm')
             : holder && holder.prisonerOf ? '⛓️ ' + squadName(holder) + ' bị giam, thần khí trên người'
             : holder ? squadName(holder) + ' đang cầm' + (q ? ' · chạm để đổi sang' : '')
-            : st && st.affinity ? 'Trong kho · DUYÊN, Công ×2'
-            : 'Trong kho · duyên ' + unitById(a.affinity).name;
+            : st && st.affinity ? 'Trong kho · DUYÊN, chỉ số +50%'
+            : 'Trong kho · ' + artAffinityText(a);
           var inner = '<canvas data-art-cv="' + a.id + '"></canvas>' +
             '<span class="am"><b><span style="color:' + ART_RARITY[a.rarity].color + '">' + a.name + '</span>' +
             '<i class="rtk2-rar">' + ART_RARITY[a.rarity].name + '</i>' +
@@ -27372,7 +27427,7 @@
               '<canvas data-art-cv="' + art.id + '"></canvas><span><b style="color:' +
               ART_RARITY[art.rarity].color + '">' + art.name + ' · ' + ART_RARITY[art.rarity].name +
               '</b><small>' + artStatsText(art, q.gen) +
-              (art.affinity === q.gen ? ' · DUYÊN: Công thần khí ×2' : ' · Duyên ' + unitById(art.affinity).name) +
+              (art.affinity === q.gen ? ' · DUYÊN: chỉ số thần khí +50%' : ' · ' + artAffinityText(art)) +
               '</small></span></div>'
             : '<div class="rtk5-weapon"><span class="none">👑</span><span><b>Chưa lắp thần khí</b>' +
               '<small>Kho ' + PN() + ' có ' + ownedArtifacts(PF()).length + '/40 món · sự kiện hiếm hoặc tước đoạt trong trận</small></span></div>') +
@@ -27425,7 +27480,7 @@
             '<canvas data-art-cv="' + a.id + '"></canvas>' +
             '<b style="color:' + ART_RARITY[a.rarity].color + '">' + a.name + '</b>' +
             '<small>' + ART_RARITY[a.rarity].name + ' · ' + artStatsText(a, null) + '</small>' +
-            '<small>Duyên ' + unitById(a.affinity).name + ' · Công ×2</small>' +
+            '<small>' + artAffinityText(a) + '</small>' +
             '<small class="who">' + (holder ? (holder.prisonerOf ? '⛓️ ' + squadName(holder) + ' bị giam đang cầm' : squadName(holder) + ' đang cầm') : 'Trong kho') + '</small></button>';
         }).join('') + locked.map(function (a) {
           return '<div class="rtk5-art-slot locked" aria-label="Thần khí chưa tìm thấy">' +
@@ -27441,14 +27496,15 @@
         var holder = artifactHolder(a), st = artStats(a, holder ? holder.gen : null);
         var content = '<div class="rtk5-art-hero"><canvas data-art-cv="' + a.id + '"></canvas>' +
           '<div><h3 style="color:' + ART_RARITY[a.rarity].color + '">' + a.name + '</h3>' +
-          '<p>' + ART_RARITY[a.rarity].name + (a.forge ? ' · đã rèn +' + a.forge + ' bậc' : '') +
-          '<br>Duyên <b>' + unitById(a.affinity).name + '</b> · Công thần khí ×2<br>' +
+          '<p>' + ART_RARITY[a.rarity].name + (a.forge ? ' · đã rèn +' + Math.min(ART_FORGE_MAX, a.forge) + ' cấp' : '') +
+          '<br>' + artAffinityText(a) + '<br>' +
           (holder ? '<b>' + squadName(holder) + '</b> đang cầm' : 'Đang trong kho ' + PN() + '') + '</p></div></div>' +
           '<div class="rtk5-stats">' +
           '<div class="rtk5-stat"><b>+' + st.atk + '%</b><span>Công</span></div>' +
           '<div class="rtk5-stat"><b>+' + st.hp + '%</b><span>Máu</span></div>' +
           '<div class="rtk5-stat"><b>+' + st.skill + '%</b><span>Skill</span></div>' +
           '<div class="rtk5-stat"><b>' + st.special + '%</b><span>' + ART_SPECIAL[a.special] + '</span></div></div>' +
+          (a.desc ? '<p class="rtk2-note">' + a.desc + '</p>' : '') +
           '<p class="rtk2-note">Trang bị là <b>đổi đúng hình vũ khí</b> trên tay tướng trong danh sách, bản đồ và trận đấu. Một tướng cầm một thần khí; lắp cho người khác sẽ tự chuyển món này sang.</p>';
         var dock = holder && holder.prisonerOf
           ? '<p class="rtk2-note">⛓️ <b>' + squadName(holder) + '</b> đang bị giam, thần khí vẫn trên người — chuộc hoặc chiêu hàng mới lấy lại được.</p>'
