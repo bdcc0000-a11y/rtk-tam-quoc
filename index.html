@@ -81,7 +81,6 @@
         white-space: nowrap; letter-spacing: -.2px; min-width: 0;
       }
       .roster-tabs button[aria-pressed="true"] { background: var(--sel-bg); color: var(--sel-ink); }
-      .roster-tabs button[data-tab="troops"] { grid-column: 1 / -1; }
       .contact-grid {
         position: absolute; inset: 0; z-index: 4; display: none; overflow-y: auto;
         overscroll-behavior: contain; padding: 82px 14px 16px;
@@ -2270,6 +2269,7 @@
             <button data-tab="generals" aria-pressed="true">25 Tướng Thục</button>
             <button data-tab="wei" aria-pressed="false">25 Tướng Ngụy</button>
             <button data-tab="wu" aria-pressed="false">25 Tướng Đông Ngô</button>
+            <button data-tab="quan" aria-pressed="false">15 Tướng Quần</button>
             <button data-tab="troops" aria-pressed="false">20 Loại Lính</button>
           </div>
         </section>
@@ -2894,6 +2894,97 @@
     ];
 
     /* =====================================================================
+       15 TƯỚNG QUẦN HÙNG — chư hầu độc lập cuối thời Hán, KHÔNG phải phe
+       chơi được thứ tư: không kinh đô, không vào 5 câu định mệnh. Họ là
+       tướng tự do trấn giữ thành tự do hoặc phiêu bạt xin gia nhập bất kỳ
+       phe nào; theo phe nào thì thành tướng của phe đó (màu, cờ, đội quân
+       đều theo phe chủ). Mỗi người một danh tính riêng: kim quan lông trĩ
+       Lữ Bố, bạo chúa béo Đổng Trác, cờ thế gia Viên Thiệu, ngọc tỷ bên
+       hông Viên Thuật, giáp trắng Công Tôn Toản, khăn cát Mã Đằng, lão
+       tướng Hàn Toại, văn bào Lưu Biểu/Lưu Chương, phất trần đạo gia
+       Trương Lỗ, trượng lão thần Đào Khiêm, kiếm văn Khổng Dung, quạt
+       Giao Châu Sĩ Nhiếp, thương nhanh Trương Tú, thương khiên Cao Thuận.
+       60 kịch bản skill riêng ở SKILL_ANIMS, cơ chế trận ở SKILL_KITS.
+       ===================================================================== */
+    var QUAN_HUNG = [
+      makeGeneral({ id: 'lubo', faction: 'quan', name: 'Lữ Bố', title: 'Chiến Thần · Lữ Phụng Tiên', weapon: 'halberd', weaponLabel: 'Phương Thiên Họa Kích', grip: 'two',
+        scale: 1.29, bulk: 1.20, headwear: 'phoenix', beard: 'none', outfit: 'armor', helm: '#c9962a', runFreq: 2.4, stride: 0.19, runLean: 0.30,
+        colors: ['#3a2a33', '#1d141d', '#5c4450', '#8f1408', '#5c0c04', '#f0cd6a'], vfx: '#ff2e1a', vfxLight: '#ffc0a0', dmg: 1.11,
+        look: 'Kim quan tam xoa cắm hai lông trĩ dài, giáp thú diện thôn đầu đen tía viền vàng, choàng đỏ như lửa, hai tay Phương Thiên Họa Kích hai lưỡi trăng — nhân trung Lữ Bố, mã trung Xích Thố.',
+        skills: ['Phương Thiên Liên Kích', 'Xích Thố Xung Trận', 'Chiến Thần Uy Áp', 'Nhân Trung Lữ Bố'] }),
+      makeGeneral({ id: 'dongtrac', faction: 'quan', name: 'Đổng Trác', title: 'Thái Sư · Bạo Chúa Lạc Dương', weapon: 'saber', weaponLabel: 'Đao thái sư', grip: 'one',
+        scale: 1.24, bulk: 1.42, headwear: 'crown', beard: 'wildShort', outfit: 'robe', helm: '#1d1026', runFreq: 1.95, runLean: 0.20,
+        colors: ['#2c1a3a', '#170d20', '#46305c', '#5c0c14', '#38060c', '#e0a52e'], vfx: '#8e2ed9', vfxLight: '#d8a8ff', dmg: 1.06,
+        look: 'Thân béo đô nhất roster, miện thái sư, râu xồm, bào đen tía thêu vàng choàng đỏ máu, đao thái sư một tay khí tím đen.',
+        skills: ['Thái Sư Áp Chế', 'Hỏa Thiêu Lạc Dương', 'Tây Lương Thiết Vệ', 'Bạo Chúa Thiên Hạ'] }),
+      makeGeneral({ id: 'vienthieu', faction: 'quan', name: 'Viên Thiệu', title: 'Bốn Đời Tam Công · Viên Bản Sơ', weapon: 'sword', weaponLabel: 'Kiếm thế gia', grip: 'one',
+        scale: 1.23, bulk: 1.12, headwear: 'helmet', beard: 'short', outfit: 'armor', helm: '#c9962a', runFreq: 2.2, runLean: 0.22,
+        colors: ['#b8a06a', '#7c6838', '#e0cc96', '#4a2c5e', '#2e1a3c', '#f0cd6a'], vfx: '#e8b62e', vfxLight: '#ffeeb8', dmg: 1.05,
+        look: 'Giáp vàng đồng choàng tía thế gia, mũ vàng chùm lông tía, râu ngắn, kiếm thế gia tua vàng của nhà bốn đời tam công.',
+        skills: ['Thế Gia Kiếm Khí', 'Hiệu Triệu Chư Hầu', 'Hà Bắc Quân Trận', 'Vạn Quân Quy Kỳ'] }),
+      makeGeneral({ id: 'vienthuat', faction: 'quan', name: 'Viên Thuật', title: 'Trọng Gia · Ngọc Tỷ Truyền Quốc', weapon: 'sword', weaponLabel: 'Kiếm xưng đế', grip: 'one', jadeSeal: 1,
+        scale: 1.21, bulk: 1.14, headwear: 'crown', beard: 'short', outfit: 'robe', helm: '#2c0c08', runFreq: 2.15, runLean: 0.20,
+        colors: ['#a8261a', '#66130c', '#c94a34', '#1d1410', '#100a08', '#f0cd6a'], vfx: '#25d9a0', vfxLight: '#b0ffe8', dmg: 1.02,
+        look: 'Miện đế, bào đỏ thẫm thêu vàng choàng đen, ngọc tỷ truyền quốc xanh ngọc đeo bên hông phát sáng, kiếm xưng đế khí ngọc.',
+        skills: ['Ngọc Tỷ Quang Hoa', 'Xưng Đế Thọ Xuân', 'Thiên Mệnh Hộ Thể', 'Truyền Quốc Ngọc Tỷ'] }),
+      makeGeneral({ id: 'congton', faction: 'quan', name: 'Công Tôn Toản', title: 'Bạch Mã Tướng Quân · Công Tôn Bá Khuê', weapon: 'spear', weaponLabel: 'Thương bạch mã', grip: 'two',
+        scale: 1.25, bulk: 1.12, headwear: 'helmet', beard: 'short', outfit: 'armor', helm: '#d7dee8', runFreq: 2.5, stride: 0.19,
+        colors: ['#e8edf2', '#aebac6', '#fafcfe', '#dfe6ee', '#b8c4d2', '#4a7ec4'], vfx: '#9fc6e8', vfxLight: '#ffffff', dmg: 1.07,
+        look: 'Giáp trắng tuyết choàng trắng viền lam, mũ bạc chùm lông trắng, thương bạch mã tua trắng — chủ tướng Bạch Mã Nghĩa Tòng.',
+        skills: ['Bạch Mã Thương Pháp', 'Bạch Mã Nghĩa Tòng', 'U Châu Phong Khí', 'Vạn Mã Bôn Đằng'] }),
+      makeGeneral({ id: 'madang', faction: 'quan', name: 'Mã Đằng', title: 'Tây Lương · Mã Thọ Thành', weapon: 'spear', weaponLabel: 'Thương sa mạc Tây Lương', grip: 'two',
+        scale: 1.24, bulk: 1.16, headwear: 'cap', beard: 'short', outfit: 'armor', helm: '#a87c42', runFreq: 2.35,
+        colors: ['#a87c42', '#6e4e22', '#c9a45c', '#7a3a1c', '#4e2410', '#e8d8a8'], vfx: '#d98a2e', vfxLight: '#ffe0ae', dmg: 1.06,
+        look: 'Giáp cát nâu choàng đất đỏ, khăn cát sa mạc, râu ngắn, thương Tây Lương tua cát — cha của Cẩm Mã Siêu, chủ kỵ binh Lương Châu.',
+        skills: ['Lương Châu Thương', 'Sa Mạc Thiết Kỵ', 'Phong Sa Hộ Thể', 'Mã Gia Quân Tây Lương'] }),
+      makeGeneral({ id: 'hantoai', faction: 'quan', name: 'Hàn Toại', title: 'Lão Tướng Lương Châu · Hàn Văn Ước', weapon: 'dao', weaponLabel: 'Đao Lương Châu', grip: 'two',
+        scale: 1.21, bulk: 1.12, headwear: 'helmet', beard: 'whiteShort', outfit: 'armor', helm: '#4a4038', runFreq: 2.2,
+        colors: ['#5c5248', '#38302a', '#7e7264', '#2e3a2c', '#1a241a', '#c98a4a'], vfx: '#c98a4a', vfxLight: '#f0d8ae', dmg: 1.03,
+        look: 'Giáp xám nâu cũ choàng rêu sẫm, râu bạc ngắn, đao Lương Châu hai tay — cáo già chín bộ Lương Châu, mưu mẹo hơn sức.',
+        skills: ['Lão Mưu Đao Pháp', 'Ly Gián Kế', 'Cáo Già Ẩn Nhẫn', 'Lương Châu Cửu Bộ'] }),
+      makeGeneral({ id: 'luubieu', faction: 'quan', name: 'Lưu Biểu', title: 'Kinh Châu Mục · Lưu Cảnh Thăng', weapon: 'sword', weaponLabel: 'Kiếm Kinh Châu', grip: 'one',
+        scale: 1.22, bulk: 1.10, headwear: 'scholar', beard: 'long', outfit: 'robe', helm: '#1a3324', runFreq: 2.1, runLean: 0.18,
+        colors: ['#2e5a3e', '#1a3826', '#447e58', '#6e5a34', '#453a1c', '#c9e6c2'], vfx: '#4a9e6e', vfxLight: '#c2f0d0', dmg: 1.01,
+        look: 'Bào xanh rêu đậm choàng nâu đất, mũ châu mục cánh cao, râu dài, kiếm văn Kinh Châu — một mình vào Kinh Châu, giữ tám quận yên ổn.',
+        skills: ['Kinh Châu Văn Kiếm', 'An Dân Thủ Thổ', 'Tường Thành Kinh Châu', 'Bát Quận Quy Tâm'] }),
+      makeGeneral({ id: 'luuchuong', faction: 'quan', name: 'Lưu Chương', title: 'Ích Châu Mục · Lưu Quý Ngọc', weapon: 'sword', weaponLabel: 'Kiếm Ích Châu', grip: 'one',
+        scale: 1.20, bulk: 1.12, headwear: 'scholar', beard: 'short', outfit: 'robe', helm: '#33244a', runFreq: 2.1, runLean: 0.18,
+        colors: ['#6a5a8e', '#443662', '#8d7ab0', '#3a3a4a', '#242430', '#d8c8f0'], vfx: '#9a7ee0', vfxLight: '#e0d0ff', dmg: 0.98,
+        look: 'Bào tím nhạt choàng xám đá, mũ châu mục, râu ngắn, kiếm Ích Châu — mềm yếu nhưng ngồi trên thiên hiểm Thục đạo, ai đánh cũng mỏi.',
+        skills: ['Thục Đạo Kiếm', 'Hiểm Địa Kiếm Các', 'Bế Quan Tự Thủ', 'Kiếm Môn Thiên Hiểm'] }),
+      makeGeneral({ id: 'truonglo', faction: 'quan', name: 'Trương Lỗ', title: 'Ngũ Đấu Mễ Đạo · Trương Công Kỳ', weapon: 'whisk', weaponLabel: 'Phất trần đạo gia', grip: 'one',
+        scale: 1.20, bulk: 1.04, headwear: 'cap', beard: 'goatee', outfit: 'robe', helm: '#173a3a', runFreq: 2.15, runLean: 0.18,
+        colors: ['#e2ece8', '#aebcae', '#f6faf6', '#176e64', '#0c453e', '#c9962a'], vfx: '#2ec9c0', vfxLight: '#b0fff8', dmg: 1.03,
+        look: 'Đạo bào trắng choàng ngọc, khăn đạo búi cao, râu chòm, phất trần lông trắng một tay — thiên sư Ngũ Đấu Mễ Đạo giữ Hán Trung ba mươi năm.',
+        skills: ['Linh Phù Đạo Thuật', 'Ngũ Đấu Mễ Thương', 'Đạo Pháp Hộ Thân', 'Thiên Sư Giáng Lâm'] }),
+      makeGeneral({ id: 'daokhiem', faction: 'quan', name: 'Đào Khiêm', title: 'Từ Châu Mục · Đào Cung Tổ', weapon: 'cane', weaponLabel: 'Trượng lão thần', grip: 'one',
+        scale: 1.18, bulk: 1.06, headwear: 'scholar', beard: 'whiteLong', outfit: 'robe', helm: '#4a3420', runFreq: 2.0, runLean: 0.16,
+        colors: ['#7a5c3a', '#4e3a1e', '#9a7c54', '#3a2c1c', '#241a10', '#e8d8ae'], vfx: '#d9b46a', vfxLight: '#fff0c8', dmg: 0.97,
+        look: 'Bào nâu trầm lão thần, râu bạc dài tới ngực, trượng gỗ đầu chim cưu — người ba lần nhường Từ Châu cho Lưu Bị.',
+        skills: ['Nhân Hậu Trượng Pháp', 'Nhượng Từ Châu', 'Lão Thần Hộ Dân', 'Từ Châu Nhân Đức'] }),
+      makeGeneral({ id: 'khongdung', faction: 'quan', name: 'Khổng Dung', title: 'Bắc Hải Thái Thú · Khổng Văn Cử', weapon: 'sword', weaponLabel: 'Kiếm văn Bắc Hải', grip: 'one',
+        scale: 1.19, bulk: 1.02, headwear: 'scholar', beard: 'short', outfit: 'robe', helm: '#1a2c4e', runFreq: 2.25, runLean: 0.20,
+        colors: ['#dfe6ee', '#a8b4c4', '#f4f8fc', '#22406e', '#13233e', '#7ec3ff'], vfx: '#4a7ee0', vfxLight: '#c2dcff', dmg: 0.99,
+        look: 'Bào trắng xanh choàng lam đậm, mũ văn thần cánh cao, kiếm văn Bắc Hải — hậu duệ Khổng Tử, văn khí ngút trời, dám tranh biện với Tào Tháo.',
+        skills: ['Văn Khí Kiếm', 'Tranh Biện Triều Đường', 'Nhượng Lê Chi Đức', 'Bắc Hải Văn Tinh'] }),
+      makeGeneral({ id: 'sinhiep', faction: 'quan', name: 'Sĩ Nhiếp', title: 'Giao Châu Mục · Sĩ Ngạn Uy', weapon: 'fan', weaponLabel: 'Quạt Giao Châu', grip: 'one',
+        scale: 1.19, bulk: 1.05, headwear: 'scholar', beard: 'whiteLong', outfit: 'robe', helm: '#0a3a3a', runFreq: 2.05, runLean: 0.18,
+        colors: ['#12665e', '#0a403c', '#1d8a7e', '#c9b48e', '#96805e', '#a0f0e0'], vfx: '#1eb8a0', vfxLight: '#a0f0e0', dmg: 1.02,
+        look: 'Bào xanh biển choàng cát, râu bạc dài, quạt lông Giao Châu — giữ Giao Châu bốn mươi năm yên ổn giữa loạn thế, dân gọi Sĩ Vương.',
+        skills: ['Nam Hải Phong Phiến', 'An Phủ Giao Châu', 'Thủy Thổ Hộ Dân', 'Lĩnh Nam Triều Tịch'] }),
+      makeGeneral({ id: 'truongtu', faction: 'quan', name: 'Trương Tú', title: 'Uyển Thành · Trương Hựu Tế', weapon: 'spear', weaponLabel: 'Thương Uyển Thành', grip: 'two',
+        scale: 1.24, bulk: 1.10, headwear: 'helmet', beard: 'short', outfit: 'armor', helm: '#2c2440', runFreq: 2.6, stride: 0.19,
+        colors: ['#3a3350', '#221c33', '#554a72', '#171226', '#0d0a18', '#b8a0ff'], vfx: '#8a6aff', vfxLight: '#d8c8ff', dmg: 1.08,
+        look: 'Giáp xám tím choàng đen tía, mũ sẫm chùm lông tím, thương Uyển Thành tua tím — thương pháp Bách Điểu Triều Phượng, dạ tập khiến Tào Tháo mất con trưởng.',
+        skills: ['Bách Điểu Triều Phượng', 'Uyển Thành Dạ Tập', 'Thương Thần Ẩn Thân', 'Phượng Hoàng Thương'] }),
+      makeGeneral({ id: 'caothuan', faction: 'quan', name: 'Cao Thuận', title: 'Hãm Trận Doanh · Cao Thuận', weapon: 'shieldSpear', weaponLabel: 'Thương + khiên hãm trận', grip: 'shield', shieldScale: 1.08,
+        scale: 1.25, bulk: 1.18, headwear: 'helmet', beard: 'short', outfit: 'armor', helm: '#33383f', runFreq: 2.3, runLean: 0.28,
+        colors: ['#454c56', '#282d34', '#646e7a', '#1d2126', '#12151a', '#e0e6ee'], vfx: '#aebac6', vfxLight: '#ffffff', dmg: 1.07,
+        look: 'Giáp thép đen không một điểm màu thừa, mũ thép, thương một tay khiên hãm trận một tay — bảy trăm Hãm Trận Doanh đánh đâu thủng đó, kỷ luật như thép.',
+        skills: ['Hãm Trận Thương', 'Phá Trận Xung Phong', 'Kỷ Luật Thép', 'Hãm Trận Doanh'] })
+    ];
+
+    /* =====================================================================
        20 LOẠI LÍNH — cùng xương 11 khớp với tướng nhưng scale ~0,62
        (Quan Vũ 1,25 nên lính cao đúng khoảng 1/2 tướng). Mỗi loại chỉ có
        đánh thường + 1 skill; kịch bản riêng nằm ở TROOP_ANIMS bên dưới.
@@ -3018,8 +3109,8 @@
         colors: ['#b03a12', '#6e2006', '#d95c26', '#7a2a0c', '#4a1804', '#ffd23e'], vfx: '#ff6a1e', vfxLight: '#ffd23e',
         look: 'Bào đỏ cam, mũ pháp binh cánh cao, gậy đầu ngọc lửa.' })
     ];
-    UNITS = STICK_UNITS.concat(GENERALS, WEI, WU, TROOPS);
-    function rosterFor(tab) { return tab === 'wei' ? WEI : tab === 'wu' ? WU : tab === 'troops' ? TROOPS : tab === 'generals' ? GENERALS : STICK_UNITS; }
+    UNITS = STICK_UNITS.concat(GENERALS, WEI, WU, QUAN_HUNG, TROOPS);
+    function rosterFor(tab) { return tab === 'wei' ? WEI : tab === 'wu' ? WU : tab === 'quan' ? QUAN_HUNG : tab === 'troops' ? TROOPS : tab === 'generals' ? GENERALS : STICK_UNITS; }
     function vfxRgb(u) { return hexRgb(u.vfx || '#2edc82').join(','); }
     function vfxLightRgb(u) { return hexRgb(u.vfxLight || '#a9f5c8').join(','); }
     function dmgOf(u, base) { return Math.round(base * (u.dmg || 1)); }
@@ -3071,7 +3162,7 @@
 
 
     /* ---- Tư thế tướng Thục theo loại vũ khí (chung xương, vũ khí bám socket) ---- */
-    function isPole(u) { return ['snake', 'spear', 'dao', 'bigdao', 'guandao', 'axe', 'mace', 'pike', 'hammer'].indexOf(u.weapon) >= 0; }
+    function isPole(u) { return ['snake', 'spear', 'dao', 'bigdao', 'guandao', 'axe', 'mace', 'pike', 'hammer', 'halberd'].indexOf(u.weapon) >= 0; }
     function isRanged(u) { return u.weapon === 'bow' || u.weapon === 'crossbow'; }
     function offHandPose(p, u, t) {
       var s = p.shoulder, sw = Math.sin((t || 0) * 3.1);
@@ -3098,7 +3189,7 @@
     }
     function generalIdlePose(u, t) {
       var br = Math.sin(t * 2.1), sw = Math.sin(t * 2.1 + 0.7);
-      var caster = u.weapon === 'fan' || u.weapon === 'staff' || u.weapon === 'flowerFan';
+      var caster = ['fan', 'staff', 'flowerFan', 'whisk', 'cane'].indexOf(u.weapon) >= 0;
       var p = makeFrame({ time: t, lean: (caster ? 0.05 : 0.09) + br * 0.010, headTilt: -0.04,
                           pelvisH: 0.405 + br * 0.003,
                           footF: { x: 0.14, y: 0 }, footB: { x: -0.14, y: 0 }, capeFlare: 0.10 });
@@ -3111,8 +3202,10 @@
         gripOneHand(p, rel(s, 0.165, 0.165 + sw * 0.006), -0.16 + sw * 0.03); offHandPose(p, u, t);
       } else if (u.weapon === 'fan' || u.weapon === 'flowerFan') {
         gripOneHand(p, rel(s, 0.175, 0.115 + sw * 0.010), -0.62 + sw * 0.09); offHandPose(p, u, t);
-      } else if (u.weapon === 'staff') {
+      } else if (u.weapon === 'staff' || u.weapon === 'cane') {
         gripOneHand(p, rel(s, 0.16, 0.14 + sw * 0.005), -1.38 + sw * 0.03); offHandPose(p, u, t);
+      } else if (u.weapon === 'whisk') {
+        gripOneHand(p, rel(s, 0.175, 0.12 + sw * 0.008), -0.95 + sw * 0.07); offHandPose(p, u, t);
       } else if (u.grip === 'shield') {
         gripOneHand(p, rel(s, 0.13, 0.07 + sw * 0.006), -0.95 + sw * 0.04); offHandPose(p, u, t);
       } else {
@@ -3139,8 +3232,8 @@
       } else if (u.weapon === 'bow') {
         gripOneHand(p, rel(s, 0.14 - 0.05 * sn, 0.15), -0.30 + Math.sin(2 * th) * 0.06);
         p.handB = rel(s, 0.005 + 0.145 * sn, 0.205 - 0.035 * Math.abs(sn));
-      } else if (u.weapon === 'fan' || u.weapon === 'staff' || u.weapon === 'flowerFan') {
-        gripOneHand(p, rel(s, 0.14 - 0.04 * sn, 0.11), (u.weapon === 'staff' ? -1.25 : -0.85) + Math.sin(2 * th) * 0.07);
+      } else if (['fan', 'staff', 'flowerFan', 'whisk', 'cane'].indexOf(u.weapon) >= 0) {
+        gripOneHand(p, rel(s, 0.14 - 0.04 * sn, 0.11), (u.weapon === 'staff' || u.weapon === 'cane' ? -1.25 : -0.85) + Math.sin(2 * th) * 0.07);
         p.handB = rel(s, 0.005 + 0.13 * sn, 0.20 - 0.03 * Math.abs(sn));
       } else if (u.grip === 'shield') {
         gripOneHand(p, rel(s, 0.10 - 0.06 * sn, 0.10), -0.70 - 0.18 * sn);
@@ -4244,7 +4337,45 @@
         seg(c, { x: -r * 1.06, y: 0.052 }, { x: r * 1.08, y: 0.026 }, 0.028, '#a87a1c');
         seg(c, { x: -r * 1.06, y: 0.044 }, { x: r * 1.08, y: 0.018 }, 0.009, '#f0cd6a');
       }
-      if (u.headwear === 'crown') {
+      if (u.headwear === 'phoenix') { /* kim quan tam xoa + hai lông trĩ dài Lữ Bố */
+        ribbons('#c62b20', '#7c1610');
+        for (var pf = 0; pf < 2; pf++) { /* lông trĩ vút cao rồi rủ sau, đung đưa theo bước */
+          var sway = Math.sin(t * 5.2 + pf * 1.4) * 0.035 - p.capeFlare * 0.16;
+          var bx = -r * 0.18 + pf * r * 0.42, by = -r * 1.30;
+          var tx = bx - 0.30 - pf * 0.10 + sway, ty = by - 0.42 + pf * 0.10;
+          c.beginPath(); c.moveTo(bx, by);
+          c.quadraticCurveTo(bx - 0.04 + sway * 0.4, by - 0.34, tx, ty);
+          c.strokeStyle = pf ? '#8a5a2b' : '#6e4520'; c.lineWidth = 0.020; c.lineCap = 'round'; c.stroke();
+          for (var pb = 1; pb <= 6; pb++) { /* vằn lông + mắt lông trĩ ở đầu */
+            var q = pb / 7;
+            var qx = lerp(bx, tx, q) + Math.sin(q * Math.PI) * 0.05, qy = lerp(by, ty, q) - Math.sin(q * Math.PI) * 0.10;
+            seg(c, { x: qx - 0.035, y: qy + 0.020 }, { x: qx + 0.030, y: qy - 0.026 }, 0.010, pb % 2 ? '#c9962a' : '#3a2a1c');
+          }
+          c.save(); c.translate(tx, ty); c.rotate(-0.7 + sway);
+          c.beginPath(); c.ellipse(0, 0, 0.045, 0.085, 0, 0, TAU);
+          c.fillStyle = '#14665e'; c.fill(); c.strokeStyle = '#c9962a'; c.lineWidth = 0.010; c.stroke();
+          c.beginPath(); c.ellipse(0, 0, 0.026, 0.055, 0, 0, TAU); c.fillStyle = '#22406e'; c.fill();
+          disc(c, 0, -0.010, 0.016, '#c62b20'); disc(c, 0, -0.010, 0.007, '#f0cd6a');
+          c.restore();
+        }
+        var hair2 = arcPts(0, -0.002, r * 1.10, -205, 22, 24);
+        poly(c, hair2.concat([[r * 0.92, 0.030], [-r * 0.98, 0.055]]), '#171216', 'rgba(0,0,0,0.85)', 0.007);
+        disc(c, -r * 0.10, -r * 1.22, 0.052, '#171216'); /* búi tóc dưới kim quan */
+        [-0.62, 0, 0.62].forEach(function (pr, pi2) { /* tam xoa vàng */
+          var px = pr * r * 0.72 - r * 0.10, ph = pi2 === 1 ? 0.20 : 0.145;
+          seg(c, { x: px, y: -r * 1.08 }, { x: px + pr * 0.035, y: -r * 1.08 - ph }, 0.022, '#a87a1c');
+          seg(c, { x: px, y: -r * 1.08 }, { x: px + pr * 0.035, y: -r * 1.08 - ph }, 0.011, '#f0cd6a');
+          disc(c, px + pr * 0.035, -r * 1.10 - ph, pi2 === 1 ? 0.030 : 0.023, '#c9962a');
+          disc(c, px + pr * 0.035, -r * 1.10 - ph, pi2 === 1 ? 0.017 : 0.012, '#c62b20');
+        });
+        c.save(); c.beginPath(); c.arc(0, 0, r * 1.13, 0, TAU); c.clip();
+        c.fillStyle = '#a87a1c'; c.fillRect(-r * 1.25, -0.082, r * 2.5, 0.058);
+        c.fillStyle = '#f0cd6a'; c.fillRect(-r * 1.25, -0.082, r * 2.5, 0.018);
+        c.restore();
+        for (var gm = 0; gm < 5; gm++)
+          disc(c, lerp(-r * 0.85, r * 0.95, gm / 4), -0.053, 0.014, gm === 2 ? '#c62b20' : '#2c1a08');
+        disc(c, r * 0.30, -0.053, 0.028, '#8f1408'); disc(c, r * 0.30, -0.053, 0.016, '#ff5a3e');
+      } else if (u.headwear === 'crown') {
         ribbons(C[3], C[4]);
         dome('#2c2c34', '#4a4a56', '#17171e');
         poly(c, [[-r * 0.95, -0.075], [r * 0.95, -0.095], [r * 1.05, -0.155], [-r * 1.05, -0.135]], '#c9962a', OUT, 0.008);
@@ -4378,8 +4509,8 @@
       ['thanhLong','Thanh Long Yển Nguyệt Đao',4,'guandao','#2edc82','quanyu','crit'],
       ['xaMau','Trượng Bát Xà Mâu',3,'snake','#e5482e','truongphi','crit'],
       ['longDam','Long Đảm Thương',3,'spear','#7ec3ff','trieuvan','cd'],
-      ['phuongThien','Phương Thiên Họa Kích',4,'halberd','#ff5a3e',null,'crit',
-        'Kích của <b>Lữ Bố</b>, Chiến Thần vô song. Lữ Bố không thuộc ba phe Ngụy–Thục–Ngô nên món này vô chủ: tướng nào cầm cũng chỉ hưởng chỉ số gốc, không ai có duyên.'],
+      ['phuongThien','Phương Thiên Họa Kích',4,'halberd','#ff5a3e','lubo','crit',
+        'Kích của <b>Lữ Bố</b>, Chiến Thần vô song — nhân trung Lữ Bố, mã trung Xích Thố. Lữ Bố là tướng Quần Hùng trấn giữ thành lớn hoặc thành trung tâm; thu phục được người rồi trao lại kích này là duyên trọn, chỉ số thần khí +50%.'],
       ['yThien','Ỷ Thiên Kiếm',4,'sword','#5ec8ff','caocao','crit'],
       ['thanhCong','Diệu Tài Thần Thương',3,'spear','#3ed9c4','hahouyuan','cd'],
       ['coDinh','Cổ Đĩnh Đao',2,'saber','#ff8a2e','tonkien','crit'],
@@ -4428,7 +4559,7 @@
        11 lần lăn cầu tuyết. Rèn (forge) là bonus CỘNG RIÊNG mỗi cấp
        +3% Công / +2% Máu / +3% Skill, tối đa +3 cấp, không gộp vào bậc nên
        món bậc Thần rèn vẫn tăng chỉ số thật. Mỗi tướng tối đa 1 món duyên;
-       Phương Thiên Họa Kích của Lữ Bố để vô chủ (affinity null). */
+       Phương Thiên Họa Kích duyên Lữ Bố từ khi tướng Quần Hùng vào game. */
     var ART_FORGE_MAX = 3;
     function artStats(a, genId) {
       if (!a) return null;
@@ -4785,7 +4916,65 @@
       function bladeSteel(pts) {
         poly(c, pts, STEEL, OUT, 0.008);
       }
-      if (u.weapon === 'spear') {
+      if (u.weapon === 'halberd') { /* Phương Thiên Họa Kích: mũi thương + hai lưỡi trăng đối xứng */
+        shaft(-0.64, 0.70, 0.038); weaponQiGlow(c, u, qi, 0.42, 1.14); tassel(0.62, '#b3271e');
+        bladeSteel([[0.68, -0.034], [0.84, -0.046], [1.14, 0], [0.84, 0.046], [0.68, 0.034]]);
+        poly(c, [[0.69, -0.031], [0.84, -0.042], [1.11, -0.002], [0.69, 0]], STEEL_L, null);
+        seg(c, { x: 0.70, y: 0 }, { x: 1.08, y: 0 }, 0.007, STEEL_D);
+        [-1, 1].forEach(function (d) { /* lưỡi trăng vẽ tay, cong ngược về cán */
+          c.beginPath();
+          c.moveTo(0.60, 0.018 * d);
+          c.quadraticCurveTo(0.86, 0.10 * d, 0.92, 0.34 * d);
+          c.quadraticCurveTo(0.80, 0.24 * d, 0.70, 0.20 * d);
+          c.quadraticCurveTo(0.76, 0.10 * d, 0.68, 0.045 * d);
+          c.quadraticCurveTo(0.62, 0.030 * d, 0.60, 0.018 * d);
+          c.closePath(); c.fillStyle = STEEL; c.fill();
+          c.strokeStyle = OUT; c.lineWidth = 0.009; c.lineJoin = 'round'; c.stroke();
+          c.beginPath();
+          c.moveTo(0.66, 0.045 * d);
+          c.quadraticCurveTo(0.85, 0.12 * d, 0.90, 0.31 * d);
+          c.strokeStyle = 'rgba(255,214,196,0.95)'; c.lineWidth = 0.010; c.lineCap = 'round'; c.stroke();
+          seg(c, { x: 0.64, y: 0.030 * d }, { x: 0.74, y: 0.16 * d }, 0.012, '#c9962a');
+        });
+        disc(c, 0.65, 0, 0.052, '#c9962a'); disc(c, 0.65, 0, 0.032, '#8f1408');
+        disc(c, 0.65, 0, 0.016, '#ff5a3e');
+      } else if (u.weapon === 'whisk') { /* phất trần đạo gia Trương Lỗ: chùm lông trắng bay theo tay */
+        weaponQiGlow(c, u, qi, 0.10, 0.62);
+        seg(c, { x: -0.14, y: 0 }, { x: 0.20, y: 0 }, 0.030, '#3d2812');
+        seg(c, { x: -0.14, y: -0.007 }, { x: 0.20, y: -0.007 }, 0.014, '#6e4a22');
+        disc(c, -0.16, 0, 0.024, '#c9962a');
+        seg(c, { x: -0.17, y: 0.01 }, { x: -0.24, y: 0.11 + Math.sin(t * 5) * 0.012 }, 0.010, '#c62b20');
+        disc(c, 0.21, 0, 0.038, '#14665e'); disc(c, 0.21, 0, 0.022, '#c9962a');
+        var sag2 = 0.16 - clamp(qi, 0, 1) * 0.12 - clamp((p.capeFlare || 0) - 0.12, 0, 0.5) * 0.14;
+        for (var wi3 = 0; wi3 < 13; wi3++) {
+          var spread = (wi3 - 6) / 6;
+          var ex = 0.62 + (1 - Math.abs(spread)) * 0.10, ey = spread * 0.13 + sag2 + Math.sin(t * 7 + wi3 * 1.3) * 0.014;
+          c.beginPath(); c.moveTo(0.22, 0);
+          c.quadraticCurveTo(0.42, spread * 0.06 + sag2 * 0.3, ex, ey);
+          c.strokeStyle = wi3 % 2 ? 'rgba(226,236,232,0.92)' : 'rgba(250,252,248,0.98)';
+          c.lineWidth = 0.013 - Math.abs(spread) * 0.004; c.lineCap = 'round'; c.stroke();
+        }
+        disc(c, 0.30, 0.055, 0.030, '#c9962a'); /* hồ lô thuốc treo cán */
+        disc(c, 0.30, 0.020, 0.017, '#a87a1c');
+      } else if (u.weapon === 'cane') { /* trượng cưu lão thần Đào Khiêm: đầu chim cưu + tua lụa */
+        shaft(-0.40, 0.64, 0.032); weaponQiGlow(c, u, qi, 0.42, 0.82);
+        c.save(); c.translate(0.68, 0); c.rotate(0.5);
+        c.beginPath(); c.ellipse(0, 0, 0.085, 0.052, -0.25, 0, TAU);
+        c.fillStyle = '#8a6a42'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 0.008; c.stroke();
+        c.beginPath(); c.ellipse(-0.018, -0.012, 0.055, 0.030, -0.35, 0, TAU);
+        c.fillStyle = '#a8845a'; c.fill();
+        disc(c, 0.082, -0.052, 0.034, '#8a6a42');
+        poly(c, [[0.108, -0.062], [0.175, -0.045], [0.110, -0.032]], '#c9962a', OUT, 0.006);
+        disc(c, 0.090, -0.058, 0.008, '#1d1410');
+        poly(c, [[-0.075, 0.010], [-0.19, 0.075], [-0.16, 0.115], [-0.055, 0.055]], '#6e5230', OUT, 0.007);
+        c.restore();
+        disc(c, 0.64, 0, 0.034, '#c9962a');
+        for (var rb = 0; rb < 3; rb++) {
+          c.beginPath(); c.moveTo(0.60, 0.02);
+          c.quadraticCurveTo(0.50 - rb * 0.03, 0.14 + rb * 0.03, 0.42 - rb * 0.05 + Math.sin(t * 5 + rb) * 0.014, 0.24 + rb * 0.035);
+          c.strokeStyle = rb % 2 ? '#c9b48e' : '#8f1f16'; c.lineWidth = 0.014; c.lineCap = 'round'; c.stroke();
+        }
+      } else if (u.weapon === 'spear') {
         shaft(-0.62, 0.70); weaponQiGlow(c, u, qi, 0.45, 1.04); tassel(0.66, C[5] === '#f0cd6a' ? '#b3271e' : C[3]);
         bladeSteel([[0.68, -0.034], [0.80, -0.046], [1.05, 0], [0.80, 0.046], [0.68, 0.034]]);
         poly(c, [[0.69, -0.031], [0.80, -0.042], [1.03, -0.002], [0.69, 0]], STEEL_L, null);
@@ -5840,6 +6029,23 @@
         c.restore();
       }
 
+      if (u.jadeSeal) { /* ngọc tỷ truyền quốc đeo hông Viên Thuật, phát sáng ngọc */
+        var jsx = p.pelvis.x + 0.085, jsy = p.pelvis.y + 0.045 + Math.sin(p.time * 6) * (0.004 + p.capeFlare * 0.014);
+        seg(c, { x: p.pelvis.x + 0.045, y: p.pelvis.y - 0.015 }, { x: jsx, y: jsy - 0.045 }, 0.011, '#c9962a');
+        c.save(); c.globalCompositeOperation = 'lighter';
+        c.beginPath(); c.ellipse(jsx, jsy, 0.085, 0.075, 0, 0, TAU);
+        c.fillStyle = 'rgba(37,217,160,' + (0.16 + 0.10 * Math.sin(p.time * 3.4)) + ')'; c.fill();
+        c.restore();
+        c.save(); c.translate(jsx, jsy); c.rotate(Math.sin(p.time * 6) * 0.10);
+        poly(c, [[-0.048, -0.010], [0.048, -0.010], [0.042, 0.045], [-0.042, 0.045]], '#12665e', OUT, 0.007);
+        poly(c, [[-0.048, -0.010], [0.048, -0.010], [0.036, -0.030], [-0.036, -0.030]], '#1d9e8a', OUT, 0.006);
+        c.beginPath(); c.ellipse(0, -0.045, 0.034, 0.020, 0, Math.PI, TAU);
+        c.fillStyle = '#25d9a0'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 0.006; c.stroke();
+        disc(c, 0.030, -0.058, 0.014, '#25d9a0'); /* đầu rồng trên tỷ */
+        seg(c, { x: -0.030, y: 0.045 }, { x: -0.040, y: 0.115 }, 0.010, '#f0cd6a');
+        seg(c, { x: 0.030, y: 0.045 }, { x: 0.042, y: 0.115 }, 0.010, '#c62b20');
+        c.restore();
+      }
       if (u.bells) { /* chuông vàng quanh thắt lưng Cam Ninh, reo theo bước chạy */
         for (var bl = 0; bl < 6; bl++) {
           var blx = p.pelvis.x - 0.085 + bl * 0.034;
@@ -6847,7 +7053,7 @@
       if (['axe', 'hammer', 'mace', 'mallet'].indexOf(w) >= 0) return 'heavy';
       if (['spear', 'snake', 'pike', 'halberd', 'shieldSpear', 'dualJi'].indexOf(w) >= 0) return 'spear';
       if (['dagger', 'short', 'dual', 'dualDao'].indexOf(w) >= 0) return 'dagger';
-      if (['staff', 'fireStaff', 'medicStaff', 'sticks', 'orb'].indexOf(w) >= 0) return 'staff';
+      if (['staff', 'fireStaff', 'medicStaff', 'sticks', 'orb', 'whisk', 'cane'].indexOf(w) >= 0) return 'staff';
       if (w === 'fan' || w === 'flowerFan') return 'fan';
       if (w === 'whip') return 'whip';
       if (w === 'shield') return 'shield';
@@ -10161,6 +10367,41 @@
         K(.52, { x: .16, lean: .50, h: .356, ang: -.04 + ab, gx: .24, gy: .06, offX: .16, offY: .14, q: 1, cape: .68, e: 'in' });
         K(.72, { x: .22, lean: .44, h: .362, ang: .14 + ab, gx: .23, gy: .11, q: 1, cape: .58 });
         K(.90, { x: .06, lean: .16, h: .394, ang: -.55 + ab, q: .35 });
+      } else if (m === 'ride') {     /* nhảy lên ngựa khí, lao ngang, ngựa chồm bổ cuối đường */
+        K(.13, { x: -.10, lean: .40, h: .350, ang: 2.75 + ab, gx: .02, gy: .15, q: .85, width: .19 });
+        K(.26, { x: -.02, y: -hgt - .10, lean: .10, h: .392, ang: -1.85 + ab, gx: .08, gy: -.06, offX: -.15, offY: .08, q: 1, cape: .58, e: 'out' });
+        K(.36, { x: .06, y: -hgt, lean: .30, h: .380, ang: -.55 + ab, gx: .16, gy: .06, q: 1, cape: .62 });
+        K(.62, { x: amp, y: -hgt - .03, lean: .48, h: .372, ang: -.08 + ab, gx: .21, gy: .08, offX: -.16, offY: .12, q: 1, cape: .70, e: 'in' });
+        K(.76, { x: amp + .10, y: -hgt - .14, lean: -.08, h: .396, ht: .08, ang: -2.35 + ab, gx: .07, gy: -.08, q: 1, cape: .66, e: 'out' });
+        K(.88, { x: amp + .18, y: 0, lean: .52, h: .348, ang: .78 + ab, gx: .21, gy: .16, offX: -.16, offY: .10, q: .8, cape: .60, e: 'in' });
+      } else if (m === 'whirl') {    /* xoay vũ khí thành vòng lửa tiến dần rồi bổ dọc kết chiêu */
+        K(.13, { x: -.08, lean: .30, h: .360, ang: 2.55 + ab, gx: .03, gy: .13, spin: 0, q: .9, width: .19 });
+        K(.24, { x: -.02, y: -.07, lean: .14, h: .394, ang: -.12 + ab, gx: .22, gy: .05, offX: -.20, offY: .05, spin: 0, q: 1, cape: .60 });
+        K(.66, { x: amp * .78, y: -.10, lean: .20, h: .394, ang: -.12 + ab, gx: .22, gy: .05, offX: -.20, offY: .05, spin: (p.sp || 3) * 6.283, q: 1, cape: .70, e: 'lin' });
+        K(.78, { x: amp * .92, y: -hgt, lean: -.10, h: .398, ang: -2.50 + ab, gx: .06, gy: -.09, q: 1, cape: .66, e: 'out' });
+        K(.90, { x: amp + .08, y: 0, lean: .56, h: .344, ang: .88 + ab, gx: .21, gy: .17, offX: -.16, offY: .10, q: .85, cape: .62, e: 'in' });
+      } else if (m === 'stomp') {    /* giậm đất n nhịp nặng, tay chỉ thẳng mặt địch ra lệnh */
+        for (i = 0; i < n; i++) {
+          f = .14 + i * (.60 / n);
+          K(f, { x: -.04 + i * .03, y: -.09, lean: -.06, h: .410, ht: .10, ang: -2.15 + ab, gx: .06, gy: -.07, offX: -.17, offY: .04, q: .9, cape: .42, width: .15, e: 'out' });
+          K(f + .60 / n * .42, { x: .05 + i * .035, y: 0, lean: .38 + i * .04, h: .348, ang: -.14 + ab, gx: .24, gy: .04, offX: -.18, offY: .14, q: 1, cape: .56, width: .21, e: 'in' });
+        }
+        K(.90, { x: .04, lean: .14, h: .396, ang: -.60 + ab, gx: .18, gy: .11, q: .35 });
+      } else if (m === 'prayer') {   /* chắp tay niệm chú, cúi đầu tụ khí rồi mở tay thi pháp */
+        K(.18, { lean: .22, h: .384, ht: .22, ang: 1.25 + ab, gx: .10, gy: .16, offX: .06, offY: .17, q: .55, width: .12 });
+        K(.42, { lean: .30, h: .376, ht: .30, ang: 1.35 + ab, gx: .09, gy: .15, offX: .05, offY: .16, q: 1, cape: .30, width: .12 });
+        K(.58, { lean: -.10, h: .414, ht: -.06, ang: -1.70 + ab, gx: .12, gy: -.11, offX: -.18, offY: .02, q: 1, cape: .56, e: 'snap' });
+        K(.78, { lean: .08, h: .402, ang: -.85 + ab, gx: .20, gy: .06, offX: -.16, offY: .10, q: .9, cape: .44 });
+        K(.92, { lean: .06, h: .404, ang: -.95 + ab, gx: .17, gy: .12, q: .4 });
+      } else if (m === 'flurry') {   /* múa thương tiến từng bước, xoay người giữa chuỗi rồi đâm kết */
+        for (i = 0; i < n; i++) {
+          f = .10 + i * (.58 / n);
+          K(f, { x: -.05 + i * (amp * .55 / n), lean: .26, h: .368, ang: (i % 2 ? .34 : -.42) + ab, gx: .02, gy: .06 + (i % 2) * .09, q: .9, width: .18 });
+          K(f + .58 / n * .46, { x: .05 + i * (amp * .55 / n), lean: .50, h: .352, ang: (i % 2 ? .18 : -.20) + ab, gx: .21, gy: .03 + (i % 2) * .10, q: 1, cape: .52, e: 'in' });
+        }
+        K(.76, { x: amp * .72, y: -.16, lean: .10, h: .394, ang: -.15 + ab, gx: .22, gy: .05, spin: 0, q: 1, cape: .62 });
+        K(.86, { x: amp, y: -.06, lean: .30, h: .380, ang: -.10 + ab, gx: .22, gy: .06, spin: 6.283, q: 1, cape: .66, e: 'lin' });
+        K(.95, { x: amp + .06, y: 0, lean: .48, h: .354, ang: .30 + ab, gx: .20, gy: .13, q: .6, e: 'in' });
       } else {                        /* shieldBash: húc khiên rồi chém tạt */
         K(.16, { x: -.08, lean: .36, h: .356, ang: 2.55 + ab, gx: .04, gy: .10, offX: .10, offY: .10, q: .8, width: .19 });
         K(.38, { x: amp * .8, lean: .54, h: .358, ang: 2.35 + ab, gx: .06, gy: .12, offX: .22, offY: .08, q: 1, cape: .62, e: 'in' });
@@ -10269,6 +10510,106 @@
         NS('ld-la-dai-binh-di', 2.90, 'ldCoastSummon', 'summonUlt', 'summon', 'coast', [[1.51, 113, 'stun', 1.7], [1.84, 134, 'stun', 1.95], [2.17, 154, 'stun', 2.2], [2.49, 175, 'stun', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 791, n: 5, p: { hgt: 0.2, a: 0.12 }, cues: [[0.64, 'drum'], [1.51, 'drum']], dark: 0.28, camera: 0.84 })
       ]
     });
+    /* 15 tướng Quần Hùng — 60 kịch bản skill riêng: kích xoáy và Xích Thố
+       Lữ Bố, giậm đất xích sắt Đổng Trác, cờ thế gia Viên Thiệu, ngọc tỷ
+       Viên Thuật, kỵ trắng Công Tôn Toản, lốc cát Mã Đằng, cáo già Hàn
+       Toại, tường Kinh Châu Lưu Biểu, thiên hiểm Lưu Chương, lá bùa
+       Trương Lỗ, bông lúa Đào Khiêm, bút văn Khổng Dung, ngọc trai Sĩ
+       Nhiếp, bách điểu Trương Tú, hàng khiên Hãm Trận Doanh Cao Thuận.
+       Đường di chuyển mới ride/whirl/stomp/prayer/flurry và vùng vortex
+       dựng riêng cho đợt này; cơ chế trận nằm ở SKILL_KITS. */
+    Object.assign(SKILL_ANIMS, {
+      lubo: [
+        NS('lb-phuong-thien-lien-kich', 1.65, 'lbHalberdFlurry', 'flurry', 'multi', 'xichtho', [[0.4, 42, 'slash', 1], [0.74, 50, 'slash', 1.25], [1.08, 58, 'slash', 1.5], [1.42, 65, 'slash', 1.75]], { feet: 'dash', seed: 823, n: 4, p: { n: 4, amp: 0.55 }, cues: [[0.36, 'qiSlash'], [0.4, 'qiSlash']] }),
+        NS('lb-xich-tho-xung-tran', 2, 'lbXichThoCharge', 'ride', 'charge', 'xichtho', [[0.88, 83, 'launch', 1], [1.3, 98, 'launch', 1.25], [1.72, 113, 'launch', 1.5]], { feet: 'ride', seed: 836, n: 4, p: { amp: 0.85, hgt: 0.3 }, cues: [[0.44, 'horse'], [0.88, 'horse']], ghost: [0.48, 1.44] }),
+        NS('lb-chien-than-uy-ap', 1.45, 'lbWarGodStance', 'rage', 'stance', 'xichtho', [], { feet: 'shield', seed: 849, n: 4, p: { a: 0.05 }, cues: [[0.32, 'roar'], [0.55, 'roar']], buffText: 'CHIẾN THẦN', heal: 95, buffAt: 0.55 }),
+        NS('lb-nhan-trung-lu-bo', 3, 'lbWarGodVortex', 'whirl', 'vortex', 'xichtho', [[0.84, 85, 'launch', 1.7], [1.28, 101, 'launch', 1.95], [1.71, 116, 'launch', 2.2], [2.15, 131, 'launch', 2.45], [2.58, 147, 'launch', 2.7, { big: 1, shake: 12, crack: 1 }]], { feet: 'spin', seed: 862, n: 5, p: { amp: 0.8, hgt: 0.4, sp: 3 }, cues: [[0.66, 'roar'], [0.84, 'roar']], dark: 0.28, camera: 0.84, ghost: [0.72, 2.16] })
+      ],
+      dongtrac: [
+        NS('dt-thai-su-ap-che', 1.75, 'dtTyrantCone', 'stomp', 'cone', 'tyrant', [[0.67, 58, 'push', 1], [1.08, 68, 'push', 1.25], [1.5, 79, 'push', 1.5]], { feet: 'heavy', seed: 875, n: 4, p: { n: 3 }, cues: [[0.39, 'chain'], [0.67, 'chain']] }),
+        NS('dt-hoa-thieu-lac-duong', 2.05, 'dtBurningCapital', 'cast', 'zone', 'tyrant', [[0.78, 82, 'burn', 1], [1.27, 97, 'burn', 1.25], [1.76, 111, 'burn', 1.5]], { feet: 'cast', seed: 888, n: 5, p: { n: 3, a: 0.08 }, cues: [[0.45, 'fire'], [0.78, 'fire']] }),
+        NS('dt-tay-luong-thiet-ve', 1.5, 'dtIronGuard', 'plant', 'formation', 'tyrant', [], { feet: 'shield', seed: 901, n: 6, p: { a: 0.1 }, cues: [[0.33, 'banner'], [0.57, 'banner']], buffText: 'THIẾT VỆ', heal: 120, buffAt: 0.57 }),
+        NS('dt-bao-chua-thien-ha', 3, 'dtTyrantRain', 'ultCast', 'rain', 'tyrant', [[1.14, 84, 'burn', 1.7], [1.5, 99, 'burn', 1.95], [1.86, 114, 'burn', 2.2], [2.22, 129, 'burn', 2.45], [2.58, 144, 'burn', 2.7, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 914, n: 6, p: { n: 3, hgt: 0.26 }, cues: [[0.66, 'fire'], [1.14, 'fire']], dark: 0.28, camera: 0.84 })
+      ],
+      vienthieu: [
+        NS('vt-the-gia-kiem-khi', 1.6, 'vtClanCleave', 'slash', 'cleave', 'clan', [[0.61, 58, 'slash', 1], [0.99, 68, 'slash', 1.25], [1.38, 79, 'slash', 1.5]], { feet: 'lunge', seed: 927, n: 4, p: { n: 3 }, cues: [[0.35, 'slash'], [0.61, 'slash']] }),
+        NS('vt-hieu-trieu-chu-hau', 2, 'vtWarlordsSummon', 'summon', 'summon', 'clan', [[1, 81, 'knock', 1], [1.36, 95, 'knock', 1.25], [1.72, 109, 'knock', 1.5]], { feet: 'cast', seed: 940, n: 4, p: { a: -0.06 }, cues: [[0.44, 'banner'], [1, 'banner']] }),
+        NS('vt-ha-bac-quan-tran', 1.45, 'vtHebeiFormation', 'plant', 'formation', 'clan', [], { feet: 'shield', seed: 953, n: 6, cues: [[0.32, 'drum'], [0.55, 'drum']], buffText: 'HÀ BẮC', heal: 125, buffAt: 0.55 }),
+        NS('vt-van-quan-quy-ky', 2.95, 'vtThousandBanners', 'summonUlt', 'summon', 'clan', [[1.48, 111, 'knock', 1.7], [1.83, 131, 'knock', 1.95], [2.18, 151, 'knock', 2.2], [2.54, 171, 'knock', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 966, n: 4, p: { hgt: 0.24 }, cues: [[0.65, 'drum'], [1.48, 'drum']], dark: 0.28, camera: 0.84 })
+      ],
+      vienthuat: [
+        NS('vth-ngoc-ty-quang-hoa', 1.7, 'vthSealBarrage', 'cast', 'barrage', 'jadeSeal', [[0.65, 39, 'shake', 1], [0.92, 46, 'shake', 1.25], [1.19, 54, 'shake', 1.5], [1.46, 61, 'shake', 1.75]], { feet: 'cast', seed: 979, n: 4, p: { n: 3, a: 0.1 }, cues: [[0.37, 'cast'], [0.65, 'cast']] }),
+        NS('vth-xung-de-tho-xuan', 1.95, 'vthEmperorCone', 'wavePush', 'cone', 'jadeSeal', [[0.74, 80, 'push', 1], [1.21, 94, 'push', 1.25], [1.68, 108, 'push', 1.5]], { feet: 'lunge', seed: 992, n: 4, p: { a: 0.06 }, cues: [[0.43, 'banner'], [0.74, 'banner']] }),
+        NS('vth-thien-menh-ho-the', 1.4, 'vthMandateAura', 'raise', 'aura', 'jadeSeal', [], { feet: 'cast', seed: 1005, n: 4, cues: [[0.31, 'shield'], [0.53, 'shield']], buffText: 'THIÊN MỆNH', heal: 135, buffAt: 0.53 }),
+        NS('vth-truyen-quoc-ngoc-ty', 2.9, 'vthImperialSealRain', 'ultCast', 'rain', 'jadeSeal', [[1.1, 110, 'stun', 1.7], [1.57, 130, 'stun', 1.95], [2.03, 150, 'stun', 2.2], [2.49, 170, 'stun', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 1018, n: 6, p: { n: 3, hgt: 0.34 }, cues: [[0.64, 'cast'], [1.1, 'cast']], dark: 0.28, camera: 0.84 })
+      ],
+      congton: [
+        NS('ctt-bach-ma-thuong-phap', 1.6, 'cttWhiteLine', 'thrust', 'line', 'whiteHorse', [[0.61, 41, 'pierce', 1], [0.86, 49, 'pierce', 1.25], [1.12, 56, 'pierce', 1.5], [1.38, 64, 'pierce', 1.75]], { feet: 'lunge', seed: 1031, n: 4, p: { n: 4 }, cues: [[0.35, 'thrust'], [0.61, 'thrust']] }),
+        NS('ctt-bach-ma-nghia-tong', 2, 'cttWhiteCavalry', 'summon', 'summon', 'whiteHorse', [[1, 82, 'knock', 1], [1.36, 97, 'knock', 1.25], [1.72, 112, 'knock', 1.5]], { feet: 'cast', seed: 1044, n: 4, p: { a: 0.08 }, cues: [[0.44, 'horse'], [1, 'horse']] }),
+        NS('ctt-u-chau-phong-khi', 1.4, 'cttYouzhouAura', 'spinAura', 'aura', 'whiteHorse', [], { feet: 'spin', seed: 1057, n: 4, p: { sp: 2 }, cues: [[0.31, 'dash'], [0.53, 'dash']], buffText: 'BẠCH MÃ', heal: 105, buffAt: 0.53 }),
+        NS('ctt-van-ma-bon-dang', 2.9, 'cttThousandHorses', 'ride', 'charge', 'whiteHorse', [[1.28, 113, 'launch', 1.7], [1.68, 133, 'launch', 1.95], [2.09, 153, 'launch', 2.2], [2.49, 173, 'launch', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'ride', seed: 1070, n: 4, p: { amp: 0.92, hgt: 0.32 }, cues: [[0.64, 'horse'], [1.28, 'horse']], dark: 0.28, camera: 0.84, ghost: [0.7, 2.09] })
+      ],
+      madang: [
+        NS('md-luong-chau-thuong', 1.65, 'mdSandSweep', 'sweepLow', 'sweep', 'sand', [[0.63, 59, 'knock', 1], [1.02, 69, 'knock', 1.25], [1.42, 80, 'knock', 1.5]], { feet: 'spin', seed: 1083, n: 4, p: { sp: 1.5 }, cues: [[0.36, 'slash'], [0.63, 'slash']] }),
+        NS('md-sa-mac-thiet-ky', 1.9, 'mdDesertCharge', 'dash', 'charge', 'sand', [[0.8, 82, 'knock', 1], [1.22, 97, 'knock', 1.25], [1.63, 111, 'knock', 1.5]], { feet: 'dash', seed: 1096, n: 4, p: { amp: 0.82 }, cues: [[0.42, 'horse'], [0.8, 'horse']], ghost: [0.46, 1.37] }),
+        NS('md-phong-sa-ho-the', 1.45, 'mdSandAura', 'spinAura', 'aura', 'sand', [], { feet: 'spin', seed: 1109, n: 4, p: { sp: 1, a: 0.1 }, cues: [[0.32, 'dash'], [0.55, 'dash']], buffText: 'PHONG SA', heal: 115, buffAt: 0.55 }),
+        NS('md-ma-gia-quan-tay-luong', 2.95, 'mdSandstormWave', 'ultWave', 'wave', 'sand', [[1.42, 112, 'launch', 1.7], [1.79, 132, 'launch', 1.95], [2.16, 152, 'launch', 2.2], [2.54, 172, 'launch', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'slide', seed: 1122, n: 5, p: { hgt: 0.3 }, cues: [[0.65, 'earth'], [1.42, 'earth']], dark: 0.28, camera: 0.84 })
+      ],
+      hantoai: [
+        NS('ht2-lao-muu-dao-phap', 1.6, 'ht2FoxDuel', 'execute', 'duel', 'fox', [[0.74, 97, 'slash', 1], [1.38, 115, 'slash', 1.25]], { feet: 'dash', seed: 1135, n: 4, p: { amp: 0.68, hgt: 0.32 }, cues: [[0.35, 'slash'], [0.74, 'slash']], ghost: [0.38, 1.15] }),
+        NS('ht2-ly-gian-ke', 1.95, 'ht2FoxTrap', 'trap', 'trap', 'fox', [[1.29, 81, 'impale', 1], [1.52, 96, 'impale', 1.25], [1.75, 111, 'impale', 1.5]], { feet: 'slide', seed: 1148, n: 5, p: { hgt: 0.32 }, cues: [[0.43, 'chain'], [1.29, 'chain']] }),
+        NS('ht2-cao-gia-an-nhan', 1.4, 'ht2FoxStance', 'stance', 'stance', 'fox', [], { feet: 'shield', seed: 1161, n: 4, p: { a: -0.12 }, cues: [[0.31, 'mirror'], [0.53, 'mirror']], buffText: 'CÁO GIÀ', heal: 100, buffAt: 0.53 }),
+        NS('ht2-luong-chau-cuu-bo', 2.85, 'ht2NineClans', 'cloneDash', 'clone', 'fox', [[1.14, 110, 'slash', 1.7], [1.58, 130, 'slash', 1.95], [2.01, 149, 'slash', 2.2], [2.45, 169, 'slash', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'dash', seed: 1174, n: 4, p: { amp: 0.7, sp: 1, hgt: 0.34 }, cues: [[0.63, 'teleport'], [1.14, 'teleport']], dark: 0.28, camera: 0.84, ghost: [0.68, 2.05] })
+      ],
+      luubieu: [
+        NS('lb2-kinh-chau-van-kiem', 1.65, 'lb2JingCleave', 'slash', 'cleave', 'wall', [[0.63, 93, 'slash', 1], [1.42, 109, 'slash', 1.25]], { feet: 'lunge', seed: 1187, n: 4, p: { n: 2, a: 0.1 }, cues: [[0.36, 'slash'], [0.63, 'slash']] }),
+        NS('lb2-an-dan-thu-tho', 1.95, 'lb2JingWave', 'wavePush', 'wave', 'wall', [[0.74, 79, 'push', 1], [1.21, 93, 'push', 1.25], [1.68, 108, 'push', 1.5]], { feet: 'lunge', seed: 1200, n: 5, p: { a: -0.1 }, cues: [[0.43, 'banner'], [0.74, 'banner']] }),
+        NS('lb2-tuong-thanh-kinh-chau', 1.5, 'lb2JingWall', 'plant', 'formation', 'wall', [], { feet: 'shield', seed: 1213, n: 6, p: { a: 0.06 }, cues: [[0.33, 'shield'], [0.57, 'shield']], buffText: 'KINH CHÂU', heal: 140, buffAt: 0.57 }),
+        NS('lb2-bat-quan-quy-tam', 2.95, 'lb2EightCommanderies', 'ultCast', 'zone', 'wall', [[1.12, 111, 'stun', 1.7], [1.59, 131, 'stun', 1.95], [2.06, 150, 'stun', 2.2], [2.54, 170, 'stun', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 1226, n: 5, p: { n: 2, hgt: 0.26 }, cues: [[0.65, 'earth'], [1.12, 'earth']], dark: 0.28, camera: 0.84 })
+      ],
+      luuchuong: [
+        NS('lc-thuc-dao-kiem', 1.7, 'lcShuRoadLine', 'wavePush', 'line', 'mountain', [[0.65, 56, 'earth', 1], [1.05, 66, 'earth', 1.25], [1.46, 76, 'earth', 1.5]], { feet: 'lunge', seed: 1239, n: 4, p: { a: 0.04 }, cues: [[0.37, 'earth'], [0.65, 'earth']] }),
+        NS('lc-hiem-dia-kiem-cac', 2, 'lcSwordGateTrap', 'trap', 'trap', 'mountain', [[1.32, 80, 'earth', 1], [1.56, 94, 'earth', 1.25], [1.8, 108, 'earth', 1.5]], { feet: 'slide', seed: 1252, n: 5, p: { hgt: 0.28, a: 0.08 }, cues: [[0.44, 'chain'], [1.32, 'chain']] }),
+        NS('lc-be-quan-tu-thu', 1.45, 'lcClosedPass', 'stance', 'stance', 'mountain', [], { feet: 'shield', seed: 1265, n: 4, p: { a: 0.15 }, cues: [[0.32, 'shield'], [0.55, 'shield']], buffText: 'BẾ QUAN', heal: 130, buffAt: 0.55 }),
+        NS('lc-kiem-mon-thien-hiem', 2.95, 'lcHeavenlyPass', 'ultCast', 'zone', 'mountain', [[1.12, 110, 'earth', 1.7], [1.59, 130, 'earth', 1.95], [2.06, 150, 'earth', 2.2], [2.54, 170, 'earth', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 1278, n: 5, p: { n: 2, hgt: 0.3, a: -0.06 }, cues: [[0.65, 'earth'], [1.12, 'earth']], dark: 0.28, camera: 0.84 })
+      ],
+      truonglo: [
+        NS('tl-linh-phu-dao-thuat', 1.75, 'tlTalismanChain', 'cast', 'chain', 'talisman', [[0.67, 40, 'shake', 1], [0.95, 47, 'shake', 1.25], [1.22, 54, 'shake', 1.5], [1.5, 61, 'shake', 1.75]], { feet: 'cast', seed: 1291, n: 4, p: { n: 3 }, cues: [[0.39, 'cast'], [0.67, 'cast']] }),
+        NS('tl-ngu-dau-me-thuong', 2, 'tlRiceWayZone', 'plant', 'zone', 'talisman', [[0.76, 79, 'shake', 1], [1.24, 93, 'shake', 1.25], [1.72, 107, 'shake', 1.5]], { feet: 'shield', seed: 1304, n: 5, p: { a: -0.08 }, cues: [[0.44, 'heal'], [0.76, 'heal']] }),
+        NS('tl-dao-phap-ho-than', 1.5, 'tlDaoPrayer', 'prayer', 'support', 'talisman', [], { feet: 'cast', seed: 1317, n: 4, cues: [[0.33, 'heal'], [0.57, 'heal']], buffText: 'ĐẠO PHÁP', heal: 170, buffAt: 0.57 }),
+        NS('tl-thien-su-giang-lam', 3, 'tlCelestialMaster', 'ultCast', 'rain', 'talisman', [[1.14, 83, 'stun', 1.7], [1.5, 98, 'stun', 1.95], [1.86, 113, 'stun', 2.2], [2.22, 128, 'stun', 2.45], [2.58, 143, 'stun', 2.7, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 1330, n: 6, p: { n: 4, hgt: 0.4 }, cues: [[0.66, 'thunder'], [1.14, 'thunder']], dark: 0.28, camera: 0.84 })
+      ],
+      daokhiem: [
+        NS('dk-nhan-hau-truong-phap', 1.75, 'dkKindCone', 'wavePush', 'cone', 'grain', [[0.67, 55, 'push', 1], [1.08, 65, 'push', 1.25], [1.5, 75, 'push', 1.5]], { feet: 'lunge', seed: 1343, n: 4, p: { a: -0.15 }, cues: [[0.39, 'cast'], [0.67, 'cast']] }),
+        NS('dk-nhuong-tu-chau', 1.95, 'dkYieldRescue', 'rescue', 'rescue', 'grain', [[0.78, 78, 'knock', 1], [1.23, 92, 'knock', 1.25], [1.68, 106, 'knock', 1.5]], { feet: 'dash', seed: 1356, n: 4, p: { amp: 0.6 }, cues: [[0.43, 'dash'], [0.78, 'dash']], ghost: [0.47, 1.4] }),
+        NS('dk-lao-than-ho-dan', 1.45, 'dkElderSupport', 'raise', 'support', 'grain', [], { feet: 'cast', seed: 1369, n: 4, p: { a: -0.08 }, cues: [[0.32, 'heal'], [0.55, 'heal']], buffText: 'LÃO THẦN', heal: 160, buffAt: 0.55 }),
+        NS('dk-tu-chau-nhan-duc', 2.9, 'dkXuzhouWave', 'ultWave', 'wave', 'grain', [[1.39, 109, 'knock', 1.7], [1.76, 129, 'knock', 1.95], [2.13, 149, 'knock', 2.2], [2.49, 169, 'knock', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'slide', seed: 1382, n: 5, p: { hgt: 0.24 }, cues: [[0.64, 'banner'], [1.39, 'banner']], dark: 0.28, camera: 0.84 })
+      ],
+      khongdung: [
+        NS('kd-van-khi-kiem', 1.7, 'kdBrushBarrage', 'cast', 'barrage', 'brush', [[0.65, 39, 'shake', 1], [0.92, 46, 'shake', 1.25], [1.19, 54, 'shake', 1.5], [1.46, 61, 'shake', 1.75]], { feet: 'cast', seed: 1395, n: 4, p: { n: 3, a: -0.06 }, cues: [[0.37, 'cast'], [0.65, 'cast']] }),
+        NS('kd-tranh-bien-trieu-duong', 1.95, 'kdDebateCone', 'wavePush', 'cone', 'brush', [[0.74, 79, 'push', 1], [1.21, 93, 'push', 1.25], [1.68, 108, 'push', 1.5]], { feet: 'lunge', seed: 1408, n: 4, p: { a: 0.12 }, cues: [[0.43, 'banner'], [0.74, 'banner']] }),
+        NS('kd-nhuong-le-chi-duc', 1.4, 'kdVirtueAura', 'raise', 'aura', 'brush', [], { feet: 'cast', seed: 1421, n: 4, p: { a: -0.1 }, cues: [[0.31, 'heal'], [0.53, 'heal']], buffText: 'VĂN KHÍ', heal: 145, buffAt: 0.53 }),
+        NS('kd-bac-hai-van-tinh', 2.9, 'kdLiteraryStar', 'ultCast', 'rain', 'brush', [[1.1, 110, 'shake', 1.7], [1.57, 130, 'shake', 1.95], [2.03, 149, 'shake', 2.2], [2.49, 169, 'shake', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 1434, n: 6, p: { n: 3, hgt: 0.38, a: 0.06 }, cues: [[0.64, 'cast'], [1.1, 'cast']], dark: 0.28, camera: 0.84 })
+      ],
+      sinhiep: [
+        NS('sn-nam-hai-phong-phien', 1.7, 'snPearlChain', 'cast', 'chain', 'pearl', [[0.65, 40, 'soak', 1], [0.92, 47, 'soak', 1.25], [1.19, 54, 'soak', 1.5], [1.46, 61, 'soak', 1.75]], { feet: 'cast', seed: 1447, n: 4, p: { n: 3, a: 0.06 }, cues: [[0.37, 'water'], [0.65, 'water']] }),
+        NS('sn-an-phu-giao-chau', 2, 'snJiaozhouSummon', 'summon', 'summon', 'pearl', [[1, 80, 'soak', 1], [1.36, 94, 'soak', 1.25], [1.72, 108, 'soak', 1.5]], { feet: 'cast', seed: 1460, n: 4, p: { a: -0.04 }, cues: [[0.44, 'boat'], [1, 'boat']] }),
+        NS('sn-thuy-tho-ho-dan', 1.45, 'snSouthSupport', 'raise', 'support', 'pearl', [], { feet: 'cast', seed: 1473, n: 4, p: { a: 0.1 }, cues: [[0.32, 'heal'], [0.55, 'heal']], buffText: 'GIAO CHÂU', heal: 155, buffAt: 0.55 }),
+        NS('sn-linh-nam-trieu-tich', 2.95, 'snSouthernTide', 'ultWave', 'wave', 'pearl', [[1.42, 111, 'soak', 1.7], [1.79, 131, 'soak', 1.95], [2.16, 151, 'soak', 2.2], [2.54, 171, 'soak', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'slide', seed: 1486, n: 5, p: { hgt: 0.32 }, cues: [[0.65, 'water'], [1.42, 'water']], dark: 0.28, camera: 0.84 })
+      ],
+      truongtu: [
+        NS('tt2-bach-dieu-trieu-phuong', 1.7, 'tt2HundredBirds', 'flurry', 'multi', 'birds', [[0.41, 31, 'pierce', 1], [0.67, 37, 'pierce', 1.25], [0.94, 43, 'pierce', 1.5], [1.2, 48, 'pierce', 1.75], [1.46, 54, 'pierce', 2]], { feet: 'dash', seed: 1499, n: 4, p: { n: 5, amp: 0.62 }, cues: [[0.37, 'thrust'], [0.41, 'thrust']] }),
+        NS('tt2-uyen-thanh-da-tap', 1.9, 'tt2NightRaid', 'vanish', 'backstab', 'birds', [[1.03, 135, 'impale', 1], [1.63, 159, 'impale', 1.25]], { feet: 'dash', seed: 1512, n: 4, p: { amp: 0.6 }, cues: [[0.42, 'teleport'], [1.03, 'teleport']] }),
+        NS('tt2-thuong-than-an-than', 1.4, 'tt2SpearStance', 'stance', 'stance', 'birds', [], { feet: 'shield', seed: 1525, n: 4, p: { a: -0.2 }, cues: [[0.31, 'mirror'], [0.53, 'mirror']], buffText: 'THƯƠNG THẦN', heal: 100, buffAt: 0.53 }),
+        NS('tt2-phuong-hoang-thuong', 2.9, 'tt2PhoenixSpear', 'ultLeap', 'leap', 'birds', [[1.62, 162, 'launch', 1.7], [2.06, 191, 'launch', 1.95], [2.49, 221, 'launch', 2.2, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 1538, n: 4, p: { amp: 0.85, hgt: 0.52 }, cues: [[0.64, 'phoenix'], [1.62, 'phoenix']], dark: 0.28, camera: 0.84 })
+      ],
+      caothuan: [
+        NS('cs-ham-tran-thuong', 1.6, 'csPhalanxLine', 'thrust', 'line', 'phalanx', [[0.61, 59, 'pierce', 1], [0.99, 69, 'pierce', 1.25], [1.38, 80, 'pierce', 1.5]], { feet: 'lunge', seed: 1551, n: 4, p: { n: 3, a: 0.05 }, cues: [[0.35, 'thrust'], [0.61, 'thrust']] }),
+        NS('cs-pha-tran-xung-phong', 1.9, 'csBreakthrough', 'dash', 'charge', 'phalanx', [[0.8, 82, 'stun', 1], [1.22, 97, 'stun', 1.25], [1.63, 112, 'stun', 1.5]], { feet: 'dash', seed: 1564, n: 4, p: { amp: 0.78, a: -0.08 }, cues: [[0.42, 'clank'], [0.8, 'clank']], ghost: [0.46, 1.37] }),
+        NS('cs-ky-luat-thep', 1.5, 'csIronDiscipline', 'plant', 'formation', 'phalanx', [], { feet: 'shield', seed: 1577, n: 6, p: { a: 0.12 }, cues: [[0.33, 'banner'], [0.57, 'banner']], buffText: 'KỶ LUẬT THÉP', heal: 125, buffAt: 0.57 }),
+        NS('cs-ham-tran-doanh', 2.95, 'csTrapCamp', 'summonUlt', 'summon', 'phalanx', [[1.48, 112, 'stun', 1.7], [1.83, 132, 'stun', 1.95], [2.18, 153, 'stun', 2.2], [2.54, 173, 'stun', 2.45, { big: 1, shake: 12, crack: 1 }]], { feet: 'air', seed: 1590, n: 4, p: { hgt: 0.2, a: 0.06 }, cues: [[0.65, 'drum'], [1.48, 'drum']], dark: 0.28, camera: 0.84 })
+      ]
+    });
 
     function skillSpec(u, idx) {
       return SKILL_ANIMS[u.id] ? SKILL_ANIMS[u.id][idx] : null;
@@ -10283,7 +10624,8 @@
                 lift: 0, ht: -.04, bow: 0, nock: 0, load: 1, offX: -.145, offY: .18, oa: 2.82 };
       if (u.grip === 'dual') { d.ang = -.68; d.gx = .185; d.gy = .125; d.offX = -.135; d.offY = .155; }
       else if (u.weapon === 'fan' || u.weapon === 'flowerFan') { d.lean = .05; d.ang = -.62; d.gx = .175; d.gy = .115; }
-      else if (u.weapon === 'staff') { d.lean = .05; d.ang = -1.38; d.gx = .16; d.gy = .14; }
+      else if (u.weapon === 'staff' || u.weapon === 'cane') { d.lean = .05; d.ang = -1.38; d.gx = .16; d.gy = .14; }
+      else if (u.weapon === 'whisk') { d.lean = .05; d.ang = -.95; d.gx = .175; d.gy = .12; }
       else if (u.weapon === 'short' || u.weapon === 'sword' || u.weapon === 'saber' || u.weapon === 'whip' || u.weapon === 'dagger' || u.weapon === 'mallet') { d.ang = -.68; d.gx = .185; d.gy = .125; }
       else if (u.weapon === 'medicStaff' || u.weapon === 'fireStaff') { d.lean = .06; d.ang = -1.34; d.gx = .17; d.gy = .13; }
       else if (u.weapon === 'bow') { d.ang = -.16; d.gx = .165; d.gy = .165; d.offX = -.12; d.offY = .19; }
@@ -12587,7 +12929,19 @@
       if (motif === 'coast') { fxShieldGhost(c, x, y, s, u, alpha); return; }
       if (motif === 'frontier') { if (seed % 3 === 0) fxBanner(c, x, y, u, alpha, s * .8); else fxSpearUp(c, x, .85 * s, u, alpha, Math.sin(seed) * .14); return; }
       if (motif === 'supply' && s > .55) { fxWoodOx(c, x, y, s * .85, alpha, t * 6 + seed); return; }
-      c.save(); c.translate(x, y); c.rotate(motif === 'reeds' ? 0 : ang); c.scale(s, s);
+      /* ---- họa tiết 15 tướng Quần Hùng ---- */
+      if (motif === 'xichtho' && s > .5) { fxHorse(c, x, y, s, { vfx: '#d92e12', vfxLight: '#ff8a5e' }, alpha, t * 11 + seed, { saddle: '#2c1a20' }); return; }
+      if (motif === 'whiteHorse' && s > .5) { fxHorse(c, x, y, s, { vfx: '#cfdcea', vfxLight: '#ffffff' }, alpha, t * 10 + seed, { saddle: '#22406e', banner: seed % 3 === 0 }); return; }
+      if (motif === 'whiteHorse') { fxFeather(c, x, y, ang, s * 1.15, { vfx: '#cfdcea', vfxLight: '#ffffff' }, alpha); return; }
+      if (motif === 'wall') { fxWall(c, x, y + .02, .68 * s, .70 * s, u, alpha, true); fxBanner(c, x + .16 * s, y - .66 * s, u, alpha, s * .52); return; }
+      if (motif === 'mountain') { fxMountain(c, x, y + .02, s * .74, u, alpha); return; }
+      if (motif === 'clan' && s > .55) { fxBanner(c, x, y + .34 * s, u, alpha, s * .82); return; }
+      if (motif === 'phalanx') { /* hàng khiên thương Hãm Trận Doanh tiến đều một nhịp */
+        for (var ph3 = 0; ph3 < 3; ph3++)
+          fxShieldGhost(c, x + (ph3 - 1) * .34 * s, y + (ph3 % 2) * .035, s * .82, u, alpha);
+        return;
+      }
+      c.save(); c.translate(x, y); c.rotate(['reeds', 'wall', 'mountain', 'phalanx', 'grain'].indexOf(motif) >= 0 ? 0 : ang); c.scale(s, s);
       c.globalAlpha *= alpha; c.lineCap = 'round';
       if (motif === 'supply') {          /* bao lương buộc miệng + hạt thóc */
         c.beginPath(); c.ellipse(0, -.10, .17, .20, 0, 0, TAU);
@@ -12635,6 +12989,173 @@
           c.beginPath(); c.moveTo(rx, -.10);
           c.quadraticCurveTo(rx + .20, -.30, rx + .30, -.12);
           c.strokeStyle = 'rgba(70,130,74,.85)'; c.lineWidth = .016; c.stroke();
+        }
+      } else if (motif === 'xichtho') { /* đầu kích Phương Thiên hai lưỡi trăng lửa */
+        c.globalCompositeOperation = 'lighter';
+        seg(c, { x: -.42, y: 0 }, { x: .18, y: 0 }, .026, fxCol(u, .9));
+        poly(c, [[.16, -.05], [.34, -.06], [.52, 0], [.34, .06], [.16, .05]], fxCol(u, 1, 1), null);
+        [-1, 1].forEach(function (d) {
+          c.beginPath();
+          c.moveTo(.08, .03 * d);
+          c.quadraticCurveTo(.34, .12 * d, .40, .42 * d);
+          c.quadraticCurveTo(.28, .28 * d, .18, .22 * d);
+          c.quadraticCurveTo(.24, .10 * d, .08, .03 * d);
+          c.closePath(); c.fillStyle = fxCol(u, .92, 1); c.fill();
+        });
+        fxFlame(c, -.30, 0, .8, Math.PI, FX_FIRE, .9);
+      } else if (motif === 'tyrant') { /* xích sắt bạo chúa + lửa đen tím */
+        for (var lk = 0; lk < 5; lk++) {
+          c.save(); c.translate(-.34 + lk * .17, Math.sin(lk * 1.8 + t * 6) * .05); c.rotate(lk % 2 ? .7 : -.2);
+          c.beginPath(); c.ellipse(0, 0, .085, .052, 0, 0, TAU);
+          c.strokeStyle = lk % 2 ? '#454c56' : '#646e7a'; c.lineWidth = .030; c.stroke();
+          c.beginPath(); c.ellipse(0, -.012, .085, .052, 0, Math.PI, TAU);
+          c.strokeStyle = '#aebac6'; c.lineWidth = .010; c.stroke();
+          c.restore();
+        }
+        fxFlame(c, .38, -.06, 1.0, -Math.PI / 2, u, .95);
+        fxFlame(c, -.38, .10, .7, -Math.PI / 2, FX_FIRE, .8);
+      } else if (motif === 'clan') { /* ấn thế gia bốn tua — bốn đời tam công */
+        c.globalCompositeOperation = 'lighter';
+        c.beginPath(); c.ellipse(0, 0, .32, .32, 0, 0, TAU); c.fillStyle = fxCol(u, .18); c.fill();
+        c.globalCompositeOperation = 'source-over';
+        disc(c, 0, -.08, .19, '#a87a1c'); disc(c, 0, -.08, .155, '#f0cd6a'); disc(c, 0, -.08, .105, '#4a2c5e');
+        for (var cn2 = 0; cn2 < 4; cn2++) {
+          var ca = cn2 / 4 * TAU + .78;
+          disc(c, Math.cos(ca) * .062, -.08 + Math.sin(ca) * .062, .026, '#f0cd6a');
+          seg(c, { x: -.12 + cn2 * .08, y: .09 }, { x: -.16 + cn2 * .105 + Math.sin(t * 7 + cn2) * .02, y: .36 }, .018, cn2 % 2 ? '#4a2c5e' : '#c9962a');
+        }
+        disc(c, 0, -.08, .034, '#f0cd6a');
+      } else if (motif === 'jadeSeal') { /* ngọc tỷ truyền quốc đầu rồng phát sáng */
+        c.globalCompositeOperation = 'lighter';
+        c.beginPath(); c.ellipse(0, 0, .36, .33, 0, 0, TAU); c.fillStyle = fxCol(u, .22); c.fill();
+        c.globalCompositeOperation = 'source-over';
+        poly(c, [[-.20, .02], [.20, .02], [.17, .22], [-.17, .22]], '#12665e', OUT, .012);
+        poly(c, [[-.20, .02], [.20, .02], [.15, -.06], [-.15, -.06]], '#1d9e8a', OUT, .010);
+        poly(c, [[-.17, .10], [.17, .10], [.17, .15], [-.17, .15]], 'rgba(176,255,232,.55)', null);
+        c.beginPath(); c.ellipse(-.02, -.10, .15, .085, 0, Math.PI, TAU);
+        c.fillStyle = '#25d9a0'; c.fill(); c.strokeStyle = OUT; c.lineWidth = .010; c.stroke();
+        disc(c, .13, -.16, .058, '#25d9a0');
+        poly(c, [[.17, -.20], [.27, -.15], [.17, -.10]], '#1d9e8a', OUT, .008);
+        seg(c, { x: .10, y: -.20 }, { x: .05, y: -.32 }, .016, '#f0cd6a');
+        seg(c, { x: .15, y: -.21 }, { x: .13, y: -.34 }, .016, '#f0cd6a');
+        disc(c, .145, -.165, .014, '#0a2e2a');
+        for (var js2 = 0; js2 < 4; js2++)
+          seg(c, { x: -.12 + js2 * .08, y: .22 }, { x: -.15 + js2 * .10 + Math.sin(t * 7 + js2) * .02, y: .42 }, .014, js2 % 2 ? '#c62b20' : '#f0cd6a');
+      } else if (motif === 'sand') { /* lốc cát sa mạc Tây Lương */
+        c.globalCompositeOperation = 'lighter';
+        for (var sd = 0; sd < 6; sd++) {
+          var sy2 = .28 - sd * .13, sr = .10 + sd * .055;
+          c.beginPath(); c.ellipse(Math.sin(t * 7 + sd * 1.6) * .05, sy2, sr, sr * .30, 0, t * 5 + sd, t * 5 + sd + 4.2);
+          c.strokeStyle = fxCol(u, .85 - sd * .09, sd % 2); c.lineWidth = .030 - sd * .003; c.lineCap = 'round'; c.stroke();
+        }
+        for (var sg = 0; sg < 9; sg++)
+          disc(c, Math.cos(t * 6 + sg * 2.4) * (.16 + (sg % 3) * .13), .20 - (sg % 5) * .14, .016, fxCol(u, .95, 1));
+      } else if (motif === 'fox') { /* cáo già Lương Châu lướt qua */
+        var run2 = Math.sin(t * 12 + seed);
+        c.beginPath(); /* đuôi cáo lớn */
+        c.moveTo(-.16, -.06);
+        c.quadraticCurveTo(-.52, -.30 + run2 * .05, -.62, -.02);
+        c.quadraticCurveTo(-.46, .14, -.18, .08);
+        c.closePath(); c.fillStyle = '#b06a2e'; c.fill(); c.strokeStyle = OUT; c.lineWidth = .010; c.stroke();
+        c.beginPath(); c.ellipse(-.55, -.01, .10, .075, -.3, 0, TAU); c.fillStyle = '#f0e2cc'; c.fill();
+        c.beginPath(); c.ellipse(0, 0, .24, .115, -.06, 0, TAU);
+        c.fillStyle = '#c47c36'; c.fill(); c.strokeStyle = OUT; c.lineWidth = .010; c.stroke();
+        c.beginPath(); c.ellipse(.02, .055, .18, .060, -.06, 0, TAU); c.fillStyle = '#f0e2cc'; c.fill();
+        poly(c, [[.16, -.14], [.30, -.17], [.46, -.06], [.48, -.015], [.30, .015], [.18, -.02]], '#c47c36', OUT, .009);
+        poly(c, [[.18, -.15], [.15, -.34], [.27, -.20]], '#a8622a', OUT, .008);
+        poly(c, [[.28, -.17], [.29, -.36], [.38, -.19]], '#c47c36', OUT, .008);
+        disc(c, .465, -.035, .020, '#1d1410'); disc(c, .30, -.085, .015, '#1d1410');
+        [[.16, 1], [.08, -1], [-.14, -1], [-.20, 1]].forEach(function (lg) {
+          seg(c, { x: lg[0], y: .08 }, { x: lg[0] + run2 * .10 * lg[1], y: .26 }, .034, '#8a5222');
+          seg(c, { x: lg[0] + run2 * .10 * lg[1], y: .26 }, { x: lg[0] + run2 * .16 * lg[1] + .04, y: .30 }, .024, '#3a2a1c');
+        });
+      } else if (motif === 'talisman') { /* lá bùa vàng Ngũ Đấu Mễ Đạo */
+        c.globalCompositeOperation = 'lighter';
+        c.beginPath(); c.ellipse(0, 0, .26, .36, 0, 0, TAU); c.fillStyle = fxCol(u, .20); c.fill();
+        c.globalCompositeOperation = 'source-over';
+        poly(c, [[-.13, -.34], [.13, -.34], [.11, .34], [-.11, .34]], '#f0cd6a', '#a87a1c', .010);
+        poly(c, [[-.13, -.34], [.13, -.34], [.125, -.24], [-.125, -.24]], '#c62b20', null);
+        disc(c, 0, -.29, .035, '#f0cd6a');
+        c.lineCap = 'round';
+        [[-.07, -.16, .07, -.16], [0, -.20, 0, -.02], [-.08, -.06, .08, -.10],
+         [-.06, .04, .06, .04], [0, .00, -.05, .16], [0, .00, .06, .14],
+         [-.07, .22, .07, .18], [0, .16, 0, .30]].forEach(function (st2) {
+          seg(c, { x: st2[0], y: st2[1] }, { x: st2[2], y: st2[3] }, .020, '#a8261a');
+        });
+      } else if (motif === 'grain') { /* bông lúa vàng Từ Châu */
+        for (var gr = 0; gr < 5; gr++) {
+          var gx2 = -.20 + gr * .10, sway2 = Math.sin(t * 4.5 + gr * 1.6 + seed) * .05;
+          var gh = .58 + (gr % 3) * .13;
+          c.beginPath(); c.moveTo(gx2, .02);
+          c.quadraticCurveTo(gx2 + sway2 * .4, -gh * .55, gx2 + sway2, -gh);
+          c.strokeStyle = '#a8843e'; c.lineWidth = .018; c.lineCap = 'round'; c.stroke();
+          for (var gd = 0; gd < 6; gd++) {
+            var gy2 = -gh + gd * .075, gxx = gx2 + sway2 * (1 - gd * .10);
+            [-1, 1].forEach(function (d) {
+              c.save(); c.translate(gxx + d * .045, gy2); c.rotate(d * .65);
+              c.beginPath(); c.ellipse(0, 0, .024, .058, 0, 0, TAU);
+              c.fillStyle = gd % 2 ? '#e8c96a' : '#f0d88a'; c.fill();
+              c.strokeStyle = 'rgba(140,105,40,.8)'; c.lineWidth = .006; c.stroke();
+              c.restore();
+            });
+          }
+          c.beginPath(); c.moveTo(gx2, -.08);
+          c.quadraticCurveTo(gx2 + .22, -.26, gx2 + .30, -.08);
+          c.strokeStyle = 'rgba(150,130,70,.85)'; c.lineWidth = .014; c.stroke();
+        }
+      } else if (motif === 'brush') { /* bút lông văn khí + vệt mực bay */
+        c.globalCompositeOperation = 'lighter';
+        c.beginPath(); c.moveTo(-.44, .26);
+        c.quadraticCurveTo(-.10, .02 + Math.sin(t * 6) * .05, .22, .14);
+        c.strokeStyle = fxCol(u, .75); c.lineWidth = .045; c.lineCap = 'round'; c.stroke();
+        c.beginPath(); c.moveTo(-.36, .38);
+        c.quadraticCurveTo(-.02, .18, .30, .28);
+        c.strokeStyle = fxCol(u, .5, 1); c.lineWidth = .026; c.stroke();
+        c.globalCompositeOperation = 'source-over';
+        seg(c, { x: -.05, y: -.42 }, { x: .16, y: -.02 }, .042, '#4a2c16');
+        seg(c, { x: -.05, y: -.42 }, { x: .16, y: -.02 }, .018, '#7a5230');
+        disc(c, -.07, -.45, .030, '#c9962a');
+        c.beginPath();
+        c.moveTo(.13, -.06);
+        c.quadraticCurveTo(.24, .06, .22, .20);
+        c.quadraticCurveTo(.20, .30, .13, .36);
+        c.quadraticCurveTo(.08, .22, .07, .08);
+        c.quadraticCurveTo(.07, -.02, .13, -.06);
+        c.closePath(); c.fillStyle = '#1a2233'; c.fill();
+        c.beginPath(); c.ellipse(.155, .02, .035, .085, .25, 0, TAU);
+        c.fillStyle = 'rgba(120,170,240,.65)'; c.fill();
+        disc(c, .13, .40, .018, '#1a2233');
+      } else if (motif === 'pearl') { /* vỏ sò ngọc trai Giao Châu */
+        c.globalCompositeOperation = 'lighter';
+        c.beginPath(); c.ellipse(0, -.04, .34, .30, 0, 0, TAU); c.fillStyle = fxCol(u, .20); c.fill();
+        c.globalCompositeOperation = 'source-over';
+        c.beginPath(); /* nắp sò mở */
+        c.moveTo(-.30, .10);
+        c.quadraticCurveTo(-.34, -.30, -.05, -.40);
+        c.quadraticCurveTo(.22, -.46, .30, -.18);
+        c.quadraticCurveTo(.10, -.06, -.30, .10);
+        c.closePath(); c.fillStyle = '#7e8a96'; c.fill(); c.strokeStyle = OUT; c.lineWidth = .010; c.stroke();
+        c.beginPath();
+        c.moveTo(-.32, .12);
+        c.quadraticCurveTo(-.10, .34, .14, .30);
+        c.quadraticCurveTo(.34, .26, .32, .06);
+        c.quadraticCurveTo(.05, -.02, -.32, .12);
+        c.closePath(); c.fillStyle = '#aebac6'; c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(0, .10, .24, .10, 0, 0, TAU); c.fillStyle = '#e8d8e2'; c.fill();
+        disc(c, 0, .015, .115, '#d8e2ea'); disc(c, -.02, -.005, .095, '#f4f8fc');
+        disc(c, -.045, -.045, .034, '#ffffff'); disc(c, .045, .055, .020, 'rgba(30,184,160,.55)');
+      } else if (motif === 'birds') { /* bách điểu khí tím vỗ cánh */
+        c.globalCompositeOperation = 'lighter';
+        for (var bd2 = 0; bd2 < 4; bd2++) {
+          var bxx = -.30 + bd2 * .20, byy = -.10 + (bd2 % 2) * .20 + Math.sin(t * 8 + bd2 * 2) * .04;
+          var flap = Math.sin(t * 16 + bd2 * 2.2) * .10;
+          c.beginPath();
+          c.moveTo(bxx - .15, byy - flap);
+          c.quadraticCurveTo(bxx - .06, byy + .05, bxx, byy);
+          c.quadraticCurveTo(bxx + .07, byy + .05, bxx + .17, byy - flap - .03);
+          c.strokeStyle = fxCol(u, .95, bd2 % 2); c.lineWidth = .030; c.lineCap = 'round'; c.stroke();
+          disc(c, bxx + .02, byy + .015, .026, fxCol(u, 1, 1));
+          poly(c, [[bxx + .045, byy], [bxx + .10, byy + .015], [bxx + .045, byy + .035]], fxCol(u, .9), null);
         }
       } else { fxLeaf(c, 0, 0, 0, 1, u, 1); }
       c.restore();
@@ -12716,7 +13237,7 @@
         for (i = 0; i < n; i++) {
           var an = i / n * TAU + t * .55;
           var px = cx + Math.cos(an) * .56 * zp, py = .01 + Math.sin(an) * .10 * zp;
-          newMotif(c, motif, px, motif === 'reeds' || motif === 'frontier' || motif === 'coast' ? py : py - .34 - Math.sin(t * 4 + i * 2) * .06,
+          newMotif(c, motif, px, ['reeds', 'frontier', 'coast', 'wall', 'mountain', 'phalanx', 'grain'].indexOf(motif) >= 0 ? py : py - .34 - Math.sin(t * 4 + i * 2) * .06,
                    Math.sin(t * 5 + i) * .3, geo === 'zone' && i === 0 && (motif === 'elder' || motif === 'supply') ? .8 : .52,
                    u, a * zp, d.seed + i * 3);
         }
@@ -12732,7 +13253,7 @@
         if (snap > 0) {
           for (i = 0; i < n; i++) {
             var bx = TX - .46 + i * (.92 / Math.max(1, n - 1));
-            newMotif(c, motif, bx, .01 - (motif === 'reeds' || motif === 'frontier' ? 0 : snap * .30),
+            newMotif(c, motif, bx, .01 - (['reeds', 'frontier', 'wall', 'mountain', 'phalanx', 'grain'].indexOf(motif) >= 0 ? 0 : snap * .30),
                      (i - n / 2) * .22, .62 * snap + .2, u, a, d.seed + i * 3);
             fxLine(c, bx, .01, TX, -.58, u, .012, a * .7 * snap);
           }
@@ -12793,6 +13314,21 @@
         }
         if (geo === 'leap') H.groundCracks(TX - .45, TX + .5, last - .25, .45, '#3d3026');
         fxImpact(c, TX, -.58, t, last, u, idx === 3 ? 1.8 : 1.25);
+      } else if (geo === 'vortex') { /* xoáy lửa quanh người kéo cụm địch vào tâm */
+        var vp2 = fx01(t, first - .35, last + .15);
+        for (i = 0; i < 3; i++) {
+          var vr = .34 + i * .22 + Math.sin(t * 6 + i) * .03;
+          fxArc(c, x + .06, y - .58, vr, t * (5.2 - i) + i * 2.1, t * (5.2 - i) + i * 2.1 + 3.6, u, a * (1 - i * .22), .030 - i * .006);
+        }
+        fxRing(c, x + .06, .012, .62 * vp2 + .10, .105, u, a, .016);
+        for (i = 0; i < n + 2; i++) {
+          var va = t * 6.4 + i / (n + 2) * TAU;
+          var vrr = .72 - vp2 * .30 + (i % 3) * .10;
+          newMotif(c, motif, x + .06 + Math.cos(va) * vrr, y - .58 + Math.sin(va) * vrr * .78,
+                   va + 1.57, .52, u, a, d.seed + i * 3);
+        }
+        H.dustTrail(x - .55, x + .75, first - .2, .7, 12);
+        fxImpact(c, TX, -.58, t, last, u, idx === 3 ? 1.8 : 1.2);
       } else if (geo === 'aura' || geo === 'support' || geo === 'stance') {
         drawNewAura(c, u, d, x, y, t, a, 'front');
       } else {                            /* cleave/sweep/multi/duel/execute/backstab */
@@ -12824,7 +13360,7 @@
       fxRing(c, x + .02, y - .58, .44, .54, u, alpha * .8, .014);
       for (var i = 0; i < d.n + 1; i++) {
         var an = i / (d.n + 1) * TAU + t * 1.7;
-        var grounded = d.motif === 'reeds' || d.motif === 'frontier' || d.motif === 'coast';
+        var grounded = ['reeds', 'frontier', 'coast', 'wall', 'mountain', 'phalanx', 'grain'].indexOf(d.motif) >= 0;
         newMotif(c, d.motif, x + .02 + Math.cos(an) * .48,
                  grounded ? .01 + Math.sin(an) * .07 : y - .58 + Math.sin(an) * .50,
                  Math.sin(t * 5 + i) * .4, .48, u, alpha, d.seed + i * 3);
@@ -17178,6 +17714,16 @@
           ['25 tướng', '100 skill riêng', '11 khớp IK', '60 FPS', '0 KB ảnh'].map(function (s) {
             return '<span class="chip">' + s + '</span>';
           }).join('');
+      } else if (state.view === 'all' && state.tab === 'quan') {
+        document.getElementById('stage-name').textContent = '15 Tướng Quần';
+        document.getElementById('stage-en').textContent = 'Quần Hùng · Chư hầu độc lập';
+        document.getElementById('stage-act').textContent = 'Chạm một tướng để xem 4 skill';
+        document.getElementById('unit-desc').textContent =
+          'Mười lăm tướng Quần Hùng không thuộc phe nào: Lữ Bố kim quan lông trĩ cầm Phương Thiên Họa Kích, Đổng Trác, Viên Thiệu, Viên Thuật đeo ngọc tỷ, Công Tôn Toản giáp trắng, Mã Đằng, Hàn Toại, Lưu Biểu, Lưu Chương, Trương Lỗ phất trần đạo gia, Đào Khiêm, Khổng Dung, Sĩ Nhiếp, Trương Tú, Cao Thuận. Trong game họ trấn giữ thành tự do hoặc phiêu bạt chờ thu phục; cả 60 skill đều có đường di chuyển, chuỗi tư thế, VFX và nhịp trúng đòn riêng.';
+        document.getElementById('unit-chips').innerHTML =
+          ['15 tướng', '60 skill riêng', '11 khớp IK', '60 FPS', '0 KB ảnh'].map(function (s) {
+            return '<span class="chip">' + s + '</span>';
+          }).join('');
       } else if (state.view === 'all' && state.tab === 'troops') {
         document.getElementById('stage-name').textContent = '20 Loại Lính';
         document.getElementById('stage-en').textContent = 'Cao 1/2 tướng · Thường + 1 skill';
@@ -17235,7 +17781,7 @@
          lưới thẻ trên sân khấu ở chế độ xem tất cả; panel chỉ còn tab và
          điều khiển, không còn lưới chọn thứ hai trùng từng nhân vật. */
       document.getElementById('contact-grid').classList.toggle('open', state.view === 'all');
-      document.getElementById('view-all').textContent = state.tab === 'troops' ? '20 lính' : state.tab !== 'stick' ? '25 tướng' : 'Cả 6 lính';
+      document.getElementById('view-all').textContent = state.tab === 'troops' ? '20 lính' : state.tab === 'quan' ? '15 tướng' : state.tab !== 'stick' ? '25 tướng' : 'Cả 6 lính';
       document.querySelectorAll('#roster-tabs button').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab));
       });
@@ -17261,7 +17807,7 @@
     function selectUnit(u) {
       ensureAudio();
       state.unitId = u.id; state.view = 'solo'; state.action = 'idle';
-      var newTab = u.isTroop ? 'troops' : u.isGeneral ? (u.faction === 'wei' ? 'wei' : u.faction === 'wu' ? 'wu' : 'generals') : 'stick';
+      var newTab = u.isTroop ? 'troops' : u.isGeneral ? (u.faction === 'wei' ? 'wei' : u.faction === 'wu' ? 'wu' : u.faction === 'quan' ? 'quan' : 'generals') : 'stick';
       if (newTab !== state.tab) { state.tab = newTab; buildContact(); }
       state.skill.cooldowns = [0, 0, 0, 0]; state.skill.floats = [];
       state.skill.dummy = makeDummy();
@@ -17273,7 +17819,7 @@
         ensureAudio();
         state.tab = b.dataset.tab; state.view = 'all'; state.action = 'idle';
         if (rosterFor(state.tab).indexOf(unitById(state.unitId)) < 0) {
-          state.unitId = state.tab === 'troops' ? 'kiemBinh' : state.tab === 'wei' ? 'caocao' : state.tab === 'wu' ? 'tonkien' : state.tab === 'generals' ? 'quanyu' : 'miner';
+          state.unitId = state.tab === 'troops' ? 'kiemBinh' : state.tab === 'wei' ? 'caocao' : state.tab === 'wu' ? 'tonkien' : state.tab === 'quan' ? 'lubo' : state.tab === 'generals' ? 'quanyu' : 'miner';
         }
         buildContact(); rebuildActors(); refreshLabels();
       });
@@ -17283,7 +17829,7 @@
     function buildContact() {
       var wrap = document.getElementById('contact-grid');
       wrap.innerHTML = ''; contactCells = [];
-      wrap.setAttribute('aria-label', state.tab === 'troops' ? 'Cả 20 loại lính' : state.tab === 'stick' ? 'Cả 6 lính người que' : state.tab === 'wei' ? 'Cả 25 tướng Ngụy' : state.tab === 'wu' ? 'Cả 25 tướng Đông Ngô' : 'Cả 25 tướng Thục');
+      wrap.setAttribute('aria-label', state.tab === 'troops' ? 'Cả 20 loại lính' : state.tab === 'stick' ? 'Cả 6 lính người que' : state.tab === 'wei' ? 'Cả 25 tướng Ngụy' : state.tab === 'wu' ? 'Cả 25 tướng Đông Ngô' : state.tab === 'quan' ? 'Cả 15 tướng Quần Hùng' : 'Cả 25 tướng Thục');
       rosterFor(state.tab).forEach(function (u, i) {
         var b = document.createElement('button');
         b.className = 'contact-card'; b.dataset.unit = u.id;
@@ -17844,7 +18390,7 @@
       out.armMax = SK.upperArm + SK.foreArm; out.legMax = SK.thigh + SK.shin;
       return out;
     };
-    if (/[?&]qa=1/.test(window.location.search || '')) window.__rig = { state: state, getPose: getPose, UNITS: UNITS, solve2BoneIK: solve2BoneIK, rebuildActors: rebuildActors, refreshLabels: refreshLabels, SKILLS: SKILLS, triggerSkill: triggerSkill, skillPose: skillPose, damageDummy: damageDummy, DUMMY_X: DUMMY_X, dist: dist, GENERALS: GENERALS, WEI: WEI, WU: WU, TROOPS: TROOPS, QUAN: QUAN, STICK_UNITS: STICK_UNITS, buildContact: buildContact, rosterFor: rosterFor, selectUnit: selectUnit, update: update, drawContact: drawContact, SKILL_ANIMS: SKILL_ANIMS, skillSpec: skillSpec, skillDuration: skillDuration, drawSkillScene: drawSkillScene, render: render, dragonQiTransform: dragonQiTransform };
+    if (/[?&]qa=1/.test(window.location.search || '')) window.__rig = { state: state, getPose: getPose, UNITS: UNITS, solve2BoneIK: solve2BoneIK, rebuildActors: rebuildActors, refreshLabels: refreshLabels, SKILLS: SKILLS, triggerSkill: triggerSkill, skillPose: skillPose, damageDummy: damageDummy, DUMMY_X: DUMMY_X, dist: dist, GENERALS: GENERALS, WEI: WEI, WU: WU, QUAN_HUNG: QUAN_HUNG, TROOPS: TROOPS, QUAN: QUAN, STICK_UNITS: STICK_UNITS, buildContact: buildContact, rosterFor: rosterFor, selectUnit: selectUnit, update: update, drawContact: drawContact, SKILL_ANIMS: SKILL_ANIMS, skillSpec: skillSpec, skillDuration: skillDuration, drawSkillScene: drawSkillScene, render: render, dragonQiTransform: dragonQiTransform };
 
     /* Mở trang là vào game: lưới nhân vật chỉ dựng khi người chơi thật
        sự mở tab Xem nhân vật (ensureViewer). */
@@ -18562,6 +19108,20 @@
         return c;
       }
       var FAC_ROSTER = { shu: GENERALS, wei: WEI, wu: WU };
+      /* Tướng Quần Hùng không thuộc phe nào nên phiêu bạt trong một pool
+         dùng chung G.pools.quan: người chơi và cả hai AI đều chiêu mộ
+         được từ đó, ai tới trước người ấy có tướng. Tướng Quần bỏ trốn,
+         được thả hay nước chủ diệt vong đều quay về pool này. */
+      var POOL_KEYS = FACTION_IDS.concat(['quan']);
+      function isQuanGen(id) { var u = unitById(id); return !!u && u.faction === 'quan'; }
+      function poolIdsFor(fac) {
+        return (G.pools[fac] || []).concat(fac === 'quan' ? [] : (G.pools.quan || []));
+      }
+      function removeFromPools(id) {
+        POOL_KEYS.forEach(function (f) {
+          if (G.pools[f]) G.pools[f] = G.pools[f].filter(function (q) { return q !== id; });
+        });
+      }
       function compTotal(c) { var t = 0; for (var k in c) t += c[k] || 0; return t; }
       function syncTroops(s) { s.troops = compTotal(s.comp); return s.troops; }
       function compFromTypes(types, total) {
@@ -18777,10 +19337,10 @@
           s.alive = false; s.freeDefender = false; s.path = []; s.mode = 'idle';
           s.capNode = null; s.pendingNode = null; s.comp = {}; s.troops = 0;
           var home = u.faction;
-          if (FACTION_IDS.indexOf(home) < 0 || (home !== PF() && !citiesOf(home).length)) home = PF();
-          FACTION_IDS.forEach(function (f) {
-            G.pools[f] = (G.pools[f] || []).filter(function (id) { return id !== s.gen; });
-          });
+          if (home !== 'quan' &&
+              (FACTION_IDS.indexOf(home) < 0 || (home !== PF() && !citiesOf(home).length))) home = PF();
+          removeFromPools(s.gen);
+          G.pools[home] = G.pools[home] || [];
           G.pools[home].push(s.gen);
           G.poolCd[s.gen] = G.time + 120; /* trốn một thời gian rồi mới phiêu bạt trở lại */
         }
@@ -18828,13 +19388,81 @@
         G.squads.push(s);
         return s;
       }
+      function planQuanDefenders(cities) {
+        /* Chia chỗ cho tướng Quần Hùng trước khi bốc tướng ba phe: ván mới
+           18 thành tự do thì 11-12 tướng canh là Quần (luôn ít nhất 10),
+           còn lại ba phe như cũ, vị trí ngẫu nhiên mỗi ván. Hạng thành giữ
+           nguyên luật cũ: thành lớn chỉ danh tướng trở lên, trung tâm từ
+           có tiếng, thành vừa có tiếng/thường, kề kinh đô chỉ tướng
+           thường cấp 1-2. Lữ Bố luôn trấn thành lớn hoặc trung tâm, không
+           bao giờ đứng thành kề kinh đô. Tướng Quần không được cử đi thì
+           ở lại pool phiêu bạt dùng chung. */
+        var plan = {};
+        var avail = (G.pools.quan || []).filter(function (id) {
+          return unitById(id).isGeneral && !(G.offer && G.offer.gen === id) &&
+                 !G.squads.some(function (q) { return q.gen === id && (q.alive || q.prisonerOf); });
+        });
+        if (!avail.length || !cities.length) return plan;
+        function sh(a) {
+          a = a.slice();
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          return a;
+        }
+        var slots = { big: [], central: [], mid: [], weak: [] };
+        cities.forEach(function (n) {
+          var men = NEUTRAL_MEN[n.id] || garrisonMen(n);
+          slots[n.big ? 'big' : men >= 180 ? 'central' : men >= 80 ? 'mid' : 'weak'].push(n);
+        });
+        Object.keys(slots).forEach(function (k) { slots[k] = sh(slots[k]); });
+        var byTier = [[], [], [], []];
+        sh(avail).forEach(function (id) { byTier[fameTier(unitById(id))].push(id); });
+        var t23 = byTier[3].concat(byTier[2]), t1 = byTier[1], t0 = byTier[0];
+        var target = Math.min(cities.length, avail.length,
+                              Math.ceil(cities.length * 10 / 18) + 1 + (Math.random() < 0.6 ? 1 : 0));
+        var weakQ = Math.min(slots.weak.length, t0.length,
+                             slots.weak.length ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0);
+        var midQ = Math.min(slots.mid.length, t1.length + t0.length - weakQ,
+                            slots.mid.length
+                              ? Math.max(1, Math.round(slots.mid.length * 0.6)) + (Math.random() < 0.4 ? 1 : 0)
+                              : 0);
+        var midT1 = Math.min(midQ, t1.length);
+        var highSlots = slots.big.length + slots.central.length;
+        var highQ = clamp(target - weakQ - midQ, 0,
+                          Math.min(highSlots, t23.length + Math.min(slots.central.length, t1.length - midT1)));
+        /* Thành lớn chỉ danh tướng trở lên; tướng có tiếng của Quần chỉ
+           lên được thành trung tâm. */
+        var centralQ = Math.max(highQ - slots.big.length, highQ - t23.length, 0);
+        centralQ += Math.floor(Math.random() *
+                               (Math.min(slots.central.length, highQ) - centralQ + 1));
+        var bigQ = highQ - centralQ;
+        var highT1 = t1.slice(midT1), midIds = t1.slice(0, midT1);
+        var t0Left = t0.slice();
+        while (midIds.length < midQ && t0Left.length > weakQ) midIds.push(t0Left.shift());
+        var bigIds = [], centralIds = [];
+        var luboAt = t23.indexOf('lubo');
+        if (luboAt >= 0 && highQ > 0) {
+          t23.splice(luboAt, 1);
+          if (bigQ > 0 && (centralQ === 0 || Math.random() < 0.72)) bigIds.push('lubo');
+          else centralIds.push('lubo');
+        }
+        while (bigIds.length < bigQ && t23.length) bigIds.push(t23.shift());
+        var centralPool = sh(t23.concat(highT1));
+        while (centralIds.length < centralQ && centralPool.length) centralIds.push(centralPool.shift());
+        [[slots.big, bigIds], [slots.central, centralIds],
+         [slots.mid, sh(midIds)], [slots.weak, t0Left.slice(0, weakQ)]].forEach(function (pair) {
+          pair[1].forEach(function (id, i) { if (pair[0][i]) plan[pair[0][i].id] = id; });
+        });
+        return plan;
+      }
       function spawnFreeDefenders() {
         /* Lấp tướng cho mọi thành tự do chưa có người canh: ván mới là cả
-           18 thành, bản lưu cũ là những thành tự do còn lại. Thành mạnh
-           bốc trước để danh tướng không bị thành nhỏ lấy mất; mỗi thành
-           bốc bậc danh tiếng theo hạng thành rồi bốc người thật trong bậc
-           đó, ưu tiên gốc phe ít bị lấy nhất. Pool cạn bậc thì lùi bậc
-           gần nhất, pool cạn hẳn (cuối ván cũ) thì thành ấy không tướng. */
+           18 thành, bản lưu cũ là những thành tự do còn lại. Tướng Quần
+           Hùng được chia chỗ trước (planQuanDefenders, ít nhất 10/18 ở
+           ván mới); thành còn lại bốc tướng ba phe như cũ — thành mạnh
+           bốc trước, bậc danh tiếng theo hạng thành, ưu tiên gốc phe ít
+           bị lấy nhất, pool cạn bậc thì lùi bậc gần nhất. */
         var cities = NODES.filter(function (n) {
           return n.type === 'city' && n.owner === 'none' && !freeDefenderAt(n);
         }).sort(function (a, b) {
@@ -18846,47 +19474,50 @@
             taken[unitById(q.gen).faction]++;
           }
         });
+        var quanPlan = planQuanDefenders(cities);
         cities.forEach(function (n) {
-          var all = [];
-          FACTION_IDS.forEach(function (f) {
-            (G.pools[f] || []).forEach(function (id) {
-              if (unitById(id).isGeneral && !(G.offer && G.offer.gen === id) &&
-                  !G.squads.some(function (q) { return q.gen === id && (q.alive || q.prisonerOf); })) {
-                all.push(id);
-              }
+          var band = freeCityBand(n), id = quanPlan[n.id] || null;
+          if (!id) {
+            var all = [];
+            FACTION_IDS.forEach(function (f) {
+              (G.pools[f] || []).forEach(function (qid) {
+                if (unitById(qid).isGeneral && !(G.offer && G.offer.gen === qid) &&
+                    !G.squads.some(function (q) { return q.gen === qid && (q.alive || q.prisonerOf); })) {
+                  all.push(qid);
+                }
+              });
             });
-          });
-          if (!all.length) return;
-          var band = freeCityBand(n), r = Math.random(), want = band.tiers[band.tiers.length - 1][0];
-          for (var i = 0; i < band.tiers.length; i++) {
-            if (r < band.tiers[i][1]) { want = band.tiers[i][0]; break; }
-            r -= band.tiers[i][1];
+            if (!all.length) return;
+            var r = Math.random(), want = band.tiers[band.tiers.length - 1][0];
+            for (var i = 0; i < band.tiers.length; i++) {
+              if (r < band.tiers[i][1]) { want = band.tiers[i][0]; break; }
+              r -= band.tiers[i][1];
+            }
+            var order = [want, want - 1, want + 1, want - 2, want + 2, want - 3, want + 3]
+              .filter(function (t, j, a) { return t >= 0 && t <= 3 && a.indexOf(t) === j; });
+            var cands = [];
+            order.some(function (t) {
+              cands = all.filter(function (qid) { return fameTier(unitById(qid)) === t; });
+              return cands.length > 0;
+            });
+            if (!cands.length) return;
+            if (band.weak && cands.length > 4) {
+              /* kề kinh đô chỉ nửa yếu hơn của bậc thường, mở màn không gặp quái vật */
+              cands = cands.slice().sort(function (a, b) {
+                return basePower(unitById(a)) - basePower(unitById(b));
+              }).slice(0, Math.ceil(cands.length * 0.6));
+            }
+            var minTaken = Math.min.apply(null, cands.map(function (qid) {
+              return taken[unitById(qid).faction] || 0;
+            }));
+            var pref = cands.filter(function (qid) {
+              return (taken[unitById(qid).faction] || 0) <= minTaken + 1;
+            });
+            if (pref.length) cands = pref;
+            id = cands[Math.floor(Math.random() * cands.length)];
           }
-          var order = [want, want - 1, want + 1, want - 2, want + 2, want - 3, want + 3]
-            .filter(function (t, j, a) { return t >= 0 && t <= 3 && a.indexOf(t) === j; });
-          var cands = [];
-          order.some(function (t) {
-            cands = all.filter(function (id) { return fameTier(unitById(id)) === t; });
-            return cands.length > 0;
-          });
-          if (!cands.length) return;
-          if (band.weak && cands.length > 4) {
-            /* kề kinh đô chỉ nửa yếu hơn của bậc thường, mở màn không gặp quái vật */
-            cands = cands.slice().sort(function (a, b) {
-              return basePower(unitById(a)) - basePower(unitById(b));
-            }).slice(0, Math.ceil(cands.length * 0.6));
-          }
-          var minTaken = Math.min.apply(null, cands.map(function (id) {
-            return taken[unitById(id).faction] || 0;
-          }));
-          var pref = cands.filter(function (id) {
-            return (taken[unitById(id).faction] || 0) <= minTaken + 1;
-          });
-          if (pref.length) cands = pref;
-          var id = cands[Math.floor(Math.random() * cands.length)], u = unitById(id);
-          FACTION_IDS.forEach(function (f) {
-            G.pools[f] = (G.pools[f] || []).filter(function (q) { return q !== id; });
-          });
+          var u = unitById(id);
+          removeFromPools(id);
           if (taken[u.faction] != null) taken[u.faction]++;
           var men = NEUTRAL_MEN[n.id] || compTotal(n.gar || {}) || 80;
           var ret = Math.max(14, Math.round(men * band.retinue));
@@ -18896,7 +19527,9 @@
           var s = spawnSquad(id, 'none', n, poolComp(n, ret));
           /* bản lưu cũ giữa ván: tướng mới cử tới cũng đã lăn lộn giang hồ */
           var seasoned = G.time > 600 ? 3 : G.time > 300 ? 2 : 0;
-          s.level = clamp(band.lv[0] + Math.floor(Math.random() * (band.lv[1] - band.lv[0] + 1)) + seasoned, 1, 14);
+          s.level = id === 'lubo'
+            ? clamp(band.lv[1] + seasoned, 1, 14) /* Chiến Thần cấp cao nhất hạng thành của mình */
+            : clamp(band.lv[0] + Math.floor(Math.random() * (band.lv[1] - band.lv[0] + 1)) + seasoned, 1, 14);
           s.genHp = genMax(s); s.grace = 0; s.freeDefender = true; s.facing = -1;
         });
       }
@@ -19059,6 +19692,9 @@
             return !G.squads.some(function (s) { return s.gen === id; });
           });
         });
+        /* 15 tướng Quần Hùng vào pool dùng chung; spawnFreeDefenders cử
+           phần lớn đi trấn thành tự do, còn lại phiêu bạt chờ chiêu mộ. */
+        G.pools.quan = QUAN_HUNG.map(function (u) { return u.id; });
         spawnFreeDefenders();
         initArtifacts();
         B = null; moveArmed = false; dispatchFlow = null; dispatchNodeId = null; highlightAdj = null; infoSquad = null;
@@ -19185,6 +19821,7 @@
             if (G.eliminated[f] == null) G.eliminated[f] = false;
             if (!Array.isArray(G.pools[f])) G.pools[f] = [];
           });
+          if (!Array.isArray(G.pools.quan)) G.pools.quan = []; /* bản lưu trước Quần Hùng */
           var oldDead = d.deadGens && typeof d.deadGens === 'object' ? d.deadGens : {};
           G.nodeTakenAt = d.nodeTakenAt && typeof d.nodeTakenAt === 'object' ? d.nodeTakenAt : {};
           G.threatSeen = d.threatSeen || 0;
@@ -19284,11 +19921,11 @@
             if (G.squads.some(function (q) { return q.gen === id && (q.alive || q.prisonerOf); })) return;
             delete G.artEquip[id];
             var info = oldDead[id] || {};
-            var fac = FACTION_IDS.indexOf(info.fac) >= 0 ? info.fac : unitById(id).faction;
-            if (fac !== PF() && !citiesOf(fac).length) fac = PF();
-            FACTION_IDS.forEach(function (f) {
-              G.pools[f] = (G.pools[f] || []).filter(function (q) { return q !== id; });
-            });
+            var fac = isQuanGen(id) ? 'quan'
+              : FACTION_IDS.indexOf(info.fac) >= 0 ? info.fac : unitById(id).faction;
+            if (fac !== 'quan' && fac !== PF() && !citiesOf(fac).length) fac = PF();
+            removeFromPools(id);
+            G.pools[fac] = G.pools[fac] || [];
             G.pools[fac].push(id); revived++;
           });
           /* Roster mở rộng 25 tướng/phe: tướng chưa từng có trong bản lưu
@@ -19299,7 +19936,7 @@
             FAC_ROSTER[f].forEach(function (u) {
               if (G.squads.some(function (q) { return q.gen === u.id && (q.alive || q.prisonerOf); })) return;
               if (G.offer && G.offer.gen === u.id) return;
-              if (FACTION_IDS.some(function (g) { return (G.pools[g] || []).indexOf(u.id) >= 0; })) return;
+              if (POOL_KEYS.some(function (g) { return (G.pools[g] || []).indexOf(u.id) >= 0; })) return;
               var home = f !== PF() && !citiesOf(f).length ? PF() : f;
               G.pools[home].push(u.id);
             });
@@ -19308,6 +19945,16 @@
              tướng canh thành từ pool hiện có, đúng hạng thành; tướng đã
              canh sẵn và mọi trạng thái ván giữ nguyên. */
           spawnFreeDefenders();
+          /* Tướng Quần Hùng chưa từng có trong bản lưu cũ (hoặc thất lạc
+             giữa ván) vào pool phiêu bạt dùng chung của ván đang chơi;
+             thành tự do đã có tướng canh giữ nguyên người, không xáo lại.
+             Đặt sau spawnFreeDefenders nên ván cũ không bị đổi tướng canh. */
+          QUAN_HUNG.forEach(function (u) {
+            if (G.squads.some(function (q) { return q.gen === u.id && (q.alive || q.prisonerOf); })) return;
+            if (G.offer && G.offer.gen === u.id) return;
+            if (POOL_KEYS.some(function (g) { return (G.pools[g] || []).indexOf(u.id) >= 0; })) return;
+            G.pools.quan.push(u.id);
+          });
           if (revived) {
             syncArtifactVisuals();
             logEvent('Tin tử trận là sai: ' + revived + ' tướng trọng thương lưu lạc nay lại phiêu bạt chờ chiêu mộ.');
@@ -19603,21 +20250,23 @@
         if (a) G.artOwner[a.id] = fac; /* thần khí theo người về phe mới/phe cũ */
         syncArtifactVisuals();
         s.genHp = Math.round(genMax(s) * hpFrac);
-        FACTION_IDS.forEach(function (f) {
-          if (G.pools[f]) G.pools[f] = G.pools[f].filter(function (id) { return id !== s.gen; });
-        });
+        removeFromPools(s.gen);
         mapDirty = true;
         return s;
       }
       function releasePrisoner(s, men, hpFrac) {
-        var city = homeCityFor(s, s.fac);
+        /* Tướng tự do/Quần Hùng không có nước cũ để về: thành tự do không
+           phải nhà của họ, chuộc hay thả đều phiêu bạt chờ chiêu mộ lại. */
+        var city = s.fac === 'none' ? null : homeCityFor(s, s.fac);
         if (!city) {
           /* Nước cũ không còn thành (hoặc tướng tự do): thành người phiêu
              bạt chờ chiêu mộ, thần khí thất lạc về vòng sự kiện. */
-          s.prisonerOf = null; s.alive = false;
+          s.prisonerOf = null; s.alive = false; s.freeDefender = false;
           var a = artForSquad(s);
           if (a) { delete G.artEquip[s.gen]; delete G.artOwner[a.id]; syncArtifactVisuals(); }
-          var poolFac = s.fac === 'none' ? (unitById(s.gen).faction || PF()) : PF();
+          var poolFac = isQuanGen(s.gen) ? 'quan'
+            : s.fac === 'none' ? (unitById(s.gen).faction || PF()) : PF();
+          G.pools[poolFac] = G.pools[poolFac] || [];
           if (G.pools[poolFac] && G.pools[poolFac].indexOf(s.gen) < 0) {
             G.pools[poolFac].push(s.gen);
           }
@@ -19675,7 +20324,7 @@
           if (G.aiGold[fac] != null) G.aiGold[fac] = Math.max(0, G.aiGold[fac] - v);
           var back = releasePrisoner(s, 40, 0.4);
           sfx('coin', 1);
-          var msg2 = FAC[fac].name + ' nộp <b>' + v + ' vàng</b> chuộc ' + name +
+          var msg2 = (fac === 'none' ? 'Gia quyến và bộ hạ cũ' : FAC[fac].name) + ' nộp <b>' + v + ' vàng</b> chuộc ' + name +
             (back ? ' về ' + NODE[s.node].name : ' — nước cũ không còn thành, tướng ấy thành người phiêu bạt') +
             (art && back ? ', thần khí theo người trở về' : '') + '.';
           logEvent(msg2.replace(/<[^>]+>/g, ''));
@@ -19742,7 +20391,7 @@
           if (G.aiGold[captor] != null) G.aiGold[captor] += v;
           if (G.aiGold[fac] != null) G.aiGold[fac] = Math.max(0, G.aiGold[fac] - v);
           releasePrisoner(s, 40, 0.4);
-          var msg2 = FAC[fac].name + ' nộp ' + v + ' vàng chuộc ' + name + ' khỏi tay ' + FAC[captor].name + '.';
+          var msg2 = (fac === 'none' ? 'Gia quyến và bộ hạ cũ' : FAC[fac].name) + ' nộp ' + v + ' vàng chuộc ' + name + ' khỏi tay ' + FAC[captor].name + '.';
           logEvent(msg2);
           return { outcome: 'ransomed', gold: v, msg: msg2 };
         }
@@ -21957,7 +22606,7 @@
         /* Đội hình dưới 5 tướng: mọi cơ hội chiêu mộ (phiêu bạt, chiếm
            đất, thắng trận) đều nhích thêm 12% để đủ người chơi. */
         if (playerSquads().length < 5) chance = Math.min(1, chance + 0.12);
-        var avail = recruitGate(G.pools[PF()].filter(function (id) { return (G.poolCd[id] || 0) <= G.time; }));
+        var avail = recruitGate(poolIdsFor(PF()).filter(function (id) { return (G.poolCd[id] || 0) <= G.time; }));
         if (!avail.length || Math.random() >= chance) return false;
         var id = avail[Math.floor(Math.random() * avail.length)];
         G.offer = { gen: id, nodeId: node ? node.id : null, reason: reason, cost: recruitFee(unitById(id)) };
@@ -21992,9 +22641,7 @@
         var city = offerHomeCity(o);
         G.offer = null;
         G.gold -= o.cost;
-        FACTION_IDS.forEach(function (f) {
-          G.pools[f] = (G.pools[f] || []).filter(function (id) { return id !== o.gen; });
-        });
+        removeFromPools(o.gen);
         var s = spawnSquad(o.gen, PF(), city, startingComp(unitById(o.gen), city));
         refreshTop(); refreshInfo();
         toast(ico('check') + 'Chiêu mộ <b>' + squadName(s) + '</b> · ' + s.troops + ' lính', 2400);
@@ -22011,17 +22658,19 @@
       function aiRecruit(fac) {
         var mine = G.squads.filter(function (s) { return s.alive && s.fac === fac; });
         var homes = citiesOf(fac);
-        if (!homes.length || mine.length >= aiSquadCap() || !G.pools[fac].length) return null;
-        /* Chiêu tướng mạnh nhất còn được mở khóa và đủ tiền, không bốc ngẫu nhiên. */
-        var gated = recruitGate(G.pools[fac].filter(function (id) {
-          return (G.poolCd[id] || 0) <= G.time; /* tướng vừa phá vây trốn chưa lộ diện lại */
+        if (!homes.length || mine.length >= aiSquadCap() || !poolIdsFor(fac).length) return null;
+        /* Chiêu tướng mạnh nhất còn được mở khóa và đủ tiền, không bốc ngẫu nhiên.
+           Pool gồm tướng phe mình + tướng Quần Hùng phiêu bạt dùng chung,
+           trừ người đang xin gia nhập người chơi (lời mời đang chờ). */
+        var gated = recruitGate(poolIdsFor(fac).filter(function (id) {
+          return (G.poolCd[id] || 0) <= G.time && !(G.offer && G.offer.gen === id);
         }), fac).slice().sort(function (a, b) {
           return basePower(unitById(b)) - basePower(unitById(a)); });
         var id = gated.filter(function (q) { return G.aiGold[fac] >= recruitFee(unitById(q)); })[0];
         if (!id) return null;
         var fee = recruitFee(unitById(id));
         G.aiGold[fac] -= fee;
-        G.pools[fac] = G.pools[fac].filter(function (q) { return q !== id; });
+        removeFromPools(id);
         var threat = aiThreats(fac)[0];
         var city = threat ? threat.n : homes.slice().sort(function (a, b) {
           return ((aiBorder(b, fac) ? 60 : 0) + (b.big ? 25 : 0) + (b.capital ? 12 : 0)) -
@@ -22230,7 +22879,7 @@
       }
       function aiRecruitReserve(fac) {
         var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
-        return gens < aiSquadCap() && G.pools[fac].length && G.aiRecruitT[fac] < 35 ? 300 : 70;
+        return gens < aiSquadCap() && poolIdsFor(fac).length && G.aiRecruitT[fac] < 35 ? 300 : 70;
       }
       function aiSpend(fac, force, paidCities) {
         /* paidCities (chỉ gói vàng thừa của truyền thống): mua lính bị
@@ -22254,7 +22903,7 @@
                                 (gens < 5 ? 0.7 : 1);
             return { kind: 'recruit', detail: r };
           }
-          if (!G.pools[fac].length) G.aiRecruitT[fac] = 60;
+          if (!poolIdsFor(fac).length) G.aiRecruitT[fac] = 60;
         }
         var reserve = aiRecruitReserve(fac);
         if (G.aiUpgradeT[fac] <= 0 && (r = aiUpgrade(fac, reserve))) {
@@ -22336,7 +22985,9 @@
         remaining.forEach(function (q) {
           /* Tướng còn sống thành người tự do có thể theo Thục; đội quân của
              nước đã mất hết thành thì giải tán ngay, không kẹt trên bản đồ. */
-          if (G.pools[PF()].indexOf(q.gen) < 0) G.pools[PF()].push(q.gen);
+          var backTo = isQuanGen(q.gen) ? 'quan' : PF();
+          G.pools[backTo] = G.pools[backTo] || [];
+          if (G.pools[backTo].indexOf(q.gen) < 0) G.pools[backTo].push(q.gen);
           q.alive = false; q.path = []; q.mode = 'idle';
           q.capNode = null; q.pendingNode = null;
         });
@@ -22571,7 +23222,7 @@
             ] };
         }
         if (type === 'wanderer') {
-          var avail = recruitGate((G.pools[PF()] || []).filter(function (id) { return (G.poolCd[id] || 0) <= G.time && unitById(id); }));
+          var avail = recruitGate(poolIdsFor(PF()).filter(function (id) { return (G.poolCd[id] || 0) <= G.time && unitById(id); }));
           if (!avail.length || ps.length >= PLAYER_SQUAD_CAP || !citiesOf(PF()).length) return null;
           var id = avail[Math.floor(Math.random() * avail.length)], u = unitById(id);
           var fee = Math.round(recruitFee(u) * 0.7);
@@ -22580,7 +23231,7 @@
             choices: [
               C('Trọng lễ đón vào', '-' + fee + ' vàng · ' + u.name + ' cấp 1 nhập quân ngay', function () {
                 G.gold -= fee;
-                FACTION_IDS.forEach(function (f) { G.pools[f] = (G.pools[f] || []).filter(function (q) { return q !== id; }); });
+                removeFromPools(id);
                 if (G.offer && G.offer.gen === id) G.offer = null;
                 var city = citiesOf(PF())[0];
                 var s = spawnSquad(id, PF(), city, startingComp(u, city));
@@ -22961,7 +23612,7 @@
       }
       function eventAvailable(type) {
         if (type === 'smith') return ownedArtifacts(PF()).some(function (a) { return (a.forge || 0) < ART_FORGE_MAX; });
-        if (type === 'wanderer') return (G.pools[PF()] || []).length > 0 && playerSquads().length < PLAYER_SQUAD_CAP;
+        if (type === 'wanderer') return poolIdsFor(PF()).length > 0 && playerSquads().length < PLAYER_SQUAD_CAP;
         if (type === 'treasure') return !G.treasure;
         if (type === 'duel') return G.squads.some(function (q) { return q.alive && isAiFac(q.fac); });
         if (ART_EVENT_TYPES.indexOf(type) >= 0) return !!pickArtifact(0);
@@ -23102,7 +23753,7 @@
       ];
       function isRangedUnit(u) {
         return u.isTroop ? !!RANGED_TROOPS[u.id]
-          : (u.weapon === 'fan' || u.weapon === 'staff' || u.weapon === 'flowerFan' || u.weapon === 'bow' || u.weapon === 'crossbow');
+          : (['fan', 'staff', 'flowerFan', 'bow', 'crossbow', 'whisk', 'cane'].indexOf(u.weapon) >= 0);
       }
       var BATTLE_LANES = [78, 18, 138, 48, 108, 4, 152, 63, 93, 32, 124, 78];
       var MAX_BATTLE_UNITS = 24;
@@ -23449,7 +24100,24 @@
         giacatcan: ['Sứ giả Trường Giang · hòa minh', 'wave.slow+cleanse', 'chain.slow+shield', 'aura.shield+cleanse', 'rain.slow+heal+shield'],
         bochat: ['An phủ Lĩnh Nam · thủy trại', 'cleave.mark+slow', 'trap.slow+root', 'formation.haste+armor', 'summon.slow+knock'],
         toantong: ['Thủy phục lau sậy · triều dâng', 'backstab.slow+vulnerable', 'trap.slow+stun', 'clone.decoy+slow', 'wave.launch+slow'],
-        ladai: ['Trấn Giao Châu · thiết bích hải ngạn', 'cleave.stun+knock', 'charge.stun+shield', 'formation.shield+regen', 'summon.shield+stun']
+        ladai: ['Trấn Giao Châu · thiết bích hải ngạn', 'cleave.stun+knock', 'charge.stun+shield', 'formation.shield+regen', 'summon.shield+stun'],
+        /* 15 tướng Quần Hùng: mỗi người một lối đánh đúng lore, không kit
+           nào trùng 75 tướng ba phe hay trùng nhau. */
+        lubo: ['Chiến thần · đơn đấu phá trận', 'multi.vulnerable+knock', 'charge.launch+fear', 'stance.rage+fear', 'vortex.pull+launch+fear'],
+        dongtrac: ['Bạo chúa · xích sắt và lửa thành', 'cone.fear+weaken', 'zone.burn+fear', 'formation.armor+fear', 'rain.burn+fear+knock'],
+        vienthieu: ['Thế gia · hiệu triệu quân đông', 'cleave.morale+knock', 'summon.knock+root', 'formation.morale+armor', 'summon.knock+morale+shield'],
+        vienthuat: ['Ngọc tỷ · hào quang tham vọng', 'barrage.mark+weaken', 'cone.morale+knock', 'aura.morale+shield', 'rain.stun+morale+knock'],
+        congton: ['Bạch Mã Nghĩa Tòng · kỵ trắng', 'line.knock+haste', 'summon.knock+haste', 'aura.haste+attack', 'charge.launch+haste+fear'],
+        madang: ['Kỵ binh sa mạc · bão cát', 'sweep.slow+knock', 'charge.knock+slow', 'aura.armor+haste', 'wave.slow+launch'],
+        hantoai: ['Lão tướng mưu mẹo · ly gián', 'duel.weaken+mark', 'trap.root+weaken', 'stance.counter+shield', 'clone.weaken+knock'],
+        luubieu: ['Giữ Kinh Châu · thủ thành an dân', 'cleave.weaken+shield', 'wave.slow+shield', 'formation.armor+regen', 'zone.stun+slow+shield'],
+        luuchuong: ['Thủ hiểm địa Ích Châu', 'line.root+slow', 'trap.root+stun', 'stance.shield+armor', 'zone.root+stun+knock'],
+        truonglo: ['Ngũ Đấu Mễ Đạo · phù chú hồi phục', 'chain.slow+cleanse', 'zone.slow+heal', 'support.heal+regen', 'rain.stun+heal+cleanse'],
+        daokhiem: ['Lão thần nhân hậu · hỗ trợ', 'cone.weaken+heal', 'rescue.shield+heal', 'support.shield+regen', 'wave.morale+heal+knock'],
+        khongdung: ['Văn khí Bắc Hải · tranh biện', 'barrage.weaken+mark', 'cone.weaken+slow', 'aura.attack+cleanse', 'rain.weaken+stun+morale'],
+        sinhiep: ['An phủ phương nam · thủy thổ', 'chain.slow+heal', 'summon.slow+shield', 'support.cleanse+regen', 'wave.launch+slow+heal'],
+        truongtu: ['Thương nhanh · dạ tập Uyển Thành', 'multi.vulnerable+mark', 'backstab.fear+vulnerable', 'stance.haste+counter', 'leap.launch+mark+fear'],
+        caothuan: ['Hãm Trận Doanh · kỷ luật thép', 'line.vulnerable+knock', 'charge.stun+knock', 'formation.armor+attack', 'summon.stun+knock+armor']
       };
       var SKILL_SHAPES = {
         duel: { targets: [1, 1, 1, 3], mul: 1.50, cd: -0.2, label: 'khóa tướng địch gần nhất' },
@@ -23841,8 +24509,9 @@
 
       function skillZoneVisual(u, d) {
         if (d.shape === 'clone') return u.u.id;
-        if (['masieu', 'madai', 'truonglieu', 'camninh', 'taochuong', 'hahauthuong'].indexOf(u.u.id) >= 0) return 'kyBinh';
-        if (u.u.id === 'vuongbinh' || u.u.id === 'tuthinh' || u.u.id === 'ladai' || u.u.id === 'tuonguyen') return 'thuanBinh';
+        if (['masieu', 'madai', 'truonglieu', 'camninh', 'taochuong', 'hahauthuong', 'lubo', 'congton', 'madang'].indexOf(u.u.id) >= 0) return 'kyBinh';
+        if (u.u.id === 'vuongbinh' || u.u.id === 'tuthinh' || u.u.id === 'ladai' || u.u.id === 'tuonguyen' || u.u.id === 'caothuan' || u.u.id === 'dongtrac') return 'thuanBinh';
+        if (u.u.id === 'sinhiep') return 'thuyBinh';
         if (u.u.id === 'nguyetanh' || u.u.id === 'lynghiem') return 'congThanh';
         if (u.u.id === 'tangba') return 'songDao';
         if (u.u.id === 'dengai') return 'truongThuong';
@@ -24330,7 +24999,12 @@
         liubei: 1, nguydien: 1, khuongduy: 1, caocao: 2, hahoudun: 2, truonglieu: 3,
         dienvi: 3, huchu: 3, simay: 2, quachgia: 1, bangduc: 1, tuhoang: 1,
         tonkien: 2, tonsach: 3, tonquyen: 1, chudu: 2, lucton: 2, camninh: 2,
-        thaisutu: 3, lumong: 1, hoangcai: 1
+        thaisutu: 3, lumong: 1, hoangcai: 1,
+        /* Quần Hùng: Lữ Bố tuyệt thế (thu phục 9%), sáu danh tướng,
+           năm có tiếng; Lưu Chương, Đào Khiêm, Khổng Dung tướng thường. */
+        lubo: 3, dongtrac: 2, vienthieu: 2, congton: 2, madang: 2,
+        truongtu: 2, caothuan: 2, vienthuat: 1, hantoai: 1, luubieu: 1,
+        truonglo: 1, sinhiep: 1
       };
       function duelFame(u) { return u ? DUEL_FAME[u.id] || 0 : 0; }
       function duelDescriptorForUnit(u) {
@@ -27760,7 +28434,7 @@
           levelBadge(s) + '</span>' +
           '<span class="rtk9-free-main"><b>' + u.name +
           ' <small style="color:' + t.color + '">⭐ ' + t.name + '</small></b>' +
-          '<small>Tướng tự do canh thành · Lv' + s.level + ' · ' + s.troops + ' thân binh</small>' +
+          '<small>' + (u.faction === 'quan' ? 'Tướng Quần Hùng' : 'Tướng tự do') + ' canh thành · Lv' + s.level + ' · ' + s.troops + ' thân binh</small>' +
           '<small class="rtk9-chance">Chiếm thành: <b>' + Math.round(t.chance * 100) +
           '% thu phục</b>' + (full ? ' · đội đã đủ ' + PLAYER_SQUAD_CAP + ' tướng'
             : ' · hụt thì tướng ấy bỏ trốn phiêu bạt') + '</small></span></div>';
@@ -29052,11 +29726,11 @@
           '<button data-rtk="viewer">Xem nhân vật</button></div>' + saveStateHtml() +
           '<details class="rtk-rules"><summary>' + ico('book', '#f2cd6a') + 'Luật chơi</summary><div class="body">' +
           '<p>Ván mới không chọn phe: trả lời <b>5 câu định mệnh</b>, bạn hóa thân thành <b>Lưu Bị, Tào Tháo hay Tôn Quyền</b> theo cách bạn xử trí, kèm <b>2 tướng đi theo ngẫu nhiên</b> (1 Võ, 1 Văn) — cặp tướng đã hiện ở màn kết quả là cố định cho ván đó, không đổi được. Hai phe địch cũng mở ván bằng lãnh đạo của họ cộng 2 tướng ngẫu nhiên đúng luật này. Bạn cầm quân <b style="color:' + FAC[PF()].light + '">' + PN() + '</b> từ một mình <b>' + capitalOf().name + '</b>: lãnh đạo cấp 2, hai tướng đi theo cấp 1, không thần khí — ' + foeNames + ' cũng vậy. Tướng còn lại phải chiêu mộ dần, thần khí đến từ sự kiện hiếm hoặc tước đoạt trong trận. ' + foeHomes + '; 18 thành còn lại là <b>thành tự do</b> có đồn trú riêng, gồm 6 thành lớn Tấn Dương, Thọ Xuân, Hội Kê, Vũ Uy, Nam Trung và Giao Châu với tường dày, thu nhập cao và 5 binh chủng. Bản đồ có 21 thành, 14 mỏ vàng và 14 ruộng lương. <b>Chiếm hết 21 thành là thắng; mất hết thành mới thua</b> — mất kinh đô mà còn thành khác vẫn đánh tiếp, mỏ và ruộng không tính là thành.</p>' +
-          '<p><b>⭐ Tướng tự do canh thành:</b> mọi thành tự do đều có một tướng tự do trấn giữ cùng thân binh, <b>bốc ngẫu nhiên lại mỗi ván mới</b> — thành lớn và trung tâm hay gặp danh tướng cấp cao, thành nhỏ kề kinh đô chỉ tướng thường cấp 1-2. Sao trên thành cho biết bậc danh tiếng (xám thường · lam có tiếng · tím danh tướng · vàng tuyệt thế), danh tướng hiện cả tên trên bản đồ; chạm thành xem mặt, cấp và tỉ lệ thu phục. Chiếm thành là bốc một lượt: <b>tướng thường 50% · có tiếng 34% · danh tướng 18% · tuyệt thế danh tướng 9%</b> — càng nổi tiếng càng khó theo. Được thì tướng ấy theo bạn ngay, giữ nguyên cấp, trọng thương đóng tại thành; hụt thì phá vây bỏ trốn, một thời gian sau lại phiêu bạt chờ chiêu mộ. Địch chiếm thành tự do cũng bốc đúng luật này, nên để danh tướng cho địch lấy mất là mất thật.</p>' +
+          '<p><b>⭐ Tướng tự do canh thành:</b> mọi thành tự do đều có một tướng tự do trấn giữ cùng thân binh, <b>bốc ngẫu nhiên lại mỗi ván mới</b> — thành lớn và trung tâm hay gặp danh tướng cấp cao, thành nhỏ kề kinh đô chỉ tướng thường cấp 1-2. Sao trên thành cho biết bậc danh tiếng (xám thường · lam có tiếng · tím danh tướng · vàng tuyệt thế), danh tướng hiện cả tên trên bản đồ; chạm thành xem mặt, cấp và tỉ lệ thu phục. Chiếm thành là bốc một lượt: <b>tướng thường 50% · có tiếng 34% · danh tướng 18% · tuyệt thế danh tướng 9%</b> — càng nổi tiếng càng khó theo. Được thì tướng ấy theo bạn ngay, giữ nguyên cấp, trọng thương đóng tại thành; hụt thì phá vây bỏ trốn, một thời gian sau lại phiêu bạt chờ chiêu mộ. Địch chiếm thành tự do cũng bốc đúng luật này, nên để danh tướng cho địch lấy mất là mất thật. Phần lớn tướng canh thành là <b>15 tướng Quần Hùng</b> độc lập — Lữ Bố, Đổng Trác, Viên Thiệu, Công Tôn Toản, Cao Thuận… — không thuộc phe nào: chiếm thành thu phục được, người phiêu bạt thì xin gia nhập bất kỳ phe nào, theo phe nào thành tướng của phe đó.</p>' +
           '<p>Màn rảnh chỉ có mục tiêu tiếp theo và hai nút: <b>Danh sách tướng</b> (xem chỉ số, skill, lắp thần khí và điều đi) và <b>Danh sách thần khí</b>. Điều quân vẫn làm khi chạm điểm của ta hoặc điểm địch. Chạm điểm của ta thấy tướng đang đóng cùng ba nút Điều đi, Tuyển lính, Nâng cấp; chạm thành địch hay thành tự do thấy tổng quân địch, tick tướng sát bên rồi bấm một nút đỏ Tấn công. Mỗi màn chi tiết chỉ làm một việc và luôn có nút ← quay lại. Vào trận tất cả tự đánh và tự tung skill đã mở; bạn chỉ tạm dừng, đổi tốc độ hoặc rút lui. Tướng mới cấp 1 có 1 skill, cấp 5/10/20 mở đủ 4 skill. Chiếm đất, thắng trận là có tỉ lệ tướng còn lại xin gia nhập. Mỗi thành chỉ tuyển 4-5 binh chủng riêng theo vùng — chiếm thêm thành để mở kỵ binh, máy bắn đá, thích khách. <b>20 binh chủng khắc nhau thật trong trận:</b> trường thương chống kỵ, kỵ và song đao xung xạ thủ, thuẫn chắn tên, phủ/chùy phá giáp, nỏ xuyên giáp, hỏa tiễn đốt thuẫn và máy móc, thủy binh dập hỏa, thích khách săn tướng, Y binh hồi máu, trống binh +12% công cho đồng đội gần, công thành và máy bắn đá phá thẳng máu tường — chạm thành địch là thấy đội hình hai bên kèm ▲ khắc / ▼ bị khắc trước khi đánh. Vàng mua lính, luyện tướng, nâng cấp thành; lương nuôi quân.</p>' +
           '<p><b style="color:#ff9c8a">Lương chạm 0 thì toàn quân ' + PN() + ' đánh yếu đi 30%</b> — cả đòn thường lẫn skill — cho tới khi có lương trở lại. Pill lương trên thanh trên sẽ đỏ kèm dấu -30%, trong trận có chip đỏ nhắc suốt trận; lấy thêm ruộng lương để gỡ.</p>' +
           '<p><b>Đơn đấu tướng:</b> khi hai phe đều có tướng trong trận, có tỉ lệ hai tướng thách đấu một chọi một — tối đa một lần mỗi trận, cấp càng gần và càng nổi danh càng dễ xảy ra. Hai quân ngừng tay xem hai tướng trao đổi 4-5 đòn bằng skill thật; kết quả theo cấp, chỉ số, thần khí, máu hiện tại và một phần may rủi nên kẻ yếu vẫn có thể lật kèo. Tướng thua mất 25-40% máu tối đa, lính phe thắng +15% công còn phe thua -10% trong 20 giây. Bấm BỎ QUA hoặc nút tốc độ để qua hoạt cảnh; đang đơn đấu chưa rút lui được.</p>' +
-          '<p><b>Số phận tướng:</b> không tướng nào chết vĩnh viễn hay bị xử trảm nữa, cả 3 phe như nhau — 75 tướng đủ chơi cả ván. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: phần lớn <b>bỏ chạy</b> trọng thương về thành gần nhất, một tỉ lệ thấp <b>bị bắt sống</b>, hoặc <b>bị tước đoạt thần khí</b> rồi chạy tay không. Tướng ngã xuống của phe thua đang cầm thần khí: gốc <b>82% chạy · 10% bị bắt · 8% bị tước thần khí</b>; không cầm thần khí thì phần tước đoạt thành bỏ chạy. Thua đơn đấu hay bị vây kín thì dễ bị bắt hơn nhưng <b>không bao giờ quá 15%</b>, tướng còn đứng thì rất khó bị bắt, tướng ngã xuống của phe thắng luôn được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b> với ba lệnh: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng, giam tiếp hoặc thả trọng thương, không giết người. Đội hình dưới 5 tướng thì tướng phiêu bạt và cơ hội chiêu mộ tới thường hơn.</p>' +
+          '<p><b>Số phận tướng:</b> không tướng nào chết vĩnh viễn hay bị xử trảm nữa, cả 3 phe như nhau — 90 tướng đủ chơi cả ván. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: phần lớn <b>bỏ chạy</b> trọng thương về thành gần nhất, một tỉ lệ thấp <b>bị bắt sống</b>, hoặc <b>bị tước đoạt thần khí</b> rồi chạy tay không. Tướng ngã xuống của phe thua đang cầm thần khí: gốc <b>82% chạy · 10% bị bắt · 8% bị tước thần khí</b>; không cầm thần khí thì phần tước đoạt thành bỏ chạy. Thua đơn đấu hay bị vây kín thì dễ bị bắt hơn nhưng <b>không bao giờ quá 15%</b>, tướng còn đứng thì rất khó bị bắt, tướng ngã xuống của phe thắng luôn được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b> với ba lệnh: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng, giam tiếp hoặc thả trọng thương, không giết người. Đội hình dưới 5 tướng thì tướng phiêu bạt và cơ hội chiêu mộ tới thường hơn.</p>' +
           '<p><b style="color:#ff9c8a">Địch đánh trả thật:</b> từ 2:00 ' + foeNames + ' tiến đánh thành, mỏ, ruộng ' + PN() + ' sát biên — ưu tiên thành trống không tướng, thành vừa chiếm và thành xa quân ta nhất, còn chặn đường đạo ta đang hành quân nếu mạnh hơn. Thám báo báo ngay khi địch <b>gom quân</b>: kèn, dòng cảnh báo, <b>mũi tên đỏ</b> và <b>chip đếm ngược</b> trên điểm bị đánh, địch phải gom quân tại chỗ trước khi lên đường nên đòn từ điểm kề luôn còn <b>8-10 giây</b> để kéo quân về (ở tốc độ ×1). Địch không lao vào như thiêu thân nữa: họ <b>giữ quân, xây dựng, huấn luyện và tập kết trước</b>, chỉ đánh thành khi quân ước lượng hơn lực thủ cộng viện binh gần đó ít nhất <b>1,25 lần</b> (kinh đô, thành lớn, tường dày hay từ 2 tướng giữ phải <b>1,5 lần</b>), kéo viện binh đủ mạnh về là họ hủy đòn; thua ở đâu thì về hồi phục, lần sau phải mang thêm ít nhất 30% quân mới dám đánh lại chỗ đó. ' + PN() + ' giữ <b>6 thành</b> (hoặc 5 thành mà hơn mỗi nước 3 thành) thì <b>' + foePlus + ' liên minh chống ' + PN() + '</b>: bỏ đánh nhau, đánh hai mặt trận cùng lúc vào phía sau; 10 thành là tổng tấn công. Thành ' + PN() + ' không tướng đóng thì dân binh yếu đi, càng xa ' + capitalOf().name + ' càng yếu (tới -30%); địch càng bị ép càng chiêu mộ, bổ quân, nâng cấp nhanh, thành tự do sát biên ta cũng tuyển thêm dân binh. Để 5 tướng đi càn một hướng mà bỏ trống nhà là mất thành phía sau — chừa tướng giữ biên. Chỉ còn <b>một thành</b> mà địch đã mạnh thì họ <b>vây hãm thật</b>: cắt mỏ/ruộng quanh thành, tập kết chủ lực rồi tổng công, hụt một đợt là đợt sau lực gấp rưỡi và thêm tướng; bị vây thì đồn trú không hồi, lương cạn nhanh, tường vỡ không sửa được — chiếm lại thành thứ hai là vòng vây tan.</p>' +
           '<p><b>Sự kiện</b> đến ' + (turnMode() ? 'mỗi 2-3 tháng' : 'mỗi 100-150 giây') + ' và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Thần khí hiếm thật: khoảng 10% sự kiện ngẫu nhiên có thần khí, kho thành mới chiếm chỉ <b>15%</b> (thành lớn trúng thì món xịn hơn) — muốn thêm món thì đánh tướng địch đang cầm thần khí để tước đoạt. Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
           '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (4 + nửa số thành, tối đa 12), xây dựng, chiêu mộ, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh; mua lính thì mỗi thành mỗi tháng chỉ tốn 1 lệnh cho mọi lần mua ở thành đó (mua lẻ +5 hay Bổ sung, cho tướng nào đóng ở đó cũng vậy), trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Ra lệnh điều quân thì tướng <b>ở nguyên trong thành</b> với mũi tên lệnh chờ trên bản đồ — hủy hoặc đổi đích trước Qua tháng không mất lệnh. Bấm nút <b>END</b> nhỏ ở dải trên, mọi đạo mới xuất hiện hành quân: hai nước AI dùng <b>đúng cùng công thức điểm lệnh</b> (mở ván ai cũng 5 lệnh), điều mỗi đạo cũng tốn 1 lệnh như bạn, thủ và đánh trước rồi lệnh còn lại mới xây dựng, chiêu mộ, huấn luyện, chữa thương và bổ quân — không quân AI nào đi miễn phí. Mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
@@ -29362,6 +30036,7 @@
         freeDefenderAt: freeDefenderAt, freeRecruitChance: freeRecruitChance,
         resolveFreeDefender: resolveFreeDefender, spawnFreeDefenders: spawnFreeDefenders,
         freeCityBand: freeCityBand, unitById: unitById, attackCity: attackCity,
+        QUAN_HUNG: QUAN_HUNG, planQuanDefenders: planQuanDefenders, poolIdsFor: poolIdsFor, isQuanGen: isQuanGen,
         refreshTop: refreshTop, refreshInfo: refreshInfo, selectOwnSquad: selectOwnSquad,
         TROOP_ROLE: TROOP_ROLE, TROOP_CLASS: TROOP_CLASS, troopCounterMul: troopCounterMul,
         troopNetCounter: troopNetCounter, troopCounterMark: troopCounterMark, compCounterMul: compCounterMul, counterPanelHtml: counterPanelHtml, hurt: hurt, pickTarget: pickTarget, unitAttackMul: unitAttackMul,
