@@ -1608,6 +1608,34 @@
         color: #dcebf7; padding: 4px 12px; font-size: var(--rtk-fs-13); font-weight: 900;
         grid-column: 2; grid-row: 1; min-height: 40px; margin-left: 0;
       }
+      /* Ván đang chơi dở: một nút lớn ngay dưới tiêu đề, ghi rõ phe,
+         chế độ, số thành và mốc thời gian để bấm là chơi tiếp đúng ván;
+         chọn phe/chế độ ở dưới vẫn là mở ván mới như thường. */
+      .rtk7-continue {
+        flex: none; width: 100%; min-height: 54px; display: flex; align-items: center; gap: 10px;
+        text-align: left; border: 2px solid #f2b821; border-radius: 13px; padding: 6px 12px;
+        background: linear-gradient(180deg, #2c4a34, #1a3325); color: #eafff1;
+      }
+      .rtk7-continue .flag {
+        flex: none; width: 34px; height: 34px; display: grid; place-items: center;
+        border-radius: 9px; color: #fff6dd; font-weight: 900; font-size: var(--rtk-fs-18);
+        border: 1.5px solid rgba(242,205,106,.85);
+      }
+      .rtk7-continue .main { flex: 1; min-width: 0; }
+      .rtk7-continue b { display: block; font-weight: 900; font-size: var(--rtk-fs-16); line-height: 1.2; }
+      .rtk7-continue small {
+        display: block; color: #b9e4c8; font-weight: 850; font-size: var(--rtk-fs-11-5);
+        line-height: 1.3; overflow-wrap: break-word;
+      }
+      .rtk7-continue .go { flex: none; color: #f2cd6a; font-weight: 900; font-size: var(--rtk-fs-18); }
+      /* Có nút Tiếp tục thì thu gọn đầu màn và thẻ một nấc để ba phe
+         vẫn thường vừa trọn; thấp hơn nữa vùng thẻ cuộn như cũ. */
+      .rtk7-wrap.has-continue .rtk7-head p { display: none; }
+      .rtk7-wrap.has-continue .rtk7-mode { min-height: 48px; padding: 4px 8px; }
+      .rtk7-wrap.has-continue .rtk7-cards { gap: 5px; }
+      .rtk7-wrap.has-continue .rtk7-card { padding: 6px 9px 6px 7px; }
+      .rtk7-wrap.has-continue .rtk7-gen canvas { width: 60px; height: 38px; }
+      .rtk7-wrap.has-continue .rtk7-style { font-size: var(--rtk-fs-11-5); line-height: 1.28; }
       .rtk7-modes { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
       .rtk7-mode {
         border: 2px solid #33506c; border-radius: 13px; background: #162636; color: #c4d5e4;
@@ -18494,9 +18522,10 @@
          nhãn ×1/×2 với G.speed thật đang chạy. */
       function syncSpeedBtn() {
         if (!G) return;
-        var b = $('rtk-speed');
-        b.textContent = '×' + G.speed;
+        var b = $('rtk-speed'), label = '×' + (G.speed === 2 ? 2 : 1);
+        if (b.textContent !== label) b.textContent = label;
         b.setAttribute('aria-pressed', String(G.speed === 2));
+        b.setAttribute('aria-label', 'Tốc độ ' + label + ' — chạm để đổi');
       }
       var gameOn = true;    /* mode Game RTK đang hiện */
       var overlayOpen = false;
@@ -18889,6 +18918,31 @@
       }
       function hasSave() { if (MEM_SAVE) return true; try { return !!localStorage.getItem('rtk_tam_quoc_save_v7'); } catch (e) { return false; } }
       function clearSave() { MEM_SAVE = null; MEM_SAVE_AT = 0; try { localStorage.removeItem('rtk_tam_quoc_save_v7'); } catch (e) {} }
+      /* Tóm tắt ván trong bản lưu cho nút Tiếp tục ván cũ: đọc đúng chuỗi
+         saveGame đã ghi (bản phát hành giữ chuỗi này qua lần tải lại chỉ
+         cần nạp lại vào đây trước khi mở màn chọn phe), không chạm vào
+         ván đang chạy. Bản lưu hỏng/cũ quá thì coi như không có. */
+      function saveMeta() {
+        if (!MEM_SAVE) return null;
+        try {
+          var d = JSON.parse(MEM_SAVE);
+          if (!d || (d.v !== 10 && d.v !== 11 && d.v !== 12 && d.v !== 13) ||
+              !Array.isArray(d.owners) || d.owners.length !== NODES.length ||
+              !Array.isArray(d.squads)) return null;
+          var fac = FACTION_IDS.indexOf(d.playerFac) >= 0 ? d.playerFac : 'shu';
+          var cities = NODES.filter(function (n, i) {
+            return n.type === 'city' && d.owners[i] === fac;
+          }).length;
+          if (!cities) return null; /* ván đã hết thành thì không mời chơi tiếp */
+          return { fac: fac, cities: cities,
+                   mode: d.playMode === 'turn' ? 'turn' : 'realtime',
+                   difficulty: ['easy', 'hard'].indexOf(d.difficulty) >= 0 ? d.difficulty : 'normal',
+                   month: Math.max(1, Math.round(d.month || 1)), time: Number(d.time) || 0,
+                   gens: d.squads.filter(function (q) {
+                     return q && q.fac === fac && q.alive !== false && !q.prisonerOf;
+                   }).length };
+        } catch (e) { return null; }
+      }
       function saveStateHtml() {
         if (!MEM_SAVE_AT) return '<div class="rtk-save-state"><i></i>Chưa có bản lưu tự động</div>';
         var d = new Date(MEM_SAVE_AT);
@@ -18939,6 +18993,32 @@
         return G.squads.filter(function (s) {
           return s !== except && stationedAt(s) && s.node === nodeId;
         });
+      }
+      /* Có mặt thật tại điểm: đóng quân, đang chiếm, đang chờ tới lượt,
+         hoặc đang gom quân ngay tại đó (đã có lệnh đi nhưng người còn
+         nguyên trong thành). Tình báo trước trận và quân vào sân dùng
+         chung một định nghĩa này nên đạo đang gom quân không còn tàng
+         hình với thám báo mà cũng không trốn được trận đánh vào thành. */
+      function presentAt(q, n) {
+        return !!(q && q.alive && n && (q.pendingNode === n.id || atNode(q) === n));
+      }
+      function squadsPresent(n, except) {
+        return G.squads.filter(function (q) { return q !== except && presentAt(q, n); });
+      }
+      /* Số giây hành quân còn lại tới khi đường đi chạm một điểm trên
+         lộ trình (không chỉ đích cuối), null nếu lộ trình không qua đó. */
+      function pathEtaTo(q, nodeId) {
+        if (!q || q.mode !== 'move' || !q.path.length) return null;
+        var d = 0, x = q.x, y = q.y;
+        for (var i = 0; i < q.path.length; i++) {
+          var n = NODE[q.path[i]]; if (!n) return null;
+          d += Math.sqrt((n.x - x) * (n.x - x) + (n.y - y) * (n.y - y));
+          if (q.path[i] === nodeId) {
+            return (q.marchDelay || 0) + d / (q.fac === PF() ? 5.2 : 4.7);
+          }
+          x = n.x; y = n.y;
+        }
+        return null;
       }
       function strength(s) { return s.troops * 1.6 + s.genHp / 9 + (s.level || 1) * 14; }
       function retreatSquad(s) {
@@ -19342,7 +19422,7 @@
       }
       function resolveArrival(s, n, isFinal) {
         s.node = n.id; s.pendingNode = null;
-        var foes = squadsAt(n.id, s).filter(function (q) { return q.fac !== s.fac; });
+        var foes = squadsPresent(n, s).filter(function (q) { return q.fac !== s.fac; });
         if (foes.length && s.grace <= 0) {
           if (engage(s, foes[0], n)) return true;
           queueArrival(s, n); return false;
@@ -19404,13 +19484,28 @@
            cùng điểm nhập trận ngay, đội ở điểm khác giữ hàng chờ. */
         G.squads.slice().forEach(resolveSquadState);
       }
+      function marchingCluster(lead) {
+        /* Cả cụm đang hành quân quanh đạo chạm địch: các đạo xuất quân
+           cùng một lệnh so le nhau vài giây nên còn rải dọc đường; chạm
+           trán mà chỉ đạo đầu vào sân là rớt tướng. Đạo cùng phe đang đi
+           trong tầm chi viện quanh điểm chạm đều nhập trận, đạo ở xa
+           hoặc đang đóng quân thì không bị kéo theo. */
+        var out = [lead];
+        G.squads.forEach(function (q) {
+          if (q === lead || !q.alive || q.fac !== lead.fac || q.mode !== 'move' ||
+              q.aiIntercept || stationedAt(q)) return;
+          if (nodeDist(q, lead) <= 12) out.push(q);
+        });
+        return out;
+      }
       function engage(a, b, node) {
         /* a chủ động chạm b. Trận chỉ gồm đúng quân đang có mặt:
            đội vừa tới + đội đang đóng tại điểm + đồn trú thành (nếu có). */
         if (a.fac === PF() || b.fac === PF()) {
           if (node) return beginNodeBattle(a, node, a.fac === PF() ? b.fac : a.fac);
+          var ca = marchingCluster(a), cb = marchingCluster(b);
           return beginBattle({ node: null, attacker: a, enemyFac: a.fac === PF() ? b.fac : a.fac,
-                             squads: a.fac === PF() ? [[a], [b]] : [[b], [a]], garrisonSide: -1 });
+                             squads: a.fac === PF() ? [ca, cb] : [cb, ca], garrisonSide: -1 });
         }
         autoResolve(a, b.fac, node);
         return true;
@@ -19423,13 +19518,18 @@
            phe còn cách đích dưới ~6 giây hành quân đều vào sân ngay,
            trần hình được chia đúng theo quân số thật của cả cụm. */
         G.squads.forEach(function (q) {
-          if (q === mover || !q.alive || q.mode !== 'move' || q.aiIntercept) return;
-          if (squadDestId(q) !== n.id) return;
-          if ((q.marchDelay || 0) + nodeDist(q, n) / 4.7 > 6) return;
+          if (q === mover || !q.alive || q.aiIntercept) return;
+          if (presentAt(q, n)) return; /* đã có mặt: vào sân ở dưới, kể cả đang gom quân */
+          /* Đạo đi QUA điểm này cũng là đạo của cụm: bản cũ chỉ kéo đạo
+             có đích cuối đúng điểm nên tướng đi xa hơn bị rớt khỏi trận
+             và đứng đóng băng sau lưng. Nay tính giờ tới điểm trên cả
+             lộ trình, cùng ngưỡng ~6 giây như cũ. */
+          var eta = pathEtaTo(q, n.id);
+          if (eta == null || eta > 6) return;
           q.node = n.id; q.x = n.x; q.y = n.y; q.path = []; q.mode = 'idle';
           q.pendingNode = null; q.marchDelay = 0; q.grace = 0;
         });
-        var here = squadsAt(n.id, mover);
+        var here = squadsPresent(n, mover);
         if (!enemyFac) enemyFac = mover.fac === PF() ? n.owner : mover.fac;
         var sides = [here.filter(function (q) { return q.fac === PF(); }),
                      here.filter(function (q) { return q.fac === enemyFac; })];
@@ -19442,7 +19542,7 @@
         return beginBattle({ node: n, attacker: mover, enemyFac: enemyFac, squads: sides, garrisonSide: garSide });
       }
       function attackCity(s, n) {
-        var foes = squadsAt(n.id, s).filter(function (q) { return q.fac !== s.fac; });
+        var foes = squadsPresent(n, s).filter(function (q) { return q.fac !== s.fac; });
         if (!foes.length && compTotal(n.gar || {}) <= 0) { captureNode(s, n); return true; }
         if (s.fac === PF() || n.owner === PF()) {
           /* thành không có tướng đóng thì chỉ đánh quân đồn trú, không bịa tướng */
@@ -19454,7 +19554,7 @@
       function autoResolve(attacker, defFac, node) {
         /* Ngụy–Ngô tự phân thắng thua ngoài màn hình, tính đúng đội đang
            đóng tại điểm + đồn trú, không kéo tướng ở xa vào. */
-        var defs = node ? squadsAt(node.id, attacker).filter(function (q) { return q.fac === defFac; }) : [];
+        var defs = node ? squadsPresent(node, attacker).filter(function (q) { return q.fac === defFac; }) : [];
         /* Cả cụm tập kết tới cùng lúc thì đánh cùng nhau ngoài màn hình,
            không để đạo đầu tiên nộp mạng một mình như bản cũ. */
         var attackers = [attacker];
@@ -19593,6 +19693,28 @@
         var men = squads.reduce(function (a, q) { return a + q.troops; }, 0);
         return men / 115 + squads.length * 0.9 + citiesOf(fac).length * 1.6;
       }
+      /* Một nhịp kinh tế của người chơi, một chỗ duy nhất: thu từ đất
+         (đã tính hiệu ứng sự kiện) trừ vàng nuôi quân và lương ăn.
+         Nhịp thu thật và dòng thu nhập ròng trên màn rảnh đọc chung
+         hàm này nên số hiện ra không bao giờ là số gộp đẹp hơn thật. */
+      function playerIncome() {
+        var g = 0, f = 0;
+        NODES.forEach(function (n) {
+          if (n.owner !== PF()) return;
+          var inc = nodeIncome(n), gv = inc.gold, fv = inc.food;
+          if (buffOn('harvest')) fv = Math.round(fv * 1.6);
+          if (buffOn('drought') || buffOn('flood')) fv = Math.round(fv * 0.5);
+          if (buffOn('goldvein') && n.type === 'gold') gv = Math.round(gv * 1.8) + 4;
+          if (buffOn('minebad') && n.type === 'gold') gv = Math.round(gv * 0.5);
+          g += gv; f += fv;
+        });
+        var eat = Math.round(playerSquads().reduce(function (a, s) { return a + s.troops; }, 0) / 22 +
+                             citiesOf(PF()).reduce(function (a, n) { return a + compTotal(n.gar || {}); }, 0) / 130);
+        if (G.siege && G.siege.supplyCut) eat += 13; /* kho lương trong thành bị vây cạn nhanh */
+        var upkeep = goldUpkeep(PF());
+        return { gold: g, food: f, eat: eat, upkeep: upkeep,
+                 netGold: g - upkeep, netFood: f - eat };
+      }
       function applyStarvation(fac) {
         /* Hết lương: lính đào ngũ ~0,5% mỗi nhịp 5 giây (sàn 25 người
            mỗi đạo), ngoài -30% Công và khóa tuyển/luyện. */
@@ -19618,7 +19740,7 @@
       function applyIncomeTick() {
         /* Một nhịp thu nhập 5 giây: thời gian thực gọi theo đồng hồ,
            chế độ theo lượt gọi đúng số nhịp của một tháng. */
-          var g = 0, f = 0, aiG = {}, aiF = {};
+          var aiG = {}, aiF = {};
           aiFactions().forEach(function (x) { aiG[x] = 0; aiF[x] = 0; });
           NODES.forEach(function (n) {
             if (n.type === 'city' && n.gar) {
@@ -19653,21 +19775,12 @@
                 if (miss > 0) { var v = Math.min(miss, add); n.gar[k] = (n.gar[k] || 0) + v; add -= v; }
               }
             }
-            var inc = nodeIncome(n), gv = inc.gold, fv = inc.food;
-            if (n.owner === PF()) { /* hiệu ứng sự kiện lên thu nhập Thục */
-              if (buffOn('harvest')) fv = Math.round(fv * 1.6);
-              if (buffOn('drought') || buffOn('flood')) fv = Math.round(fv * 0.5);
-              if (buffOn('goldvein') && n.type === 'gold') gv = Math.round(gv * 1.8) + 4;
-              if (buffOn('minebad') && n.type === 'gold') gv = Math.round(gv * 0.5);
-              g += gv; f += fv;
-            }
-            else if (aiG[n.owner] != null) { aiG[n.owner] += gv; aiF[n.owner] += fv; }
+            var inc = nodeIncome(n);
+            if (aiG[n.owner] != null) { aiG[n.owner] += inc.gold; aiF[n.owner] += inc.food; }
           });
-          var eat = Math.round(playerSquads().reduce(function (a, s) { return a + s.troops; }, 0) / 22 +
-                               citiesOf(PF()).reduce(function (a, n) { return a + compTotal(n.gar || {}); }, 0) / 130);
-          if (G.siege && G.siege.supplyCut) eat += 13; /* kho lương trong thành bị vây cạn nhanh */
-          G.gold = clamp(G.gold + g - goldUpkeep(PF()), 0, storageCap(PF(), 'gold'));
-          G.food = clamp(G.food + f - eat, 0, storageCap(PF(), 'food'));
+          var pi = playerIncome(), g = pi.gold, f = pi.food, eat = pi.eat;
+          G.gold = clamp(G.gold + pi.netGold, 0, storageCap(PF(), 'gold'));
+          G.food = clamp(G.food + pi.netFood, 0, storageCap(PF(), 'food'));
           if (G.food <= 0) applyStarvation(PF());
           aiFactions().forEach(function (fac) {
             /* Địch sống bằng đúng thành/mỏ/ruộng của mình: vàng trả quân
@@ -19683,7 +19796,7 @@
             G.aiFood[fac] = clamp(G.aiFood[fac] + aiF[fac] * (1 + press * 0.3) - upkeep, 0, storageCap(fac, 'food'));
             if (G.aiFood[fac] <= 0) applyStarvation(fac);
           });
-        return { gold: g, food: f, eat: eat };
+        return { gold: g, food: f, eat: eat, netGold: pi.netGold, netFood: pi.netFood };
       }
       function updateMap(dt) {
         if (overlayOpen && !turnMode()) return; /* thẻ sự kiện: đồng hồ, thu nhập và AI cùng đứng yên */
@@ -22674,7 +22787,12 @@
           return o.squads[side].length > 0 || (o.garrisonSide === side && garMen > 0);
         });
         if (!has[0] || !has[1]) return false;
-        o.squads[0].concat(o.squads[1]).forEach(function (s) { s.path = []; s.mode = 'idle'; s.capNode = null; s.pendingNode = null; });
+        o.squads[0].concat(o.squads[1]).forEach(function (s) {
+          /* Nhớ lộ trình đang đi: chạm trán trên đường xong, phe còn
+             đứng đi tiếp đúng đích đã lệnh thay vì bị trả về điểm cũ. */
+          s._resumePath = s.mode === 'move' && s.path.length ? s.path.slice() : null;
+          s.path = []; s.mode = 'idle'; s.capNode = null; s.pendingNode = null; s.marchDelay = 0;
+        });
         B = {
           node: node, attacker: o.attacker, enemyFac: o.enemyFac,
           mine: o.squads[0][0] || null, foe: o.squads[1][0] || null,
@@ -22735,7 +22853,7 @@
         $('rtk-map-ui').hidden = true;
         $('rtk-battle-ui').hidden = false;
         refreshTurnBar(); /* ẩn nút END trong trận */
-        $('rtk-sound').hidden = true; $('rtk-menu').hidden = true;
+        $('rtk-menu').hidden = true; /* nút Âm thanh ở lại: vào trận vẫn tắt/mở tiếng được */
         sizeCanvas();
         buildBattleUI();
         auSetBattleAudio(true); sfx('battleStart', 1);
@@ -22785,7 +22903,7 @@
           if (s.mode !== 'move' || !s.path.length) return;
           /* đạo không liên quan trận này đứng yên cả lúc gom quân: thời
              gian cảnh báo không trôi mất trong lúc người chơi đang đánh */
-          if (s.path[s.path.length - 1] !== B.node.id && s.path[0] !== B.node.id) return;
+          if (s.path.indexOf(B.node.id) < 0) return; /* đích cuối hay điểm đi qua đều chi viện được */
           if (s.marchDelay > 0) { s.marchDelay = Math.max(0, s.marchDelay - dt); return; }
           s.animT += dt;
           var n = NODE[s.path[0]];
@@ -24390,10 +24508,17 @@
             gen.fate = res; B.fates.push(res);
           });
         });
+        function resumeRoute(q) {
+          var path = (q._resumePath || []).filter(function (id) { return !!NODE[id]; });
+          q._resumePath = null;
+          if (!q.alive || node || !path.length) return;
+          q.path = path; q.mode = 'move'; q.capNode = null; q.pendingNode = null;
+        }
         if (winner === -1) {
           head = 'BẤT PHÂN THẮNG BẠI';
           msg = 'Hai bên cùng kiệt sức, quân tấn công thu về giữ thế. Mua thêm lính ở thành rồi đánh tiếp.';
           B.squads[atkSide].filter(function (q) { return q.alive; }).forEach(retreatSquad);
+          B.squads[1 - atkSide].forEach(resumeRoute); /* bên giữ đường đi tiếp lộ trình cũ */
         } else {
           var winners = B.squads[winner].filter(function (q) { return q.alive; });
           var losers = B.squads[1 - winner].filter(function (q) { return q.alive; });
@@ -24415,7 +24540,8 @@
           }
           head = B.retreatSide === 0 ? 'ĐÃ RÚT LUI' : winner === 0 ? 'ĐẠI THẮNG' : 'THUA TRẬN';
           if (winner === 1 && B.retreatSide !== 0) sfx('defeat', 0.8);
-          losers.forEach(retreatSquad);
+          losers.forEach(function (q) { q._resumePath = null; retreatSquad(q); });
+          winners.forEach(resumeRoute); /* thắng chạm trán là cả cụm đi tiếp, không rớt đạo nào */
           if (winner === 0) {
             G.gold += node && node.type === 'city' ? 140 : 70;
             sfx('victory', 0.8); sfx('coin', 0.8);
@@ -26383,7 +26509,7 @@
           toast(ico('warn') + 'Hết lương — Công -30%, lấy ruộng ngay', 3800);
         }
         if (G.food > 0) refreshTop._warned = false;
-        renderBuffs(); refreshTurnBar();
+        renderBuffs(); refreshTurnBar(); syncSpeedBtn(); /* nhãn ×1/×2 không bao giờ lệch tốc độ thật */
       }
       /* trạng thái đội bằng biểu tượng: mũi tên + đích / cờ đang chiếm / điểm đang giữ */
       function squadStatusIco(s) {
@@ -26725,9 +26851,16 @@
          4 Chi tiết một việc: toàn bộ thân panel cho đúng việc đó,
            nút ← 48px góc trái trên, không tab lồng bên trong.
          Khung bản đồ và chiều cao panel không đổi ở trạng thái nào. */
+      /* Tướng địch sẽ thật sự vào sân giữ điểm này: đóng trong thành,
+         tướng tự do canh thành, đạo đang gom quân/chờ ngay tại đó.
+         Thành thì chỉ phe chủ thành (đạo phe thứ ba không giữ hộ). */
+      function enemySquadsAt(n) {
+        var all = squadsPresent(n, null).filter(function (q) { return q.fac !== PF(); });
+        return n.type === 'city' ? all.filter(function (q) { return q.fac === n.owner; }) : all;
+      }
       function enemyTroopsAt(n) {
         var men = n.type === 'city' ? compTotal(n.gar || {}) : 0;
-        squadsAt(n.id, null).forEach(function (q) { if (q.fac !== PF()) men += q.troops; });
+        enemySquadsAt(n).forEach(function (q) { men += q.troops; });
         return men;
       }
       function approxMen(m) { return Math.max(10, Math.round(m / 10) * 10); }
@@ -26736,21 +26869,41 @@
         if (!m) return 0;
         /* một tướng đóng thành đáng mấy chục lính: gợi ý tính cả con
            người và cấp của họ, không xúi mang thiếu quân vào danh tướng */
-        var gens = squadsAt(n.id, null).filter(function (q) { return q.fac !== PF(); })
+        var gens = enemySquadsAt(n)
           .reduce(function (a, q) { return a + 38 + (q.level || 1) * 5; }, 0);
         return Math.ceil((m * 1.15 + gens + (n.type === 'city' ? defenseHp(n) / 12 : 0)) / 10) * 10;
       }
       function nextObjective() {
-        /* Thành địch/tự do yếu và gần quân ta nhất; ưu tiên thành đã có
-           tướng ta đóng sát bên để chạm vào là đánh được ngay. */
-        var posts = playerSquads().map(stationedAt).filter(Boolean);
-        if (!posts.length) posts = NODES.filter(function (n) { return n.owner === PF(); });
+        /* Chỉ thành giáp ranh: đếm số cạnh từ đất của ta và điểm tướng
+           ta đang đóng, chỉ xét vòng thành gần nhất (thường là kề một
+           cạnh; biên toàn mỏ/ruộng chưa lấy thì vòng hai cạnh ngay sau
+           đó) rồi mới chọn thành yếu nhất trong vòng. Thành yếu ở tận
+           đầu kia bản đồ không bao giờ được gợi ý nữa. */
+        var hops = {}, queue = [];
+        NODES.forEach(function (n) {
+          if (n.owner === PF()) { hops[n.id] = 0; queue.push(n.id); }
+        });
+        playerSquads().forEach(function (q) {
+          var at = stationedAt(q);
+          if (at && hops[at.id] == null) { hops[at.id] = 0; queue.push(at.id); }
+        });
+        while (queue.length) {
+          var cur = queue.shift();
+          ADJ[cur].forEach(function (id) {
+            if (hops[id] == null) { hops[id] = hops[cur] + 1; queue.push(id); }
+          });
+        }
+        var ring = 1e9;
+        NODES.forEach(function (n) {
+          if (n.type === 'city' && n.owner !== PF() && hops[n.id] != null) {
+            ring = Math.min(ring, hops[n.id]);
+          }
+        });
+        if (ring === 1e9) return null;
         var best = null, bd = 1e18;
         NODES.forEach(function (n) {
-          if (n.type !== 'city' || n.owner === PF()) return;
-          var dist = 1e9;
-          posts.forEach(function (o) { dist = Math.min(dist, nodeDist(o, n)); });
-          var score = enemyTroopsAt(n) + dist * 5 +
+          if (n.type !== 'city' || n.owner === PF() || hops[n.id] !== ring) return;
+          var score = enemyTroopsAt(n) +
             (adjacentGenerals(n).length ? -140 : 0) + (n.capital ? 120 : 0);
           if (score < bd) { bd = score; best = n; }
         });
@@ -27175,7 +27328,7 @@
           }).join('');
       }
       function counterPanelHtml(n, sel) {
-        var foeSquads = squadsAt(n.id, null).filter(function (q) { return q.fac !== PF(); });
+        var foeSquads = enemySquadsAt(n);
         var foeComp = mergeComp([n.type === 'city' ? n.gar : null].concat(
           foeSquads.map(function (q) { return q.comp; })));
         var ourComp = mergeComp(sel.map(function (q) { return q.comp; }));
@@ -27560,14 +27713,15 @@
         if (panelView === 'artDetail') return artifactDetailHtml();
         if (panelView === 'artGeneralPicker') return artifactGeneralPickerHtml();
         if (panelView === 'pick') return pickPanelHtml(null);
-        var incG = 0, incF = 0;
-        NODES.forEach(function (n) {
-          if (n.owner !== PF()) return;
-          var inc = nodeIncome(n); incG += inc.gold; incF += inc.food;
-        });
+        var pi = playerIncome();
+        function signed(v) {
+          var r = Math.round(v * incomeMul());
+          return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r);
+        }
         var obj = nextObjective();
-        var summary = citiesOf(PF()).length + '/' + CITY_TOTAL + ' thành · +' +
-          incG * incomeMul() + ' vàng · +' + incF * incomeMul() + ' lương' +
+        /* Ròng sau nuôi quân: âm là thấy âm ngay, không phải số gộp. */
+        var summary = citiesOf(PF()).length + '/' + CITY_TOTAL + ' thành · ròng ' +
+          signed(pi.netGold) + ' vàng · ' + signed(pi.netFood) + ' lương' +
           (turnMode() ? '/tháng' : '/5 giây');
         var line1 = obj
           ? '<button class="rtk3-objective" data-objective="' + obj.id +
@@ -28137,12 +28291,27 @@
             selDiff = (G && G.difficulty) || 'normal';
         factionSelectOpen = true; overlayOpen = true; /* bản đồ đứng yên sau màn chọn */
         el.hidden = false;
-        el.innerHTML = '<div class="rtk7-wrap">' +
+        var meta = saveMeta();
+        var continueHtml = meta
+          ? '<button class="rtk7-continue" data-faction-continue="1" aria-label="Tiếp tục ván cũ: ' +
+            FAC[meta.fac].name + ', ' + meta.cities + ' thành">' +
+            '<span class="flag" style="background:' + FAC[meta.fac].color + '" aria-hidden="true">' +
+            FAC[meta.fac].flag + '</span><span class="main"><b>Tiếp tục ván cũ · ' +
+            FAC[meta.fac].name + '</b><small>' +
+            (meta.mode === 'turn'
+              ? 'Truyền thống · năm ' + (TURN_TUNING.startYear + Math.floor((meta.month - 1) / 12)) +
+                ' tháng ' + ((meta.month - 1) % 12 + 1)
+              : 'Thời gian thực · đã chơi ' + fmtTime(meta.time)) +
+            ' · ' + meta.cities + '/' + CITY_TOTAL + ' thành · ' + meta.gens + ' tướng · ' +
+            DIFFICULTY[meta.difficulty].name + '</small></span>' +
+            '<span class="go" aria-hidden="true">▶</span></button>'
+          : '';
+        el.innerHTML = '<div class="rtk7-wrap' + (meta ? ' has-continue' : '') + '">' +
           '<div class="rtk7-head"><div><h2>Chọn phe</h2>' +
           '<p>1 kinh đô · 3 tướng yếu nhất cấp 1-2 · 620 vàng · 520 lương · ' +
           'không thần khí. <b>Chiếm hết 18 thành là thắng.</b></p></div>' +
           (canCancel ? '<button class="rtk7-cancel" data-faction-cancel="1">Giữ ván cũ</button>' : '') +
-          '</div><div class="rtk7-modes" role="group" aria-label="Chế độ chơi">' +
+          '</div>' + continueHtml + '<div class="rtk7-modes" role="group" aria-label="Chế độ chơi">' +
           '<button class="rtk7-mode" data-play-mode="realtime" aria-pressed="false">' +
           '<b>⏱ Thời gian thực</b><small>Đồng hồ chạy · địch đánh bất cứ lúc nào</small></button>' +
           '<button class="rtk7-mode" data-play-mode="turn" aria-pressed="false">' +
@@ -28211,6 +28380,21 @@
         });
         el.querySelector('[data-faction-start]').addEventListener('click', function () {
           ensureAudio(); startFactionGame(sel, selMode, selDiff, !canCancel);
+        });
+        var cont = el.querySelector('[data-faction-continue]');
+        if (cont) cont.addEventListener('click', function () {
+          ensureAudio();
+          if (!loadGame()) {
+            clearSave(); showFactionSelect(canCancel);
+            toast(ico('warn') + 'Bản lưu cũ không đọc được — hãy mở ván mới', 2600);
+            return;
+          }
+          hideFactionSelect();
+          infoNode = null; infoSquad = null; panelNodeId = null; panelView = 'home';
+          closeBattle(); refreshTop(); refreshInfo(); refreshTurnBar(); syncSpeedBtn();
+          toast(ico('check') + 'Đã khôi phục ván đang chơi · <b>' + PN() + '</b> ' +
+                citiesOf(PF()).length + '/' + CITY_TOTAL + ' thành', 2400);
+          drum();
         });
         var cancel = el.querySelector('[data-faction-cancel]');
         if (cancel) cancel.addEventListener('click', function () {
@@ -28529,10 +28713,11 @@
       if (restoredSave) setTimeout(function () { toast('Đã khôi phục ván đang chơi', 2600); }, 600);
       try { window.addEventListener('beforeunload', function () { saveGame(); });
             document.addEventListener('visibilitychange', function () { if (document.hidden) saveGame(); }); } catch (e) {}
-      /* Chưa có bản lưu hợp lệ được khôi phục thì ván mặc định phía trên
-         chưa được lưu (factionSelectPending chặn saveGame) và người chơi
-         mới chọn Ngụy / Thục / Ngô trước; có ván thật thì vào thẳng. */
-      if (factionSelectPending) showFactionSelect(false);
+      /* Mở trang luôn qua màn chọn phe: chưa có bản lưu thì ván mặc định
+         phía trên chưa được lưu (factionSelectPending chặn saveGame) và
+         người chơi chọn Ngụy / Thục / Ngô; có ván dở thì màn này hiện
+         nút Tiếp tục ván cũ ở trên cùng, chọn phe ở dưới vẫn là ván mới. */
+      showFactionSelect(false);
       syncAppHeight();
       frameHandler = gameLoop;
       requestAnimationFrame(masterLoop); /* vòng RAF duy nhất của cả trang */
@@ -28555,7 +28740,13 @@
         get saveText() { return MEM_SAVE; },
         setSaveText: function (t) { MEM_SAVE = t; },
         saveGame: saveGame, loadGame: function () { var ok = loadGame(); if (ok) { closeBattle(); refreshTop(); refreshInfo(); } return ok; },
-        hasSave: hasSave, updateMap: updateMap, updateBattle: updateBattle,
+        hasSave: hasSave, saveMeta: saveMeta, presentAt: presentAt, squadsPresent: squadsPresent,
+        enemySquadsAt: enemySquadsAt, enemyTroopsAt: enemyTroopsAt, nextObjective: nextObjective,
+        playerIncome: playerIncome, applyIncomeTick: applyIncomeTick, engage: engage,
+        marchingCluster: marchingCluster, pathEtaTo: pathEtaTo, issueGroupMove: issueGroupMove,
+        startDispatch: startDispatch, dispatchCandidates: dispatchCandidates,
+        get dispatchFlow() { return dispatchFlow; }, syncSpeedBtn: syncSpeedBtn,
+        updateMap: updateMap, updateBattle: updateBattle,
         playerSquads: playerSquads, citiesOf: citiesOf, closeBattle: closeBattle,
         hideOverlay: hideOverlay, setMode: setMode, checkEnd: checkEnd, eliminateFaction: eliminateFaction,
         CITY_TOTAL: CITY_TOTAL, FAME_TIERS: FAME_TIERS, fameTier: fameTier,
