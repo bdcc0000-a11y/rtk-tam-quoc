@@ -916,6 +916,14 @@
         font-size: var(--rtk-fs-12-5);
       }
       .rtk2-shop { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+      .rtk-troop-command {
+        margin: 0; padding: 7px 10px; border: 1px solid rgba(242,205,106,.38);
+        border-radius: 10px; background: rgba(242,184,33,.10); color: #ffe9a8;
+        font-size: var(--rtk-fs-13-5); font-weight: 850; line-height: 1.4;
+      }
+      .rtk-troop-command.paid {
+        border-color: rgba(143,232,174,.4); background: rgba(62,160,102,.14); color: #b9f2cd;
+      }
       .rtk2-buy .nm {
         font-weight: 900; line-height: 1.15; text-align: center; font-size: var(--rtk-fs-15);
       }
@@ -18605,7 +18613,7 @@
           playMode: playMode === 'turn' ? 'turn' : 'realtime',
           difficulty: ['easy', 'hard'].indexOf(difficulty) >= 0 ? difficulty : 'normal',
           month: 1, commands: 0, commandsMax: 0, turnPhase: 'player',
-          turnStage: null, turnQueue: [], turnRecruited: {}, turnReport: null
+          turnStage: null, turnQueue: [], turnTroopCities: {}, turnReport: null
         };
         G.commandsMax = commandPointsFor(fac); G.commands = G.commandsMax;
         FACTION_IDS.forEach(function (f) {
@@ -18653,7 +18661,7 @@
             tutorialSeen: !!tutorialSeen, settings: currentSettings(),
             month: G.month || 1, commands: G.commands || 0, commandsMax: G.commandsMax || 0,
             turnPhase: G.turnPhase === 'resolve' ? 'player' : (G.turnPhase || 'player'),
-            turnRecruited: G.turnRecruited || {}, savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
+            turnTroopCities: G.turnTroopCities || {}, savedAt: savedAt, artOwner: G.artOwner, artEquip: G.artEquip, gold: G.gold, food: G.food, time: G.time,
             incomeT: G.incomeT, aiT: G.aiT, speed: B ? B.mapSpeed : G.speed, sel: G.sel,
             battles: G.battles, captures: G.captures, offer: G.offer,
             owners: NODES.map(function (n) { return n.owner; }),
@@ -18708,7 +18716,17 @@
           applySettings(d); /* tiếng + hướng dẫn đã xem theo đúng bản lưu */
           G.month = Math.max(1, Math.round(d.month || 1));
           G.turnPhase = 'player'; G.turnStage = null; G.turnQueue = [];
-          G.turnRecruited = d.turnRecruited && typeof d.turnRecruited === 'object' ? d.turnRecruited : {};
+          /* Thành đã trả lệnh mua lính tháng này. Bản lưu cũ ghi theo
+             tướng (turnRecruited): giữ lại để dưới kia đổi sang thành
+             tướng đó đang đóng, người chơi không bị trả lệnh lần hai. */
+          G.turnTroopCities = {};
+          if (d.turnTroopCities && typeof d.turnTroopCities === 'object') {
+            Object.keys(d.turnTroopCities).forEach(function (id) {
+              if (NODE[id] && NODE[id].type === 'city') G.turnTroopCities[id] = 1;
+            });
+          }
+          var legacyTurnRecruited = !d.turnTroopCities && d.turnRecruited &&
+            typeof d.turnRecruited === 'object' ? d.turnRecruited : null;
           if (d.commandsMax) G.commandsMax = d.commandsMax;
           G.commands = d.commands == null ? G.commandsMax : clamp(d.commands, 0, 20);
           G.gold = Number(d.gold) || 0; G.food = Number(d.food) || 0; G.time = Number(d.time) || 0;
@@ -18806,6 +18824,12 @@
               if (!oldDead[q.gen]) oldDead[q.gen] = { fac: q.fac, level: q.level };
             }
           });
+          if (legacyTurnRecruited) {
+            G.squads.forEach(function (q) {
+              var n = q.alive && legacyTurnRecruited[q.gen] ? (stationedAt(q) || NODE[q.node]) : null;
+              if (n && n.type === 'city') G.turnTroopCities[n.id] = 1;
+            });
+          }
           if (d.artOwner && d.artEquip) { /* bản lưu v8 chưa có thần khí thì giữ bộ mở ván */
             G.artOwner = {}; G.artEquip = {};
             Object.keys(d.artOwner).forEach(function (id) {
@@ -21028,6 +21052,39 @@
         refreshTurnBar(); renderBuffs();
         return true;
       }
+      /* ===== MUA LÍNH: 1 LỆNH CHO CẢ THÀNH, CẢ THÁNG =====
+         Lần mua lính đầu tiên ở một thành trong tháng tốn 1 lệnh; mọi
+         lần mua tiếp ở ĐÚNG thành đó trong cùng tháng — mua lẻ +5 bất
+         kỳ binh chủng, cho bất kỳ tướng nào đóng ở đó, hay Bổ sung nhanh
+         — không tốn lệnh nữa, kể cả khi đã hết điểm lệnh. Chỉ vàng,
+         lương và trần quân số giới hạn. Thành khác tính lệnh riêng,
+         sang tháng mọi thành tính lại từ đầu. Xây dựng, chiêu mộ tướng,
+         huấn luyện, chữa thương, điều quân giữ nguyên giá lệnh cũ.
+         AI theo đúng luật này trong sổ lệnh của tháng (turnAiPhase). */
+      function turnTroopCityPaid(n) {
+        return turnMode() && !!n && !!(G.turnTroopCities || {})[n.id];
+      }
+      function spendForTroopPurchase(n) {
+        if (!turnMode()) return true;
+        if (!n) return false;
+        if (G.turnPhase !== 'player') return spendCommands(1, 'Tuyển lính');
+        if (turnTroopCityPaid(n)) return true;
+        if (!spendCommands(1, 'Tuyển lính ở ' + n.name)) return false;
+        G.turnTroopCities = G.turnTroopCities || {};
+        G.turnTroopCities[n.id] = 1;
+        return true;
+      }
+      function troopCommandText(n) {
+        if (!turnMode() || !n) return '';
+        return turnTroopCityPaid(n)
+          ? 'Đã trả 1 lệnh tháng này — mua thêm không tốn lệnh.'
+          : 'Lệnh: 1 cho cả lượt mua ở thành này tháng này.';
+      }
+      function troopCommandNoteHtml(n) {
+        var t = troopCommandText(n);
+        return t ? '<p class="rtk-troop-command' + (turnTroopCityPaid(n) ? ' paid' : '') +
+                   '" data-troop-command="1">' + t + '</p>' : '';
+      }
       /* ===== LỆNH CHỜ QUA THÁNG =====
          Pha người chơi ra lệnh điều quân KHÔNG đẩy tướng ra ngoài thành
          (hình tướng che mất điểm, chạm thành lại chọn trúng tướng).
@@ -21116,6 +21173,41 @@
         drum();
         return true;
       }
+      /* Mua lính của AI trong tháng: thành của lần mua (bổ quân cho
+         tướng hay tăng đồn trú), null với mọi việc kinh tế khác. */
+      function turnAiPurchaseCity(r) {
+        if (!r) return null;
+        if ((r.kind === 'troops' || r.kind === 'replenish') && r.detail && r.detail.squad) {
+          return r.detail.squad.node;
+        }
+        return r.kind === 'garrison' && r.detail ? r.detail.id : null;
+      }
+      /* Tính 1 lệnh kinh tế, trừ lần mua lính tiếp ở thành đã trả lệnh
+         tháng này. Trả về việc này có tốn lệnh hay không. */
+      function turnAiChargeEconomy(b, r) {
+        var city = turnAiPurchaseCity(r);
+        b.troopCities = b.troopCities || {};
+        if (city) {
+          if (b.troopCities[city]) return false;
+          b.troopCities[city] = 1;
+        }
+        b.economy++;
+        return true;
+      }
+      /* Hết điểm lệnh AI vẫn mua thêm được ở thành đã trả lệnh, đúng
+         như người chơi — cùng ngưỡng bổ quân của aiSpend, không mua ở
+         thành mới và không làm việc kinh tế nào khác. */
+      function aiPaidCityTroops(fac, b) {
+        var cities = b && b.troopCities;
+        if (!cities || !Object.keys(cities).length) return null;
+        var r = reinforceAiSquad(fac, { upTo: AI_TUNING.criticalTroops, cities: cities });
+        if (r) return { kind: 'replenish', detail: r };
+        var reserve = aiRecruitReserve(fac);
+        r = reinforceAiSquad(fac, { upTo: Math.round(185 + aiPressure() * 45),
+                                     reserve: reserve, cities: cities });
+        if (!r && G.aiGold[fac] > 950) r = reinforceAiSquad(fac, { reserve: reserve, cities: cities });
+        return r ? { kind: 'troops', detail: r } : null;
+      }
       function turnAiPhase() {
         G.time += TURN_TUNING.monthSeconds;
         G.squads.forEach(function (q) { q.grace = 0; q.marchDelay = 0; });
@@ -21132,7 +21224,7 @@
           G.aiUpgradeT[fac] -= TURN_TUNING.monthSeconds;
           G.aiTrainT[fac] -= TURN_TUNING.monthSeconds;
           TURN_AI_ORDERS[fac] = { budget: commandPointsFor(fac),
-                                  movement: 0, economy: 0, moved: {} };
+                                  movement: 0, economy: 0, moved: {}, troopCities: {} };
         });
         G.aiT = 0; G.aiReactT = 99;
         try {
@@ -21140,15 +21232,28 @@
           aiFactions().forEach(function (fac) {
             var b = TURN_AI_ORDERS[fac];
             if (!b) return;
-            while (turnAiOrderLeft(fac) > 0) {
-              var r = aiSpend(fac, G.aiGold[fac] > AI_TUNING.hoardGold);
-              /* Một lệnh kinh tế là cả tháng chi tiêu: vàng thừa được
-                 tiêu tiếp trong cùng lệnh, không chất đống qua tháng. */
-              var extra = 0;
-              while (r && G.aiGold[fac] > AI_TUNING.hoardGold && extra++ < 4 && aiSpend(fac, true)) {}
+            var guard = 0;
+            while (guard++ < 160) {
+              /* Còn lệnh: một quyết định chi tiêu như cũ. Hết lệnh: chỉ
+                 còn mua thêm lính ở thành đã trả lệnh tháng này. */
+              var r = turnAiOrderLeft(fac) > 0
+                ? aiSpend(fac, G.aiGold[fac] > AI_TUNING.hoardGold)
+                : aiPaidCityTroops(fac, b);
               if (!r) break;
-              b.economy++;
-              G.turnReport.aiActions.push({ fac: fac, kind: r.kind });
+              var charged = turnAiChargeEconomy(b, r);
+              if (charged) {
+                /* Một lệnh kinh tế là cả tháng chi tiêu: vàng thừa được
+                   tiêu tiếp trong cùng lệnh, không chất đống qua tháng.
+                   Lần mua lính không tốn lệnh không mở thêm gói này. */
+                /* Gói vàng thừa không được mở thành mua lính mới: lính
+                   trong gói chỉ ở thành đã trả lệnh tháng này, thành
+                   mới phải chờ một lệnh riêng như người chơi. */
+                var extra = 0;
+                while (G.aiGold[fac] > AI_TUNING.hoardGold && extra++ < 4 &&
+                       aiSpend(fac, true, b.troopCities)) {}
+              }
+              G.turnReport.aiActions.push({ fac: fac, kind: r.kind,
+                                            city: turnAiPurchaseCity(r), charged: charged });
             }
             if (turnAiOrderLeft(fac) > 0) aiRotate(fac);
             if (turnAiOrderLeft(fac) > 0) aiGarrison(fac);
@@ -21158,7 +21263,8 @@
           Object.keys(TURN_AI_ORDERS).forEach(function (fac) {
             var b = TURN_AI_ORDERS[fac];
             G.turnReport.aiCommands[fac] = { budget: b.budget, movement: b.movement,
-              economy: b.economy, total: b.movement + b.economy };
+              economy: b.economy, total: b.movement + b.economy,
+              troopCities: Object.keys(b.troopCities || {}) };
           });
           TURN_AI_ORDERS = null;
         }
@@ -21288,7 +21394,7 @@
         aiFactions().forEach(eliminateFaction);
         G.month = (G.month || 1) + 1;
         G.commandsMax = commandPointsFor(PF()); G.commands = G.commandsMax;
-        G.turnRecruited = {}; G.turnPhase = 'player'; G.turnStage = null;
+        G.turnTroopCities = {}; G.turnPhase = 'player'; G.turnStage = null;
         G.turnQueue = []; G.turnArrivals = [];
         logEvent(turnDateText() + ': thu +' + G.turnReport.gold + ' vàng, +' +
                  G.turnReport.food + ' lương, nuôi quân -' + G.turnReport.eat +
@@ -21452,7 +21558,8 @@
         aiThreats(fac).forEach(function (t) { threatened[t.n.id] = 1; });
         var stage = ensureAiState(fac).stage;
         var candidates = stationedCitySquads(fac).filter(function (s) {
-          return s.troops < Math.min(squadTroopCap(s), opts.upTo || 9999);
+          return (!opts.cities || opts.cities[s.node]) &&
+                 s.troops < Math.min(squadTroopCap(s), opts.upTo || 9999);
         }).sort(function (a, b) {
           function score(q) {
             var n = NODE[q.node];
@@ -21610,7 +21717,9 @@
         var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
         return gens < aiSquadCap() && G.pools[fac].length && G.aiRecruitT[fac] < 35 ? 300 : 70;
       }
-      function aiSpend(fac, force) {
+      function aiSpend(fac, force, paidCities) {
+        /* paidCities (chỉ gói vàng thừa của truyền thống): mua lính bị
+           khóa vào các thành đã trả lệnh tháng này; việc khác giữ nguyên. */
         /* Một quyết định chi tiêu, thứ tự cố định: chữa thương -> bổ
            quân hao -> chiêu tướng tới lượt -> nâng cấp tới lượt ->
            huấn luyện tới lượt -> bổ quân tới mức chiến đấu -> tiền thừa
@@ -21620,7 +21729,7 @@
         var gens = G.squads.filter(function (q) { return q.alive && q.fac === fac; }).length;
         var r;
         if ((r = aiHeal(fac))) return { kind: 'heal', detail: r };
-        if ((r = reinforceAiSquad(fac, { upTo: AI_TUNING.criticalTroops }))) {
+        if ((r = reinforceAiSquad(fac, { upTo: AI_TUNING.criticalTroops, cities: paidCities }))) {
           return { kind: 'replenish', detail: r };
         }
         if (G.aiRecruitT[fac] <= 0 && gens < aiSquadCap()) {
@@ -21643,7 +21752,7 @@
             Math.random() * (AI_TUNING.trainEvery[1] - AI_TUNING.trainEvery[0]);
           return { kind: 'train', detail: r };
         }
-        if ((r = reinforceAiSquad(fac, { upTo: Math.round(185 + press * 45), reserve: reserve }))) {
+        if ((r = reinforceAiSquad(fac, { upTo: Math.round(185 + press * 45), reserve: reserve, cities: paidCities }))) {
           return { kind: 'troops', detail: r };
         }
         if (G.aiGold[fac] > 650 && (r = aiUpgrade(fac, reserve))) {
@@ -21652,7 +21761,7 @@
         if (G.aiGold[fac] > 800 && (r = aiTrain(fac, reserve))) {
           return { kind: 'train', detail: r };
         }
-        if (G.aiGold[fac] > 950 && (r = reinforceAiSquad(fac, { reserve: reserve }))) {
+        if (G.aiGold[fac] > 950 && (r = reinforceAiSquad(fac, { reserve: reserve, cities: paidCities }))) {
           return { kind: 'troops', detail: r };
         }
         if (force) {
@@ -21662,9 +21771,10 @@
           if (gens < aiSquadCap() && (r = aiRecruit(fac))) return { kind: 'recruit', detail: r };
           if ((r = aiUpgrade(fac, 0))) return { kind: 'upgrade', detail: r };
           if ((r = aiTrain(fac, 0, true))) return { kind: 'train', detail: r };
-          if ((r = reinforceAiSquad(fac, { reserve: 0 }))) return { kind: 'troops', detail: r };
+          if ((r = reinforceAiSquad(fac, { reserve: 0, cities: paidCities }))) return { kind: 'troops', detail: r };
           var border = citiesOf(fac).filter(function (n) {
-            return compTotal(n.gar || {}) < garrisonMen(n) + 90;
+            return (!paidCities || paidCities[n.id]) &&
+                   compTotal(n.gar || {}) < garrisonMen(n) + 90;
           }).sort(function (a, b) { return (aiBorder(b, fac) ? 1 : 0) - (aiBorder(a, fac) ? 1 : 0); })[0];
           if (border && G.aiGold[fac] >= 120 && G.aiFood[fac] > 0) {
             G.aiGold[fac] -= 120; border.gar = border.gar || {};
@@ -26545,7 +26655,7 @@
       function quickReinforce(s) {
         var n = s && stationedAt(s), amount = s && quickAmount(s), cost = s && quickCost(s);
         if (!n || n.type !== 'city' || n.owner !== PF() || amount < 5 || G.gold < cost || G.food <= 0) return false;
-        if (!spendCommands(1, 'Bổ quân')) return false;
+        if (!spendForTroopPurchase(n)) return false;
         G.gold -= cost;
         addCityTroops(s.comp, n, amount);
         syncTroops(s); sfx('coin', 1); refreshTop(); refreshInfo(); saveGame();
@@ -26841,6 +26951,7 @@
           ' · máu ' + Math.max(0, Math.round(q.genHp)) + '/' + genMax(q) +
           ' · ' + (need ? 'XP ' + Math.floor(q.xp) + '/' + need : 'cấp tối đa') + '</p>';
         if (city) {
+          content += troopCommandNoteHtml(n);
           content += '<div class="rtk2-shop" aria-label="Mua lính cho ' + squadName(q) + ', cộng 5 mỗi lần">' +
             cityTroops(n).map(function (tid) {
               var u = unitById(tid), price = troopPrice(u.id, n), own = q.comp[u.id] || 0;
@@ -27855,10 +27966,7 @@
         if (!s || !cost || G.gold < cost || G.food <= 0 || s.troops + 5 > squadTroopCap(s, here)) return false;
         if (!here || here.type !== 'city' || here.owner !== PF() || s.mode !== 'idle') return false;
         if (cityTroops(here).indexOf(type) < 0) return false; /* thành này không tuyển loại đó */
-        if (turnMode() && !(G.turnRecruited || {})[s.gen]) {
-          if (!spendCommands(1, 'Tuyển lính cho ' + squadName(s))) return false;
-          G.turnRecruited = G.turnRecruited || {}; G.turnRecruited[s.gen] = 1;
-        }
+        if (!spendForTroopPurchase(here)) return false;
         G.gold -= cost;
         s.comp[type] = (s.comp[type] || 0) + 5;
         syncTroops(s);
@@ -27925,7 +28033,8 @@
         ov.querySelector('#rtk-shop-tx').innerHTML =
           'Đội <b>' + squadName(s) + '</b> Lv' + s.level + ': ' + s.troops + '/' + squadTroopCap(s, shop.node) +
           ' lính · máu tướng ' + Math.round(s.genHp / genMax(s) * 100) + '% · ' +
-          unlockedSkillCount(s.level) + '/4 skill<br>Toàn quân ăn ' + eat + ' lương mỗi nhịp';
+          unlockedSkillCount(s.level) + '/4 skill<br>Toàn quân ăn ' + eat + ' lương mỗi nhịp' +
+          (troopCommandText(shop.node) ? '<br>' + troopCommandText(shop.node) : '');
         ov.querySelectorAll('[data-nums]').forEach(function (el) {
           var q = G.squads[Number(el.getAttribute('data-nums'))];
           el.textContent = q.troops + ' lính · ' + Math.round(q.genHp / genMax(q) * 100) + '%';
@@ -28166,7 +28275,7 @@
           '<p><b>Số phận tướng:</b> không tướng nào chết vĩnh viễn hay bị xử trảm nữa, cả 3 phe như nhau — 75 tướng đủ chơi cả ván. Tướng ngã xuống, trọng thương rút khỏi sân, hay còn đứng mà phe thua tan vỡ đều bốc số phận: phần lớn <b>bỏ chạy</b> trọng thương về thành gần nhất, một tỉ lệ thấp <b>bị bắt sống</b>, hoặc <b>bị tước đoạt thần khí</b> rồi chạy tay không. Tướng ngã xuống của phe thua đang cầm thần khí: gốc <b>82% chạy · 10% bị bắt · 8% bị tước thần khí</b>; không cầm thần khí thì phần tước đoạt thành bỏ chạy. Thua đơn đấu hay bị vây kín thì dễ bị bắt hơn nhưng <b>không bao giờ quá 15%</b>, tướng còn đứng thì rất khó bị bắt, tướng ngã xuống của phe thắng luôn được quân mình cứu. Rút lui chủ động giữ được tướng còn đứng. Tù binh nằm trong <b>Danh sách tướng</b> với ba lệnh: chiêu hàng (tốn vàng, có tỉ lệ thành công, mang theo thần khí), thả lấy tiền chuộc, thả tự do lấy lương và sĩ khí. Tướng ' + PN() + ' bị bắt thì địch sai sứ giả đòi tiền chuộc — không chuộc, họ có thể chiêu hàng, giam tiếp hoặc thả trọng thương, không giết người. Đội hình dưới 5 tướng thì tướng phiêu bạt và cơ hội chiêu mộ tới thường hơn.</p>' +
           '<p><b style="color:#ff9c8a">Địch đánh trả thật:</b> từ 2:00 ' + foeNames + ' tiến đánh thành, mỏ, ruộng ' + PN() + ' sát biên — ưu tiên thành trống không tướng, thành vừa chiếm và thành xa quân ta nhất, còn chặn đường đạo ta đang hành quân nếu mạnh hơn. Thám báo báo ngay khi địch <b>gom quân</b>: kèn, dòng cảnh báo, <b>mũi tên đỏ</b> và <b>chip đếm ngược</b> trên điểm bị đánh, địch phải gom quân tại chỗ trước khi lên đường nên đòn từ điểm kề luôn còn <b>8-10 giây</b> để kéo quân về (ở tốc độ ×1). Địch không lao vào như thiêu thân nữa: họ <b>giữ quân, xây dựng, huấn luyện và tập kết trước</b>, chỉ đánh thành khi quân ước lượng hơn lực thủ cộng viện binh gần đó ít nhất <b>1,25 lần</b> (kinh đô, thành lớn, tường dày hay từ 2 tướng giữ phải <b>1,5 lần</b>), kéo viện binh đủ mạnh về là họ hủy đòn; thua ở đâu thì về hồi phục, lần sau phải mang thêm ít nhất 30% quân mới dám đánh lại chỗ đó. ' + PN() + ' giữ <b>5 thành</b> (hoặc 4 thành mà hơn mỗi nước 2 thành) thì <b>' + foePlus + ' liên minh chống ' + PN() + '</b>: bỏ đánh nhau, đánh hai mặt trận cùng lúc vào phía sau; 8 thành là tổng tấn công. Thành ' + PN() + ' không tướng đóng thì dân binh yếu đi, càng xa ' + capitalOf().name + ' càng yếu (tới -30%); địch càng bị ép càng chiêu mộ, bổ quân, nâng cấp nhanh, thành tự do sát biên ta cũng tuyển thêm dân binh. Để 5 tướng đi càn một hướng mà bỏ trống nhà là mất thành phía sau — chừa tướng giữ biên. Chỉ còn <b>một thành</b> mà địch đã mạnh thì họ <b>vây hãm thật</b>: cắt mỏ/ruộng quanh thành, tập kết chủ lực rồi tổng công, hụt một đợt là đợt sau lực gấp rưỡi và thêm tướng; bị vây thì đồn trú không hồi, lương cạn nhanh, tường vỡ không sửa được — chiếm lại thành thứ hai là vòng vây tan.</p>' +
           '<p><b>Sự kiện</b> đến ' + (turnMode() ? 'mỗi 2-3 tháng' : 'mỗi 100-150 giây') + ' và khi chiếm thành, diệt một nước, tướng lên cấp 10/20: thương nhân thần khí, cổ mộ, đấu tướng, tướng phiêu bạt, lũ lụt, hạn hán, được mùa, mạch vàng, sơn tặc, gián điệp, lễ hội, thợ rèn thần khí, thầy thuốc, mưa sao băng, chợ phiên, sứ giả hòa đàm, kho báu, dịch bệnh… Thần khí hiếm thật: khoảng 10% sự kiện ngẫu nhiên có thần khí, kho thành mới chiếm chỉ <b>15%</b> (thành lớn trúng thì món xịn hơn) — muốn thêm món thì đánh tướng địch đang cầm thần khí để tước đoạt. Mỗi sự kiện 2-3 lựa chọn, hiệu ứng có thời hạn hiện thành thẻ nhỏ góc bản đồ.</p>' +
-          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, tuyển lính, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh, trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Ra lệnh điều quân thì tướng <b>ở nguyên trong thành</b> với mũi tên lệnh chờ trên bản đồ — hủy hoặc đổi đích trước Qua tháng không mất lệnh. Bấm nút <b>END</b> nhỏ ở dải trên, mọi đạo mới xuất hiện hành quân: hai nước AI dùng <b>đúng cùng công thức điểm lệnh</b> (mở ván ai cũng 4 lệnh), điều mỗi đạo cũng tốn 1 lệnh như bạn, thủ và đánh trước rồi lệnh còn lại mới xây dựng, chiêu mộ, huấn luyện, chữa thương và bổ quân — không quân AI nào đi miễn phí. Mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
+          '<p><b>Hai chế độ khi mở ván mới:</b> <b>Thời gian thực</b> như trên, hoặc <b>Truyền thống theo lượt</b> — mỗi tháng có điểm lệnh theo số thành (3 + nửa số thành, tối đa 10), xây dựng, chiêu mộ, huấn luyện, chữa thương và điều mỗi đạo tốn 1 lệnh; mua lính thì mỗi thành mỗi tháng chỉ tốn 1 lệnh cho mọi lần mua ở thành đó (mua lẻ +5 hay Bổ sung, cho tướng nào đóng ở đó cũng vậy), trang bị thần khí miễn phí, đồng hồ đứng yên để nghĩ bao lâu cũng được. Ra lệnh điều quân thì tướng <b>ở nguyên trong thành</b> với mũi tên lệnh chờ trên bản đồ — hủy hoặc đổi đích trước Qua tháng không mất lệnh. Bấm nút <b>END</b> nhỏ ở dải trên, mọi đạo mới xuất hiện hành quân: hai nước AI dùng <b>đúng cùng công thức điểm lệnh</b> (mở ván ai cũng 4 lệnh), điều mỗi đạo cũng tốn 1 lệnh như bạn, thủ và đánh trước rồi lệnh còn lại mới xây dựng, chiêu mộ, huấn luyện, chữa thương và bổ quân — không quân AI nào đi miễn phí. Mọi đạo đi một cạnh, các trận đánh tuần tự, rồi thu nhập, lương nuôi quân, chữa thương và sự kiện của tháng mới. Quân giữ biên quan trọng vì địch xuất quân là chỉ phản ứng được ở lượt sau.</p>' +
           '</div></details>' + eventLogHtml() + '</div>' +
           '<button class="rtk-ghost-btn" data-rtk="close">Đóng</button>', 'rtk-menu-card');
       });
@@ -28540,6 +28649,8 @@
         aiSpend: aiSpend, aiMovable: aiMovable, aiTravelTime: aiTravelTime,
         TURN_TUNING: TURN_TUNING, turnMode: turnMode, commandPointsFor: commandPointsFor,
         turnDateText: turnDateText, spendCommands: spendCommands, endTurn: endTurn,
+        turnTroopCityPaid: turnTroopCityPaid, troopCommandText: troopCommandText,
+        turnAiChargeEconomy: turnAiChargeEconomy, aiPaidCityTroops: aiPaidCityTroops,
         updateTurnResolution: updateTurnResolution, refreshTurnBar: refreshTurnBar,
         turnOrderOf: turnOrderOf, queuedTurnOrders: queuedTurnOrders,
         queueTurnOrder: queueTurnOrder, cancelTurnOrder: cancelTurnOrder,
